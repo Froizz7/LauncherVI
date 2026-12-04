@@ -1,0 +1,185 @@
+import { ArrowLeft, ArrowRight } from "lucide-react"
+import { useEffect, useRef } from "react"
+import { Toaster, toast } from "sonner"
+import { BulkCard } from "@/components/shell/bulk"
+import { OfflineStrip } from "@/components/shell/offline-strip"
+import { Rail } from "@/components/shell/rail"
+import { WindowControls } from "@/components/shell/window-controls"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { useLocale, useT as useT221 } from "@/i18n"
+import { BuildView } from "@/features/build/build-view"
+import { DashboardView } from "@/features/dashboard/dashboard-view"
+import { Dialogs } from "@/features/dialogs/dialogs"
+import { LibrarySkeleton, LibraryView } from "@/features/library/library-view"
+import { startPlay } from "@/features/library/primary-action"
+import { SettingsView } from "@/features/settings/settings-view"
+import { SimpleShell } from "@/features/simple/simple-shell"
+import { StorageView } from "@/features/storage/storage-view"
+import { ToolsView } from "@/features/tools/tools-view"
+import { getBackend } from "@/lib/api"
+import { useT } from "@/lib/i18n"
+import { allProjects, scheduleRefresh, useStore } from "@/lib/store"
+
+export function App() {
+  const snap = useStore((s) => s.snap)
+  const uiMode = useStore((s) => s.uiMode)
+  const view = useStore((s) => s.view)
+  const navIndex = useStore((s) => s.navIndex)
+  const navHistoryLen = useStore((s) => s.navHistory.length)
+  const goBack = useStore((s) => s.goBack)
+  const goForward = useStore((s) => s.goForward)
+  useLocale()
+  const { t } = useT()
+  const t221 = useT221()
+  const autoPlayDone = useRef(false)
+  const langsSent = useRef(false)
+
+  useEffect(() => {
+    if (!langsSent.current && snap) {
+      langsSent.current = true
+      const langs = Array.from(navigator.languages ?? [navigator.language]).filter(Boolean)
+      if (langs.length) {
+        void getBackend().then((b) => b.act({ type: "set_system_languages", languages: langs })).catch(() => undefined)
+      }
+    }
+  }, [snap])
+
+  useEffect(() => {
+    if (!snap || autoPlayDone.current) return
+    autoPlayDone.current = true
+    if ((!snap.settings.play_on_open && !snap.settings.auto_play) || snap.job.running) return
+    const projects = allProjects(snap)
+    const canPlay = (p: (typeof projects)[number]) =>
+      p.installed && p.runnable && (p.standalone || snap.files.ok)
+    const target =
+      projects.find((p) => p.repo === snap.selected && canPlay(p)) ??
+      projects.find(canPlay)
+    if (!target) return
+    let cancelled = false
+    const id = toast(t.autoPlayToast.replace("{name}", target.name), {
+      duration: 5000,
+      action: { label: t.cancelBtn, onClick: () => { cancelled = true } },
+    })
+    window.setTimeout(() => {
+      toast.dismiss(id)
+      if (!cancelled) void startPlay(target.repo)
+    }, 5000)
+  }, [snap, t])
+
+  useEffect(() => {
+    let off: (() => void) | undefined
+    void getBackend().then(async (b) => {
+      off = await b.onChange(scheduleRefresh)
+      scheduleRefresh()
+    })
+    return () => off?.()
+  }, [])
+
+  useEffect(() => {
+    const onMouseDown = (e: MouseEvent) => {
+      if (e.button === 3) {
+        e.preventDefault()
+        e.stopPropagation()
+        useStore.getState().goBack()
+      } else if (e.button === 4) {
+        e.preventDefault()
+        e.stopPropagation()
+        useStore.getState().goForward()
+      }
+    }
+    const suppressExtraButtons = (e: MouseEvent) => {
+      if (e.button === 3 || e.button === 4) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!e.altKey) return
+      if (e.key === "ArrowLeft") {
+        e.preventDefault()
+        useStore.getState().goBack()
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault()
+        useStore.getState().goForward()
+      }
+    }
+    window.addEventListener("mousedown", onMouseDown, true)
+    window.addEventListener("mouseup", suppressExtraButtons, true)
+    window.addEventListener("auxclick", suppressExtraButtons, true)
+    window.addEventListener("keydown", onKeyDown)
+    return () => {
+      window.removeEventListener("mousedown", onMouseDown, true)
+      window.removeEventListener("mouseup", suppressExtraButtons, true)
+      window.removeEventListener("auxclick", suppressExtraButtons, true)
+      window.removeEventListener("keydown", onKeyDown)
+    }
+  }, [])
+
+  const canBack = navIndex > 0
+  const canForward = navIndex < navHistoryLen - 1
+
+  return (
+    <TooltipProvider>
+      {snap && uiMode === "simple" ? (
+        <SimpleShell />
+      ) : (
+        <div className="flex h-full">
+        <Rail />
+        <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+          <div className="drag flex h-9 shrink-0 items-center justify-between pl-2">
+            <div className="no-drag flex items-center gap-0.5">
+              <button
+                type="button"
+                aria-label={t.navBack}
+                title={t.navBack}
+                disabled={!canBack}
+                onClick={() => goBack()}
+                className="grid size-7 cursor-pointer place-items-center rounded-md text-fg-2 transition-colors hover:bg-fill-2 hover:text-fg disabled:cursor-default disabled:opacity-30"
+              >
+                <ArrowLeft className="size-3.5" />
+              </button>
+              <button
+                type="button"
+                aria-label={t.navForward}
+                title={t.navForward}
+                disabled={!canForward}
+                onClick={() => goForward()}
+                className="grid size-7 cursor-pointer place-items-center rounded-md text-fg-2 transition-colors hover:bg-fill-2 hover:text-fg disabled:cursor-default disabled:opacity-30"
+              >
+                <ArrowRight className="size-3.5" />
+              </button>
+            </div>
+            <WindowControls />
+          </div>
+          <div className="min-h-0 flex-1 overflow-hidden">
+            {!snap ? (
+              view !== "settings" && <LibrarySkeleton />
+            ) : view === "dashboard" ? (
+              <DashboardView />
+            ) : view === "library" ? (
+              <LibraryView />
+            ) : view === "build" ? (
+              <BuildView />
+            ) : view === "tools" ? (
+              <ToolsView />
+            ) : view === "storage" ? (
+              <StorageView />
+            ) : (
+              <SettingsView />
+            )}
+          </div>
+          {snap?.bulk && <BulkCard />}
+          {snap && <OfflineStrip />}
+        </main>
+        </div>
+      )}
+      <Dialogs />
+      <Toaster
+        position="bottom-right"
+        theme="dark"
+        containerAriaLabel={t221("shell.notifications")}
+        toastOptions={{ className: "!glass !rounded-lg !text-fg !border-line !text-[13px]" }}
+      />
+    </TooltipProvider>
+  )
+}

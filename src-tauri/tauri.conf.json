@@ -1,0 +1,67 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "LauncherVI",
+  "version": "2.2.1",
+  "identifier": "com.cyberleek.launchervi",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "LauncherVI",
+        "width": 1380,
+        "height": 880,
+        "minWidth": 1024,
+        "minHeight": 680,
+        "decorations": false,
+        "transparent": true,
+        "center": true,
+        "backgroundColor": "#080c14"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost https://github.com https://avatars.githubusercontent.com https://raw.githubusercontent.com https://repository-images.githubusercontent.com https://user-images.githubusercontent.com https://dazacode.github.io data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src ipc: http://ipc.localhost",
+      "assetProtocol": {
+        "enable": true,
+        "scope": [
+          "$LOCALDATA/LauncherVI/backgrounds/**",
+          "$LOCALDATA/VILauncher/backgrounds/**",
+          "$LOCALDATA/Mandyhub/backgrounds/**",
+          "$LOCALDATA/VI Launcher/backgrounds/**",
+          "$DATA/LauncherVI/backgrounds/**"
+        ]
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "publisher": "VIPortLive team",
+    "copyright": "GPL-3.0-or-later. Based on Mandyhub by Zettrox.",
+    "shortDescription": "A community launcher for VIctory-based projects",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "signCommand": {
+        "cmd": "node",
+        "args": ["../scripts/sign-windows.mjs", "%1"]
+      }
+    },
+    "licenseFile": "../LEGAL.md"
+  }
+}

@@ -1,0 +1,457 @@
+import { AlertTriangle, Check, Download, ExternalLink, Eye, FolderOpen, Minus, RefreshCw, Star } from "lucide-react"
+import { useEffect, useMemo, useState } from "react"
+import { Button } from "@/components/ui/button"
+import { Group, Row } from "@/components/ui/group"
+import { openUrl, projectUpdateNotes } from "@/lib/api"
+import { assess, type Check as CompatCheck, gpuCapabilities, type Level, mainGpu, matchesCard, withSpec } from "@/lib/compat"
+import { shortCommit } from "@/lib/format"
+import { leadSentence } from "./hero"
+import { UpdateButton } from "./update-button"
+import { useT } from "@/lib/i18n"
+import { run, useAlias, useStore } from "@/lib/store"
+import type { CommunityView, Project, UpdateNotes } from "@/lib/types"
+import { cn } from "@/lib/utils"
+
+const notesCache = new Map<string, UpdateNotes>()
+const communityCache = new Map<string, CommunityView>()
+
+export function OverviewTab({ project: p }: { project: Project }) {
+  const screenshot = useStore((s) => s.screenshot)
+  const busy = useStore((s) => s.snap?.job.running)
+  const alias = useAlias()(p)
+  const { t } = useT()
+  const [notes, setNotes] = useState<UpdateNotes | null>(() => notesCache.get(`${p.repo}:${p.update ?? ""}`) ?? null)
+  const [showAllNotes, setShowAllNotes] = useState(false)
+  const [community, setCommunity] = useState<CommunityView | null>(() => communityCache.get(p.repo) ?? null)
+  useEffect(() => {
+    setShowAllNotes(false)
+    if (!p.update || screenshot) {
+      setNotes(null)
+      return
+    }
+    const key = `${p.repo}:${p.update}`
+    const cached = notesCache.get(key)
+    setNotes(cached ?? null)
+    if (cached) return
+    let cancelled = false
+    projectUpdateNotes(p.repo)
+      .then((res) => {
+        notesCache.set(key, res)
+        if (!cancelled) setNotes(res)
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [p.repo, p.update, screenshot])
+  useEffect(() => {
+    if (screenshot) {
+      setCommunity(null)
+      return
+    }
+    const cached = communityCache.get(p.repo)
+    setCommunity(cached ?? null)
+    let cancelled = false
+    run<CommunityView>({ type: "bench_community", repo: p.repo })
+      .then((res) => {
+        if (res) {
+          communityCache.set(p.repo, res)
+          if (!cancelled) setCommunity(res)
+        }
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [p.repo, screenshot])
+  return (
+    <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1.15fr)_370px_370px]">
+      <div className="min-w-0 space-y-8">
+        {p.update && (
+          <div className="space-y-3 rounded-lg border border-warn/25 bg-warn/8 px-4 py-3">
+            <div className="flex items-center gap-4">
+              <RefreshCw className="size-4 shrink-0 text-warn" />
+              <div className="min-w-0 flex-1">
+                <p className="text-body font-medium text-fg">{t.newBuildOut}</p>
+                <p className="text-caption text-fg-3">{screenshot ? "Version hidden" : `Version ${shortCommit(p.update)} · you have ${shortCommit(p.built) ?? "an older one"}`}</p>
+              </div>
+              <Button size="sm" variant="ghost" onClick={() => void run({ type: "later", repo: p.repo, remote: p.update! })}>{t.later}</Button>
+              <UpdateButton repo={p.repo} size="sm" variant="primary" disabled={busy}>{t.updateNow}</UpdateButton>
+            </div>
+            {notes && notes.commits.length > 0 && !screenshot && (
+              <div className="border-t border-warn/20 pt-2.5">
+                <p className="text-caption font-medium text-fg-2">
+                  {t.whatsNew} ({notes.total})
+                </p>
+                <ul className="mt-1.5 space-y-1 text-caption text-fg-2">
+                  {(showAllNotes ? notes.commits : notes.commits.slice(0, 4)).map((c) => (
+                    <li key={c.sha} className="truncate">
+                      <span className="font-mono text-fg-3">{c.sha.slice(0, 7)}</span> {c.title}
+                    </li>
+                  ))}
+                </ul>
+                {notes.commits.length > 4 && !showAllNotes && (
+                  <button
+                    type="button"
+                    className="mt-1.5 text-caption font-medium text-accent-fg hover:underline"
+                    onClick={() => setShowAllNotes(true)}
+                  >
+                    {t.showAllChanges} ({notes.commits.length})
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+        {p.custom && p.kind === "git" && (
+          <div className="flex items-start gap-3 rounded-lg border border-line bg-fill-1 px-4 py-3">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warn" />
+            <p className="text-body text-fg-2">{t.customRepoWarn}</p>
+          </div>
+        )}
+        <section>
+          <h2 className="font-display text-section font-semibold tracking-[-0.01em] text-fg">{t.about}</h2>
+          <p className="mt-3 max-w-[68ch] text-lead text-fg-2" data-selectable>
+            {screenshot
+              ? t.descriptionHidden
+              : aboutText(p.summary) || (p.kind === "zip" ? "A prebuilt build you imported from a ZIP." : p.kind === "local" ? "A build from a folder on this PC." : "The tracker has no write-up for this build yet.")}
+          </p>
+        </section>
+        {!screenshot && p.highlights.length > 0 && (
+          <List title={t.whatWorks} items={p.highlights} mark={<Check className="size-4 text-fg-3" strokeWidth={2.25} />} />
+        )}
+        {!screenshot && p.blockers.length > 0 && <List title={t.knownIssues} items={p.blockers} mark={<span className="size-1.5 rounded-full bg-fg-4" />} />}
+        {!screenshot && p.advice.length > 0 && (
+          <section>
+            <h3 className="text-lead font-semibold text-fg">{t.adviceTitle}</h3>
+            <ul className="mt-3 max-w-[68ch] space-y-3" data-selectable>
+              {p.advice.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-start gap-3 rounded-lg border border-line bg-fill-1 px-4 py-3">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="text-body font-medium text-fg">{a.summary}</p>
+                    <p className="text-caption text-fg-3">
+                      {a.recommended ? t.adviceRecommended : t.advicePossible} · <span className="font-mono">{a.switch}</span>
+                    </p>
+                    <p className="text-caption text-fg-3">{a.source}</p>
+                  </div>
+                  <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => void run({ type: "apply_advice", repo: p.repo, id: a.id })}>
+                    {t.adviceApply}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+      <div className="grid content-start gap-8 lg:grid-cols-2 xl:grid-cols-1">
+        <YourPc project={p} />
+        {!p.standalone && !screenshot && <SdkCard project={p} />}
+      </div>
+      <div className="content-start xl:col-span-2 2xl:col-span-1">
+        <Group title={t.details}>
+          <Row label={t.source} hint={p.kind === "zip" ? t.sourceZip : p.kind === "local" ? t.sourceLocal : p.kind === "local_src" ? t.sourceLocalSrc : p.custom ? t.sourceLink : t.sourceVip} />
+          {(p.kind === "git" || p.web_url) && (
+            <Row label={t.repository} hint={<span className="break-all">{screenshot ? alias.repo : p.web_url ?? p.repo}</span>}>
+              {p.web_url && !screenshot && (
+                <Button size="icon-sm" variant="ghost" aria-label="Open repository" onClick={() => void openUrl(p.web_url!)}>
+                  <ExternalLink />
+                </Button>
+              )}
+            </Row>
+          )}
+          {p.local_path && !screenshot && (
+            <Row label={t.localFolderLabel} hint={<span className="font-mono break-all" data-selectable>{p.local_path}</span>}>
+              <Button size="icon-sm" variant="ghost" aria-label={t.openFolder} onClick={() => void run({ type: "open", what: "project_folder", repo: p.repo })}>
+                <FolderOpen />
+              </Button>
+            </Row>
+          )}
+          {p.compiled_path && !screenshot && (
+            <Row label={t.compiledBuildFolder} hint={<span className="font-mono break-all" data-selectable>{p.compiled_path}</span>}>
+              <Button size="icon-sm" variant="ghost" aria-label={t.openCompiledBtn} onClick={() => void run({ type: "open", what: "build_dir", repo: p.repo })}>
+                <FolderOpen />
+              </Button>
+            </Row>
+          )}
+          {p.version && !screenshot && (
+            <Row label={t.versionLabel} hint={<span className="font-mono text-fg-2" data-selectable>{p.version}</span>} />
+          )}
+          <Row label={t.installed} hint={p.installed ? (p.kind === "git" && !screenshot ? `Version ${shortCommit(p.built) ?? "unknown"}` : t.yes) : t.notYet} />
+          {p.activity && <Row label={t.updated} hint={p.activity.updated_ago.replace(/^(Updated|Installed) /, "")} />}
+          {p.activity?.last_run && <Row label={t.lastPlayed} hint={p.activity.last_run} />}
+          {p.listing.verification && (
+            <Row
+              label={t.verificationLabel}
+              hint={p.listing.verification === "portwatch" ? t.verificationPortWatch : p.listing.verification === "self-reported" ? t.verificationSelf : p.listing.verification}
+            />
+          )}
+          {p.listing.pushed_at && !screenshot && (
+            <Row label={t.lastPushLabel} hint={<span className="tabular-nums">{p.listing.pushed_at.slice(0, 10)}</span>} />
+          )}
+          {!screenshot && (p.listing.stars != null || p.listing.forks != null || p.listing.commits7d != null) && (
+            <Row
+              label={t.githubStatsLabel}
+              hint={[
+                p.listing.stars != null ? `★ ${p.listing.stars}` : null,
+                p.listing.forks != null ? `${p.listing.forks} forks` : null,
+                p.listing.open_issues != null ? `${p.listing.open_issues} issues` : null,
+                p.listing.commits7d != null ? `${p.listing.commits7d} commits/7d` : null,
+              ].filter(Boolean).join(" · ")}
+            />
+          )}
+          {p.listing.mirror && !screenshot && (
+            <Row label={t.mirrorLabel} hint={<span className="break-all">{p.listing.mirror}</span>} />
+          )}
+          <Row label={t.favoriteBtn}>
+            <div className="flex gap-1.5">
+              <Button size="sm" variant={p.favorite ? "primary" : "ghost"} onClick={() => void run({ type: "set_favorite", repo: p.repo, on: !p.favorite })}>
+                <Star className={cn(p.favorite && "fill-current")} /> {t.favoriteBtn}
+              </Button>
+              <Button size="sm" variant={p.watched ? "primary" : "ghost"} onClick={() => void run({ type: "set_watched", repo: p.repo, on: !p.watched })}>
+                <Eye /> {t.watchBtn}
+              </Button>
+            </div>
+          </Row>
+        </Group>
+        {!screenshot && (
+          <Group title={t.communityBenchTitle}>
+            {community?.classes.length ? (
+              (() => {
+                const yourCls = community.classes.find((c) => c.gpu === community.your_class) ?? community.classes[0]
+                const rows = yourCls?.rows ?? []
+                const top = rows.find((r) => r.yours) ?? rows[0]
+                return top ? (
+                  <>
+                    <Row label="GPU" hint={yourCls.gpu} />
+                    <Row label="FPS" hint={top.fps ? `${top.fps.med.toFixed(1)} (${top.n} runs)` : `${top.n} runs`} />
+                    {top.fps && <Row label="1% low" hint={`${top.fps.p1.toFixed(1)} fps`} />}
+                    {community.classes.slice(0, 5).map((cls) => {
+                      const b = cls.rows[0]
+                      if (!b) return null
+                      return (
+                        <Row
+                          key={cls.gpu}
+                          label={cls.gpu}
+                          hint={b.fps ? `${b.fps.med.toFixed(1)} fps (${b.n})` : `${b.n} runs`}
+                        />
+                      )
+                    })}
+                  </>
+                ) : (
+                  <Row label={t.communityBenchEmpty} />
+                )
+              })()
+            ) : (
+              <Row label={t.communityBenchEmpty} />
+            )}
+          </Group>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function List({ title, items, mark }: { title: string; items: string[]; mark: React.ReactNode }) {
+  return (
+    <section>
+      <h3 className="text-lead font-semibold text-fg">{title}</h3>
+      <ul className="mt-3 max-w-[68ch] space-y-2" data-selectable>
+        {items.map((item) => (
+          <li key={item} className="flex gap-3 text-body text-fg-2">
+            <span className="grid h-5 w-4 shrink-0 place-items-center">{mark}</span>
+            <span className="min-w-0">{item}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+const MARK: Record<Level, React.ReactNode> = {
+  good: <Check className="size-4 text-ok" strokeWidth={2.25} aria-label="Fine" />,
+  close: <Minus className="size-4 text-warn" aria-label="Close to the limit" />,
+  concern: <AlertTriangle className="size-4 text-warn" aria-label="Check this" />,
+  unknown: <Minus className="size-4 text-fg-4" aria-label="Not known" />,
+}
+
+/** How this build suits the player's PC, from the author's report and the launcher's look at the hardware. */
+function YourPc({ project: p }: { project: Project }) {
+  const { t } = useT()
+  const detected = useStore((s) => s.snap?.system ?? null)
+  const spec = useStore((s) => s.snap?.settings)
+  const system = useMemo(() => withSpec(detected, spec), [detected, spec])
+  const filter = useStore((s) => s.snap?.settings.gpu_filter ?? 0)
+  const a = assess(p, system)
+  // Builds don't say which processor they need, so the processor is shown, not compared.
+  const cpu: CompatCheck = {
+    label: "Processor",
+    value: system?.cpu ?? "Unknown",
+    level: "unknown",
+    note: system?.cpu_cores
+      ? `${system.cpu_cores} threads. Builds don't say which processor they need`
+      : "Builds don't say which processor they need",
+  }
+  const detectedGpu = mainGpu(system)
+  const cap = gpuCapabilities(detectedGpu)
+  const extraChecks: CompatCheck[] = []
+  if (detectedGpu) {
+    extraChecks.push({
+      label: t.meshShadersLabel,
+      value: cap.tier,
+      level: cap.meshShaders,
+      note: `${cap.meshNote} (${cap.frameGen})`,
+    })
+  }
+  if (system?.os) {
+    extraChecks.push({
+      label: t.osBuildLabel,
+      value: `${system.os}${system.windows_build ? ` (${system.windows_build})` : ""}`,
+      level: system.hags === false ? "close" : system.windows_build && system.windows_build >= 19045 ? "good" : "unknown",
+      note: system.hags === true ? "HAGS ON · DX12 Ready" : system.hags === false ? "HAGS OFF — enable for DLSS/MFG" : "Windows DX12",
+    })
+  }
+  const vendor = detectedGpu?.vendor
+  const target = vendor === "NVIDIA" ? 1 : 2
+  const offerFilter = system && a.level === "concern" && matchesCard(p, system) === false && filter !== target
+  return (
+    <section className="space-y-2">
+      <h3 className="px-1 text-body font-semibold text-fg">{t.yourPc}</h3>
+      {!system ? (
+        <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-fill-1" aria-busy aria-label="Looking at your PC">
+          <div className="px-4 py-3">
+            <div className="h-4 w-4/5 animate-pulse rounded-xs bg-fill-3" />
+          </div>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="space-y-2 px-4 py-3">
+              <div className="flex justify-between gap-4">
+                <div className="h-4 w-24 animate-pulse rounded-xs bg-fill-3" />
+                <div className="h-4 w-16 animate-pulse rounded-xs bg-fill-2" />
+              </div>
+              <div className="h-3 w-40 animate-pulse rounded-xs bg-fill-2" />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-fill-1">
+          <p className="px-4 py-3 text-body text-fg">{a.headline}</p>
+          {[a.gpu, a.ram, a.vram, cpu, ...extraChecks].map((c) => (
+            <CheckRow key={c.label} check={c} />
+          ))}
+          {offerFilter && (
+            <div className="px-4 py-2">
+              <Button variant="ghost" size="sm" className="-ml-3" onClick={() => void run({ type: "set_gpu_filter", value: target })}>
+                Show builds for my card
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+      <p className="px-1 text-caption text-fg-4">{t.memoryNote}</p>
+    </section>
+  )
+}
+
+function SdkRow({
+  label,
+  ready,
+  shared,
+  present,
+  total,
+  canInstall,
+  busy,
+  onInstall,
+}: {
+  label: string
+  ready: boolean
+  shared: boolean
+  present: number
+  total: number
+  canInstall: boolean
+  busy: boolean
+  onInstall: () => void
+}) {
+  const { t } = useT()
+  const badge = ready
+    ? shared
+      ? t.sdkReadyShared
+      : t.sdkReadyLocal
+    : `${t.sdkMissing} (${present}/${total})`
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+      <div className="min-w-0 space-y-0.5">
+        <p className="text-body text-fg">{label}</p>
+        <p className={cn("text-caption", ready ? "text-ok" : "text-warn")}>
+          {badge} · {present}/{total} DLL
+        </p>
+      </div>
+      {!ready && (
+        <Button size="sm" variant="secondary" disabled={busy || !canInstall} onClick={onInstall}>
+          <Download /> {canInstall ? t.sdkInstallBtn : t.sdkScriptsUnavailable}
+        </Button>
+      )}
+    </div>
+  )
+}
+
+function SdkCard({ project: p }: { project: Project }) {
+  const { t } = useT()
+  const busy = useStore((s) => s.snap?.job.running ?? false)
+  const sdk = p.sdk
+  return (
+    <section className="space-y-2">
+      <div className="flex items-center justify-between gap-2 px-1">
+        <h3 className="text-body font-semibold text-fg">{t.sdkTitle}</h3>
+        <button
+          type="button"
+          onClick={() => void run({ type: "open", what: "sdk_dir" })}
+          className="cursor-pointer text-caption text-fg-3 transition-colors hover:text-fg"
+        >
+          {t.sdkOpenCacheBtn}
+        </button>
+      </div>
+      <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-fill-1">
+        <SdkRow
+          label={t.sdkDlssLabel}
+          ready={sdk.dlss_ready}
+          shared={sdk.dlss_shared}
+          present={sdk.dlss_present}
+          total={sdk.dlss_total}
+          canInstall={sdk.dlss_script}
+          busy={busy}
+          onInstall={() => void run({ type: "install_sdk", repo: p.repo, kind: "dlss" })}
+        />
+        <SdkRow
+          label={t.sdkFsrLabel}
+          ready={sdk.fsr_ready}
+          shared={sdk.fsr_shared}
+          present={sdk.fsr_present}
+          total={sdk.fsr_total}
+          canInstall={sdk.fsr_script}
+          busy={busy}
+          onInstall={() => void run({ type: "install_sdk", repo: p.repo, kind: "fsr" })}
+        />
+      </div>
+      <p className="px-1 text-caption text-fg-4">{t.sdkDesc}</p>
+    </section>
+  )
+}
+
+function CheckRow({ check: c }: { check: CompatCheck }) {
+  return (
+    <div className="flex gap-3 px-4 py-3">
+      <span className="grid h-5 w-4 shrink-0 place-items-center">{MARK[c.level]}</span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-4">
+          <span className="shrink-0 text-body text-fg">{c.label}</span>
+          <span className={cn("min-w-0 truncate text-right text-body", c.value === "Unknown" ? "text-fg-4" : "text-fg-2")} title={c.value}>
+            {c.value}
+          </span>
+        </div>
+        <p className="mt-0.5 text-caption text-fg-3">{c.note}</p>
+      </div>
+    </div>
+  )
+}
+
+/** The summary after the sentence the hero already shows, or all of it when the hero shows none. */
+function aboutText(summary: string) {
+  const lead = leadSentence(summary)
+  const rest = lead ? summary.trim().slice(lead.length).trim() : summary
+  return rest || summary
+}

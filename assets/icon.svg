@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>LauncherVI</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070d19"/>
+      <stop offset="55%" stop-color="#0d1729"/>
+      <stop offset="100%" stop-color="#0b2239"/>
+    </linearGradient>
+    <linearGradient id="strokeRing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.7"/>
+      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0.75"/>
+    </linearGradient>
+    <linearGradient id="cyanGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#67e8f9"/>
+      <stop offset="50%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+    <linearGradient id="viGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#bae6fd"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="14" y="14" width="484" height="484" rx="98" fill="none" stroke="url(#strokeRing)" stroke-width="6"/>
+  <polygon points="256,56 429,156 429,356 256,456 83,356 83,156" fill="none" stroke="#22d3ee" stroke-opacity="0.16" stroke-width="8"/>
+  <path d="M126 140 L182 140 L182 322 L286 322 L254 374 L126 374 Z" fill="url(#cyanGrad)"/>
+  <path d="M224 140 L272 140 L304 248 L336 140 L384 140 L328 308 L280 308 Z" fill="url(#viGrad)"/>
+  <rect x="356" y="322" width="44" height="52" rx="8" fill="#22d3ee"/>
+  <rect x="394" y="140" width="38" height="168" rx="8" fill="url(#viGrad)"/>
+</svg>

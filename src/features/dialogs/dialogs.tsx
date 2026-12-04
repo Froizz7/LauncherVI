@@ -1,0 +1,1060 @@
+import { AlertTriangle, Check, CheckCircle2, Download, FileArchive, FolderOpen, FolderSearch, Link2, Plus, Search, SlidersHorizontal, Star, Trash2 } from "lucide-react"
+import { useEffect, useState } from "react"
+import { toast } from "sonner"
+import { Button } from "@/components/ui/button"
+import { Dialog } from "@/components/ui/dialog"
+import { Input, Textarea } from "@/components/ui/input"
+import { Segmented } from "@/components/ui/segmented"
+import { Spinner } from "@/components/ui/spinner"
+import { startPlay } from "@/features/library/primary-action"
+import { ResponsibilityDialog } from "@/features/shared/responsibility"
+import { useT as useT221 } from "@/i18n"
+import { act, pickFile, pickFolder, probeLink, saveFile } from "@/lib/api"
+import { formatBytes, formatSaveSlotTitle } from "@/lib/format"
+import { useT } from "@/lib/i18n"
+import { allProjects, run, useAlias, useStore } from "@/lib/store"
+import type { DetectedLocalProject, DownloadFile, LinkProbe, PlayChoice, PlayNext, SaveOption, SavesList } from "@/lib/types"
+import { cn } from "@/lib/utils"
+import { BulkDialog } from "./bulk-dialog"
+import { NoticeDialog } from "./notice-dialog"
+import { TrustDialog } from "./trust-dialog"
+
+export function Dialogs() {
+  const dialog = useStore((s) => s.dialog)
+  const open = useStore((s) => s.open)
+  const snap = useStore((s) => s.snap)
+  const close = () => open(null)
+  if (!snap) return null
+  return (
+    <>
+      <ImportDialog open={dialog?.kind === "import"} onClose={close} />
+      {dialog?.kind === "properties" && <PropertiesDialog repo={dialog.repo} onClose={close} />}
+      {dialog?.kind === "uninstall" && <UninstallDialog repo={dialog.repo} onClose={close} />}
+      {dialog?.kind === "bulk" && <BulkDialog action={dialog.action} repos={dialog.repos} onClose={close} />}
+      {dialog?.kind === "setup" && <SetupDialog repo={dialog.repo} onClose={close} />}
+      {dialog?.kind === "trust" && <TrustDialog repo={dialog.repo} onClose={close} />}
+      {dialog?.kind === "saves" && <SavesDialog repo={dialog.repo} onClose={close} />}
+      {dialog?.kind === "presets" && <PresetsDialog repo={dialog.repo} choice={dialog.choice} onClose={close} />}
+      <MoveDialog />
+      <ImportErrorDialog />
+      <NoticeDialog />
+    </>
+  )
+}
+
+function ImportDialog({ open, onClose }: { open: boolean; onClose(): void }) {
+  const busy = useStore((s) => s.snap!.job.running)
+  const acknowledged = useStore((s) => s.snap!.settings.acknowledged)
+  const { t } = useT()
+  const t221 = useT221()
+
+  const [mode, setMode] = useState<"link" | "detect" | "zip">("link")
+  const [link, setLink] = useState("")
+  const [error, setError] = useState<string | null>(null)
+  const [offer, setOffer] = useState<Extract<LinkProbe, { kind: "download" }> | null>(null)
+  const [picked, setPicked] = useState<number | null>(null)
+  const [checking, setChecking] = useState(false)
+  const [askImport, setAskImport] = useState(false)
+  const [zipPath, setZipPath] = useState<string | null>(null)
+
+  const [folder, setFolder] = useState("")
+  const [scanning, setScanning] = useState(false)
+  const [detected, setDetected] = useState<DetectedLocalProject[] | null>(null)
+  const [selectedPaths, setSelectedPaths] = useState<Set<string>>(new Set())
+
+  useEffect(() => {
+    if (open) {
+      setLink("")
+      setError(null)
+      setOffer(null)
+      setPicked(null)
+      setDetected(null)
+      setSelectedPaths(new Set())
+    }
+  }, [open])
+
+  const addLink = async () => {
+    try {
+      if (offer) {
+        const file = picked === null ? null : offer.files[picked]
+        if (!file) return
+        await act({ type: "add_download", link: offer.link, file: file.key ?? file.name, name: offer.name })
+        toast.success(t221("dialogs.import.downloading", { name: file.name }))
+      } else {
+        await act({ type: "add_repo_link", link })
+        toast.success(t.addToLibrary)
+      }
+      onClose()
+    } catch (e) {
+      setError(String(e))
+    }
+  }
+
+  const scanFolder = async (targetPath: string) => {
+    const clean = targetPath.trim()
+    if (!clean) return
+    setScanning(true)
+    setError(null)
+    try {
+      const items = await act<DetectedLocalProject[]>({ type: "scan_local_folder", path: clean })
+      setDetected(items)
+      setSelectedPaths(new Set(items.filter((i) => !i.already_added).map((i) => i.path)))
+    } catch (e) {
+      setError(String(e))
+      setDetected(null)
+    } finally {
+      setScanning(false)
+    }
+  }
+
+  const importDetected = async () => {
+    if (!detected) return
+    const items = detected
+      .filter((d) => selectedPaths.has(d.path) && !d.already_added)
+      .map((d) => ({ name: d.name, kind: d.kind, path: d.path, gpu: d.gpu, home_url: d.home_url, summary: d.summary }))
+    if (items.length === 0) return
+    const count = await run<number>({ type: "import_local_projects", items })
+    if (count !== undefined) {
+      toast.success(`${count} ${t.detectedCount}`)
+      onClose()
+    }
+  }
+
+  const confirmLink = () => (acknowledged.includes("import-repo") ? void addLink() : setAskImport(true))
+  const submitLink = async () => {
+    if (offer) return confirmLink()
+    setChecking(true)
+    setError(null)
+    try {
+      const found = await probeLink(link.trim())
+      if (found.kind === "download") {
+        setOffer(found)
+        setPicked(found.chosen)
+      } else {
+        confirmLink()
+      }
+    } catch (e) {
+      setError(String(e))
+    } finally {
+      setChecking(false)
+    }
+  }
+  const importZip = (path: string) => {
+    void run({ type: "import_build_zip", path })
+    onClose()
+  }
+
+  const selectable = detected?.filter((d) => !d.already_added) ?? []
+
+  return (
+    <>
+      <Dialog
+        open={open}
+        onOpenChange={(o) => !o && onClose()}
+        title={t.importTitle}
+        description={t.importDesc}
+        className="w-[min(600px,calc(100vw-48px))]"
+        footer={
+          mode === "link" ? (
+            <>
+              {offer ? (
+                <Button variant="primary" disabled={picked === null || busy} onClick={() => void submitLink()}>
+                  <Download /> {t221("dialogs.import.download")}
+                </Button>
+              ) : (
+                <Button variant="primary" disabled={!link.trim() || checking} onClick={() => void submitLink()}>
+                  {checking ? <Spinner /> : <Plus />} {checking ? t221("dialogs.import.checking") : t.addToLibrary}
+                </Button>
+              )}
+              <Button variant="ghost" onClick={onClose}>
+                {t.cancelBtn}
+              </Button>
+            </>
+          ) : mode === "detect" ? (
+            <>
+              <Button variant="primary" disabled={selectedPaths.size === 0} onClick={() => void importDetected()}>
+                <Plus /> {t.importSelected} ({selectedPaths.size})
+              </Button>
+              <Button variant="ghost" onClick={onClose}>
+                {t.cancelBtn}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="primary"
+                disabled={busy}
+                onClick={async () => {
+                  const path = await pickFile("Import a build ZIP", [{ name: "Build ZIP", extensions: ["zip"] }])
+                  if (!path) return
+                  if (acknowledged.includes("import-repo")) importZip(path)
+                  else {
+                    setZipPath(path)
+                    setAskImport(true)
+                  }
+                }}
+              >
+                <FileArchive /> {t.chooseZip}
+              </Button>
+              <Button variant="ghost" onClick={onClose}>
+                {t.cancelBtn}
+              </Button>
+            </>
+          )
+        }
+      >
+        <Segmented
+          label="Import mode"
+          className="flex w-full"
+          value={mode}
+          options={[
+            { value: "link", label: t.tabGitLink },
+            { value: "detect", label: t.tabDetectFolder },
+            { value: "zip", label: t.tabBuildZip },
+          ]}
+          onChange={(v) => {
+            setMode(v)
+            setError(null)
+          }}
+        />
+
+        {mode === "link" ? (
+          <div className="mt-5 space-y-2">
+            <label className="relative block">
+              <Link2 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-4" />
+              <Input
+                autoFocus
+                value={link}
+                onChange={(e) => {
+                  setLink(e.target.value)
+                  setError(null)
+                  setOffer(null)
+                  setPicked(null)
+                }}
+                onKeyDown={(e) => e.key === "Enter" && link.trim() && !checking && void submitLink()}
+                placeholder="https://github.com/owner/project"
+                aria-label="Git link"
+                className="h-10 pl-9"
+              />
+            </label>
+            {error && <p className="text-secondary text-bad">{error}</p>}
+            {offer ? (
+              <DownloadOffer offer={offer} picked={picked} onPick={setPicked} />
+            ) : (
+              <p className="text-caption text-fg-3">{t221("dialogs.import.hosts")}</p>
+            )}
+          </div>
+        ) : mode === "detect" ? (
+          <div className="mt-5 space-y-3">
+            <p className="text-secondary text-fg-2">{t.detectFolderHint}</p>
+            <div className="flex flex-wrap gap-2">
+              <Input
+                value={folder}
+                onChange={(e) => {
+                  setFolder(e.target.value)
+                  setError(null)
+                }}
+                placeholder={t.folderPathPlaceholder}
+                className="min-w-[220px] flex-1 font-mono text-secondary"
+              />
+              <Button
+                size="md"
+                variant="secondary"
+                onClick={async () => {
+                  const picked = await pickFolder(t.tabDetectFolder)
+                  if (picked) {
+                    setFolder(picked)
+                    void scanFolder(picked)
+                  }
+                }}
+              >
+                <FolderOpen /> {t.browse}
+              </Button>
+              <Button size="md" variant="primary" disabled={scanning || !folder.trim()} onClick={() => void scanFolder(folder)}>
+                {scanning ? <Spinner className="text-white" /> : <FolderSearch />} {scanning ? t.scanningFolder : t.scanBtn}
+              </Button>
+            </div>
+
+            {error && <p className="text-secondary text-bad">{error}</p>}
+
+            {detected && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-caption text-fg-3">
+                  <span>
+                    {detected.length} {t.detectedCount}
+                  </span>
+                  {selectable.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedPaths(
+                          selectedPaths.size === selectable.length ? new Set() : new Set(selectable.map((d) => d.path)),
+                        )
+                      }
+                      className="cursor-pointer text-accent-fg hover:underline"
+                    >
+                      {selectedPaths.size === selectable.length ? t.deselectAll : t.selectAll}
+                    </button>
+                  )}
+                </div>
+
+                {detected.length === 0 ? (
+                  <p className="rounded-lg border border-line bg-fill-1 px-3.5 py-4 text-center text-secondary text-fg-3">
+                    {t.nothingDetected}
+                  </p>
+                ) : (
+                  <div className="max-h-56 divide-y divide-line overflow-y-auto rounded-lg border border-line bg-fill-1">
+                    {detected.map((item) => {
+                      const checked = selectedPaths.has(item.path)
+                      return (
+                        <label
+                          key={item.path}
+                          className={cn(
+                            "flex cursor-pointer items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-fill-2",
+                            item.already_added && "cursor-default opacity-55",
+                          )}
+                        >
+                          <input
+                            type="checkbox"
+                            disabled={item.already_added}
+                            checked={item.already_added || checked}
+                            onChange={() => {
+                              const next = new Set(selectedPaths)
+                              if (next.has(item.path)) next.delete(item.path)
+                              else next.add(item.path)
+                              setSelectedPaths(next)
+                            }}
+                            className="size-4"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className="truncate text-body font-medium text-fg">{item.name}</span>
+                              <span className="rounded bg-fill-3 px-1.5 py-0.5 font-mono text-[10px] uppercase text-fg-2">
+                                {item.kind}
+                              </span>
+                              {item.gpu.map((g) => (
+                                <span key={g} className="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-medium text-accent-fg">
+                                  {g}
+                                </span>
+                              ))}
+                              {item.already_added && (
+                                <span className="ml-auto text-[11px] text-ok">{t.alreadyAdded}</span>
+                              )}
+                            </div>
+                            <p className="truncate font-mono text-[11px] text-fg-3">{item.path}</p>
+                          </div>
+                        </label>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="mt-5 text-body text-fg-2">{t.zipDesc}</p>
+        )}
+
+        <div className="mt-5 flex items-start gap-3 rounded-lg border border-warn/20 bg-warn/8 px-3.5 py-3">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warn" />
+          <p className="text-secondary text-fg-2">{t.importSafetyWarn}</p>
+        </div>
+      </Dialog>
+
+      <ResponsibilityDialog
+        open={askImport}
+        onOpenChange={(o) => {
+          setAskImport(o)
+          if (!o) setZipPath(null)
+        }}
+        id="import-repo"
+        onAccept={() => {
+          const pending = zipPath
+          setZipPath(null)
+          if (pending) importZip(pending)
+          else void addLink()
+        }}
+      />
+    </>
+  )
+}
+
+const CLUE_WEIGHT = { dll: 6, program: 5, cargo: 4, name: 3, key: 3, text: 2 } as const
+
+function FileReason({ file }: { file: DownloadFile }) {
+  const t221 = useT221()
+  if (file.extra) return <>{t221("dialogs.import.helper")}</>
+  const score = { nvidia: 0, amd: 0, intel: 0 }
+  for (const clue of file.clues) score[clue.vendor] += CLUE_WEIGHT[clue.kind]
+  const ranked = (Object.keys(score) as (keyof typeof score)[]).sort((a, b) => score[b] - score[a])
+  const top = ranked[0]
+  if (score[top] === 0) return <>{t221("dialogs.import.noMaker")}</>
+  if (score[top] === score[ranked[1]]) return <>{t221("dialogs.import.severalMakers")}</>
+  const clue = file.clues.filter((c) => c.vendor === top).sort((a, b) => CLUE_WEIGHT[b.kind] - CLUE_WEIGHT[a.kind])[0]
+  return <>{t221(`dialogs.import.why.${clue.kind}`, { maker: t221(`dialogs.import.makers.${top}`), detail: clue.detail })}</>
+}
+
+function DownloadOffer({ offer, picked, onPick }: { offer: Extract<LinkProbe, { kind: "download" }>; picked: number | null; onPick(index: number): void }) {
+  const t221 = useT221()
+  const note =
+    offer.decision === "matched" && offer.vendor
+      ? t221("dialogs.import.matched", { maker: t221(`dialogs.import.makers.${offer.vendor}`) })
+      : offer.decision === "neutral"
+        ? t221("dialogs.import.neutral")
+        : offer.decision === "unsure"
+          ? t221("dialogs.import.unsure")
+          : offer.decision === "system"
+            ? t221("dialogs.import.system")
+            : null
+  const file = picked === null ? null : offer.files[picked]
+  const offVendor = file?.leans && offer.vendor && file.leans !== offer.vendor ? { file: file.leans, pc: offer.vendor } : null
+  return (
+    <div className="pt-1">
+      <p className="text-body font-medium text-fg">{offer.name}</p>
+      <p className="text-caption text-fg-3">
+        {offer.version ? t221("dialogs.import.from", { host: offer.host, version: offer.version }) : offer.host}
+      </p>
+      <div role="radiogroup" aria-label={t221("dialogs.import.files")} className="mt-3 divide-y divide-line rounded-lg border border-line bg-fill-1">
+        {offer.files.map((file, index) => (
+          <button
+            key={file.url}
+            type="button"
+            role="radio"
+            aria-checked={picked === index}
+            onClick={() => onPick(index)}
+            className={cn(
+              "flex w-full items-start gap-3 px-3 py-2.5 text-start transition-colors duration-150 first:rounded-t-lg last:rounded-b-lg hover:bg-fill-2",
+              picked === index && "bg-fill-2",
+            )}
+          >
+            <span className={cn("mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border", picked === index ? "border-accent bg-accent" : "border-line-2")}>
+              {picked === index && <Check className="size-3 text-white" strokeWidth={3} />}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-mono text-secondary text-fg">{file.name}</span>
+              <span className="block text-caption text-fg-3">
+                <FileReason file={file} />
+              </span>
+            </span>
+            <span className="shrink-0 text-caption text-fg-3 tabular-nums">
+              {t221(`dialogs.import.format.${file.format}`)}
+              {file.size !== null && <> · {t221("dialogs.import.size", { mb: Math.max(1, Math.round(file.size / 1048576)) })}</>}
+            </span>
+          </button>
+        ))}
+      </div>
+      {note && <p className="mt-2 text-caption text-fg-3">{note}</p>}
+      {offVendor && (
+        <p className="mt-2 flex items-center gap-1.5 text-caption text-warn">
+          <AlertTriangle className="size-3.5 shrink-0" />
+          {t221("dialogs.import.offVendor", { maker: t221(`dialogs.import.makers.${offVendor.file}`), pc: t221(`dialogs.import.makers.${offVendor.pc}`) })}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function UninstallDialog({ repo, onClose }: { repo: string; onClose(): void }) {
+  const snap = useStore((s) => s.snap)!
+  const alias = useAlias()
+  const { t } = useT()
+  const p = allProjects(snap).find((q) => q.repo === repo)
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={`${t.uninstallTitle} ${p ? alias(p).name : ""}?`}
+      description={t.uninstallDesc}
+      footer={
+        <>
+          <Button variant="danger-solid" onClick={() => { void run({ type: "uninstall", repo }); onClose() }}>
+            <Trash2 /> {t.uninstallConfirmBtn}
+          </Button>
+          <Button variant="ghost" onClick={onClose}>
+            {t.cancelBtn}
+          </Button>
+        </>
+      }
+    />
+  )
+}
+
+function MoveDialog() {
+  const pending = useStore((s) => s.snap!.pending_move)
+  const { t } = useT()
+  if (!pending) return null
+  const answer = (a: "move" | "keep" | "cancel") => void run({ type: "confirm_move", answer: a })
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && answer("cancel")}
+      title="Move your installed projects?"
+      description="Your projects and their saves are in the old folder. Moving them to another drive can take a while."
+      footer={
+        <>
+          <Button variant="primary" onClick={() => answer("move")}>Move them</Button>
+          <Button onClick={() => answer("keep")}>Don't move</Button>
+          <Button variant="ghost" onClick={() => answer("cancel")}>{t.cancelBtn}</Button>
+        </>
+      }
+    >
+      <dl className="space-y-2 rounded-lg border border-line bg-fill-1 p-3 font-mono text-caption">
+        <div className="flex gap-3"><dt className="w-10 text-fg-3">From</dt><dd className="break-all text-fg-2">{pending[0]}</dd></div>
+        <div className="flex gap-3"><dt className="w-10 text-fg-3">To</dt><dd className="break-all text-fg">{pending[1]}</dd></div>
+      </dl>
+    </Dialog>
+  )
+}
+
+function ImportErrorDialog() {
+  const error = useStore((s) => s.snap!.job.import_error)
+  if (!error) return null
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && void run({ type: "dismiss_import_error" })}
+      title="The build couldn't be imported"
+      description={error}
+      footer={<Button variant="primary" onClick={() => void run({ type: "dismiss_import_error" })}>OK</Button>}
+    />
+  )
+}
+
+function SetupDialog({ repo, onClose }: { repo: string; onClose(): void }) {
+  const snap = useStore((s) => s.snap)!
+  const alias = useAlias()
+  const { t } = useT()
+  const p = allProjects(snap).find((q) => q.repo === repo)
+  if (!p) return null
+  const tools = snap.tools
+  const toolsBusy = snap.job.running && !snap.job.repo
+  const needTools = !p.installed && (p.kind === "git" || p.kind === "local_src")
+  const needFiles = !p.standalone
+  const toolsOk = !needTools || !!tools?.ready
+  const filesOk = !needFiles || snap.files.ok
+  const ready = toolsOk && filesOk
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      eyebrow={alias(p).name}
+      title={p.installed ? t.setupReadyPlay : t.setupReadyInstall}
+      description={ready ? t.setupAllSet : t.setupNeeds}
+      footer={
+        <>
+          <Button
+            variant="primary"
+            disabled={!ready || snap.job.running}
+            onClick={() => {
+              onClose()
+              if (p.installed) void startPlay(p.repo)
+              else void run({ type: "install", repo: p.repo })
+            }}
+          >
+            {p.installed ? t.play : t.install}
+          </Button>
+          <Button variant="ghost" onClick={onClose}>
+            {t.notNowBtn}
+          </Button>
+        </>
+      }
+    >
+      <ol className="space-y-2">
+        {needTools && (
+          <Step
+            n={1}
+            done={toolsOk}
+            title={t.buildToolsTitle}
+            detail={!tools ? t.checking : tools.ready ? t.allReady : toolsBusy ? snap.job.stage : `${t.missingTools} ${tools.missing.join(", ")}`}
+          >
+            {tools && !tools.ready && (
+              <Button size="sm" disabled={snap.job.running} onClick={() => void run({ type: "install_tools" })}>
+                {toolsBusy ? <Spinner className="text-white" /> : <Download />} {t.install}
+              </Button>
+            )}
+          </Step>
+        )}
+        {needFiles && (
+          <Step
+            n={needTools ? 2 : 1}
+            done={filesOk}
+            title={t.gameFiles}
+            detail={snap.files.ok ? t.allArchivesVerified : snap.files.unplugged ? t.driveUnplugged : snap.files.find_error ?? (snap.files.chosen ? `${t.missingFilesCount} ${snap.files.missing.join(", ")}` : t.chooseGameFolder)}
+          >
+            {!filesOk && (
+              <>
+                <Button size="sm" variant="ghost" disabled={snap.files.searching} onClick={() => void run({ type: "find_game_files" })}>
+                  {snap.files.searching ? <Spinner /> : <Search />} {t.find}
+                </Button>
+                <Button size="sm" onClick={async () => { const d = await pickFolder(t.chooseGameFolder); if (d) void run({ type: "set_game_dir", path: d }) }}>
+                  <FolderOpen /> {t.browse}
+                </Button>
+              </>
+            )}
+          </Step>
+        )}
+      </ol>
+    </Dialog>
+  )
+}
+
+function Step({ n, done, title, detail, children }: { n: number; done: boolean; title: string; detail: string; children?: React.ReactNode }) {
+  return (
+    <li className="flex items-center gap-3.5 rounded-lg border border-line bg-fill-1 p-3.5">
+      <span className={cn("grid size-7 shrink-0 place-items-center rounded-full text-secondary font-semibold", done ? "bg-ok/15 text-ok" : "bg-fill-3 text-fg-2")}>
+        {done ? <Check className="size-4" /> : n}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-body font-medium text-fg">{title}</p>
+        <p className="text-secondary text-fg-3">{detail}</p>
+      </div>
+      <div className="flex shrink-0 gap-1.5">{children}</div>
+    </li>
+  )
+}
+
+function PresetsDialog({ repo, choice, onClose }: { repo: string; choice: PlayChoice; onClose(): void }) {
+  const open = useStore((s) => s.open)
+  const { t } = useT()
+  const [picked, setPicked] = useState<number | null>(choice.recommended)
+  const rows = [{ title: t.presetLabelShort, detail: t.usingDefaultSwitches }, ...choice.options]
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={t.presetLabel}
+      description={t.presetsDesc}
+      footer={
+        <>
+          <Button
+            variant="primary"
+            onClick={async () => {
+              const next = await run<PlayNext>({ type: "confirm_preset", repo, index: picked })
+              if (!next) return
+              if (next.next === "saves") open({ kind: "saves", repo })
+              else onClose()
+            }}
+          >
+            {t.continueBtn}
+          </Button>
+          <Button variant="ghost" onClick={onClose}>{t.cancelBtn}</Button>
+        </>
+      }
+    >
+      <div role="radiogroup" className="space-y-1.5">
+        {rows.map((r, i) => {
+          const index = i === 0 ? null : i - 1
+          return <Choice key={i} selected={picked === index} onSelect={() => setPicked(index)} title={r.title} detail={r.detail} />
+        })}
+      </div>
+    </Dialog>
+  )
+}
+
+function Choice({ selected, onSelect, title, detail, icon }: { selected: boolean; onSelect(): void; title: string; detail?: string; icon?: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      onClick={onSelect}
+      className={cn(
+        "flex w-full cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-3 text-left transition-colors duration-150",
+        selected ? "border-accent/50 bg-accent-soft" : "border-line bg-fill-1 hover:bg-fill-2",
+      )}
+    >
+      <span className={cn("grid size-4 shrink-0 place-items-center rounded-full border", selected ? "border-accent bg-accent" : "border-fg-4")}>
+        {selected && <span className="size-1.5 rounded-full bg-white" />}
+      </span>
+      {icon}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-body font-medium text-fg">{title}</span>
+        {detail && <span className="block truncate text-secondary text-fg-3">{detail}</span>}
+      </span>
+    </button>
+  )
+}
+
+type SaveTab = "this_build" | "other_builds" | "favorites"
+
+function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
+  const snap = useStore((s) => s.snap)!
+  const screenshot = useStore((s) => s.screenshot)
+  const alias = useAlias()
+  const { lang, t } = useT()
+  const p = allProjects(snap).find((q) => q.repo === repo)
+  const [list, setList] = useState<SavesList | null>(null)
+  const [tab, setTab] = useState<SaveTab>("this_build")
+  const [index, setIndex] = useState(0)
+  const [naming, setNaming] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const load = async (keep?: { tab: SaveTab; title?: string }) => {
+    const l = await run<SavesList>({ type: "saves_list", repo })
+    if (!l) return
+    setList(l)
+    if (keep) {
+      setTab(keep.tab)
+      setIndex(Math.max(0, keep.title ? l[keep.tab].findIndex((o) => o.title === keep.title) : 0))
+    } else {
+      setIndex(l.has_current ? 0 : 1)
+    }
+  }
+  useEffect(() => {
+    void load()
+  }, [repo])
+  const options: SaveOption[] = list?.[tab] ?? []
+  const option = options[index]
+  const exportable = option?.path ?? option?.source ?? null
+  const label = option?.kind === "continue" ? t.continueBtn : t.play
+  const empty = tab === "other_builds" ? "Saves from your other builds show here once you've saved in them." : "To keep a checkpoint, pick a save and choose Add to favourites."
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      eyebrow={p ? alias(p).name : undefined}
+      title={t.chooseSaveTitle}
+      description={t.chooseSaveDesc}
+      className="w-[min(560px,calc(100vw-48px))]"
+      footer={
+        deleting ? (
+          <>
+            <Button
+              variant="danger-solid"
+              onClick={async () => {
+                if (exportable) await run({ type: "delete_save", path: exportable }, "Moved to deleted-saves")
+                setDeleting(false)
+                void load({ tab })
+              }}
+            >
+              <Trash2 /> Delete
+            </Button>
+            <Button variant="ghost" onClick={() => setDeleting(false)}>{t.cancelBtn}</Button>
+          </>
+        ) : naming != null ? (
+          <>
+            <Button
+              variant="primary"
+              disabled={!naming.trim() || !option?.source}
+              onClick={async () => {
+                const ok = await run({ type: "checkpoint", name: naming, source: option!.source! })
+                if (ok !== undefined) {
+                  toast.success("Saved")
+                  setNaming(null)
+                  void load({ tab: "favorites", title: naming.trim() })
+                }
+              }}
+            >
+              <Star /> {t.saveBtn}
+            </Button>
+            <Button variant="ghost" onClick={() => setNaming(null)}>{t.cancelBtn}</Button>
+          </>
+        ) : (
+          <>
+            <Button
+              variant="primary"
+              disabled={!option || !snap.files.ok || snap.job.running}
+              onClick={() => {
+                if (!option) return
+                const choice = option.kind === "copy" ? { kind: "copy" as const, path: option.path! } : { kind: option.kind }
+                void run({ type: "start_with_save", repo, choice })
+                onClose()
+              }}
+            >
+              {label}
+            </Button>
+            <Button variant="ghost" onClick={onClose}>{t.cancelBtn}</Button>
+            <div className="mr-auto flex gap-1">
+              {!screenshot && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={async () => {
+                    const path = await pickFile("Import a save ZIP", [{ name: "Save ZIP", extensions: ["zip"] }])
+                    if (path) {
+                      const name = await run<string>({ type: "import_save_zip", path })
+                      if (name) {
+                        toast.success(name)
+                        void load({ tab: "favorites", title: name })
+                      }
+                    }
+                  }}
+                >
+                  <Download /> {t.importBtn}
+                </Button>
+              )}
+            </div>
+          </>
+        )
+      }
+    >
+      <Segmented
+        label="Saves"
+        className="flex w-full"
+        value={tab}
+        options={[
+          { value: "this_build", label: t.thisBuildTab },
+          { value: "other_builds", label: t.otherBuildsTab },
+          { value: "favorites", label: t.favoritesTab },
+        ] as const}
+        onChange={(tb) => {
+          setTab(tb)
+          setIndex(0)
+          setNaming(null)
+          setDeleting(false)
+        }}
+      />
+      <div role="radiogroup" className="mt-4 max-h-64 space-y-1.5 overflow-y-auto">
+        {!list && <p className="flex items-center gap-2 text-secondary text-fg-3"><Spinner /> {t.scanning}</p>}
+        {list && options.length === 0 && <p className="py-6 text-center text-secondary text-fg-3">{empty}</p>}
+        {options.map((o, i) => (
+          <Choice
+            key={`${tab}-${i}`}
+            selected={i === index}
+            onSelect={() => {
+              setIndex(i)
+              setNaming(null)
+              setDeleting(false)
+            }}
+            title={screenshot && tab !== "this_build" ? `Example save ${String(i + 1).padStart(2, "0")}` : o.title}
+            detail={o.detail}
+            icon={tab === "favorites" ? <Star className="size-4 shrink-0 text-fg-3" /> : undefined}
+          />
+        ))}
+        {list && tab === "this_build" && list.slots.length > 0 && (
+          <div className="mt-3 rounded-lg border border-line bg-fill-1 p-3">
+            <p className="text-caption font-medium text-fg-2">
+              {list.slots.filter((s) => s.kind === "slot" || s.kind === "autosave").length} {t.saveSlotsFound}
+            </p>
+            <div className="mt-2 space-y-1">
+              {list.slots.map((s) => (
+                <div key={s.name} className="flex items-center justify-between gap-2 text-caption text-fg-3">
+                  <span className="truncate font-mono text-fg-2">{formatSaveSlotTitle(s, lang)}</span>
+                  <span className="shrink-0 tabular-nums">
+                    {[s.modified_text, formatBytes(s.size)].filter(Boolean).join(" · ")}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+      {naming != null ? (
+        <div className="mt-4 space-y-1.5">
+          <Input autoFocus value={naming} onChange={(e) => setNaming(e.target.value)} placeholder="e.g. Intro complete" aria-label="Checkpoint name" />
+        </div>
+      ) : deleting ? (
+        <p className="mt-4 text-secondary text-fg-2">Delete “{option?.title}”?</p>
+      ) : (
+        option && !screenshot && (
+          <div className="mt-3 flex flex-wrap gap-1">
+            {option.source && <Button size="sm" variant="ghost" onClick={() => setNaming("")}><Star /> {t.favoritesTab}</Button>}
+            {exportable && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={async () => {
+                  const path = await saveFile("Export save", "LauncherVI-Save.zip", [{ name: "ZIP archive", extensions: ["zip"] }])
+                  if (path) void run({ type: "export_save", source: exportable, path }, "Saved")
+                }}
+              >
+                <Download /> {t.export}
+              </Button>
+            )}
+            {exportable && <Button size="sm" variant="ghost" className="text-bad hover:text-bad" onClick={() => setDeleting(true)}><Trash2 /> Delete</Button>}
+          </div>
+        )
+      )}
+      {!snap.files.ok && (
+        <p className="mt-3 flex items-center gap-2 text-secondary text-warn"><CheckCircle2 className="size-3.5" /> {t.chooseGameFolder}</p>
+      )}
+    </Dialog>
+  )
+}
+
+function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
+  const snap = useStore((s) => s.snap)!
+  const { t } = useT()
+  const project = allProjects(snap).find((p) => p.repo === repo)
+
+  const [name, setName] = useState(project?.name ?? "")
+  const [path, setPath] = useState(project?.local_target ?? project?.local_path ?? "")
+  const [homeUrl, setHomeUrl] = useState(project?.web_url ?? "")
+  const [gpu, setGpu] = useState<string[]>(project?.gpu ?? [])
+  const [summary, setSummary] = useState(project?.summary ?? "")
+  const [version, setVersion] = useState(project?.version ?? "")
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (!project) return
+    setName(project.name)
+    setPath(project.local_target ?? project.local_path ?? "")
+    setHomeUrl(project.web_url ?? "")
+    setGpu(project.gpu)
+    setSummary(project.summary)
+    setVersion(project.version ?? "")
+    setError(null)
+  }, [project?.repo])
+
+  if (!project) return null
+  const isLocal = project.kind === "local" || project.kind === "local_src"
+
+  const toggleGpu = (vendor: string) => {
+    setGpu((cur) => (cur.includes(vendor) ? cur.filter((g) => g !== vendor) : [...cur, vendor]))
+  }
+
+  const save = async () => {
+    const cleanName = name.trim()
+    if (!cleanName) return
+    setSaving(true)
+    setError(null)
+    try {
+      await act({
+        type: "update_custom",
+        repo: project.repo,
+        name: cleanName,
+        path: isLocal ? path.trim() : null,
+        home_url: homeUrl.trim() || null,
+        gpu,
+        summary: summary.trim(),
+        ...(version.trim() !== (project.version ?? "") ? { version: version.trim() } : {}),
+      })
+      toast.success(t.savedToast)
+      await useStore.getState().refresh()
+      onClose()
+    } catch (e) {
+      setError(String(e))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={t.propertiesTitle}
+      description={project.repo}
+      className="w-[min(580px,calc(100vw-48px))]"
+      footer={
+        <>
+          <Button variant="primary" disabled={saving || !name.trim()} onClick={() => void save()}>
+            {saving ? <Spinner className="text-white" /> : <SlidersHorizontal />} {t.saveBtn}
+          </Button>
+          <Button variant="ghost" onClick={onClose}>
+            {t.cancelBtn}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <div className="space-y-1.5">
+          <label className="text-caption font-medium text-fg-2">{t.renamePlaceholder}</label>
+          <Input
+            autoFocus
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value)
+              setError(null)
+            }}
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="text-caption font-medium text-fg-2">{t.versionLabel}</label>
+          <Input
+            value={version}
+            onChange={(e) => setVersion(e.target.value)}
+            placeholder={t.versionPlaceholder}
+            className="font-mono text-secondary"
+          />
+        </div>
+
+        {isLocal && (
+          <div className="space-y-1.5">
+            <label className="text-caption font-medium text-fg-2">{t.propertiesPathLabel}</label>
+            <div className="flex flex-wrap gap-2">
+              <Input
+                value={path}
+                onChange={(e) => {
+                  setPath(e.target.value)
+                  setError(null)
+                }}
+                className="min-w-[200px] flex-1 font-mono text-secondary"
+              />
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={async () => {
+                  const picked = await pickFolder(t.propertiesPathLabel)
+                  if (picked) {
+                    setPath(picked)
+                    setError(null)
+                  }
+                }}
+              >
+                <FolderOpen /> {t.chooseFolderBtn}
+              </Button>
+              {project.kind === "local" && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={async () => {
+                    const picked = await pickFile(t.chooseExeBtn, [{ name: "Executable", extensions: ["exe"] }])
+                    if (picked) {
+                      setPath(picked)
+                      setError(null)
+                    }
+                  }}
+                >
+                  {t.chooseExeBtn}
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div className="space-y-1.5">
+          <label className="text-caption font-medium text-fg-2">{t.githubUrlLabel}</label>
+          <Input
+            value={homeUrl}
+            onChange={(e) => setHomeUrl(e.target.value)}
+            placeholder="https://github.com/owner/repo"
+            className="font-mono text-secondary"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="text-caption font-medium text-fg-2">{t.gpuSupportLabel}</label>
+          <div className="flex flex-wrap gap-1.5">
+            {["NVIDIA", "AMD", "Intel"].map((v) => {
+              const active = gpu.some((g) => g.toLowerCase() === v.toLowerCase())
+              return (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => toggleGpu(v)}
+                  className={cn(
+                    "h-8 cursor-pointer rounded-lg border px-3 text-caption font-medium transition-colors",
+                    active
+                      ? "border-accent/50 bg-accent-soft text-accent-fg"
+                      : "border-line bg-fill-1 text-fg-3 hover:border-line-2 hover:text-fg",
+                  )}
+                >
+                  {v}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="text-caption font-medium text-fg-2">{t.descriptionLabel}</label>
+          <Textarea value={summary} onChange={(e) => setSummary(e.target.value)} rows={3} />
+        </div>
+
+        {error && <p className="text-secondary text-bad">{error}</p>}
+      </div>
+    </Dialog>
+  )
+}
