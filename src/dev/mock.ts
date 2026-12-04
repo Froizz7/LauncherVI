@@ -136,7 +136,7 @@ function snapshot(): Snapshot {
     locale: "en",
     notice_accepted: state.notice,
     mods: null,
-    brand: { name: "LauncherVI", team: "LauncherVI (fork of VILauncher)", site: "https://viportlive.com", site_label: "viportlive.com", source: "https://github.com/dazacode/vilauncher", platform: "windows" },
+    brand: { name: "LauncherVI", team: "LauncherVI (fork of VILauncher)", site: "https://viportlive.com", site_label: "viportlive.com", source: "https://github.com/Froizz7/LauncherVI", platform: "windows" },
     list: { status: "ready", error: null, items: SAMPLE.map(project) },
     custom: [],
     selected: state.selected,
@@ -212,7 +212,7 @@ function snapshot(): Snapshot {
     },
     active_builds: 0,
     bulk: null,
-    updater: { state: "current", tag: null, error: null, restart_error: null, releases: "https://github.com/dazacode/vilauncher/releases", self_update: true, got: 0, total: 0, limited_until: null },
+    updater: { state: "current", tag: null, error: null, restart_error: null, releases: "https://github.com/Froizz7/LauncherVI/releases", self_update: true, got: 0, total: 0, limited_until: null },
     pending_move: null,
     presets: [],
     backgrounds: [],
@@ -251,7 +251,7 @@ async function act(a: Action): Promise<unknown> {
       return {
         title: `${a.repo}: mock report`,
         text: "## What happened\n\n## Log (mock)\n",
-        launcher_url: "https://github.com/dazacode/vilauncher/issues/new",
+        launcher_url: "https://github.com/Froizz7/LauncherVI/issues/new",
         build_url: a.repo.split("/").length === 2 ? `https://github.com/${a.repo}/issues/new` : null,
       }
     case "install_tools":
