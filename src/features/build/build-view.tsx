@@ -389,6 +389,103 @@ const VICTORY_SETTING_SPECS: Record<string, VictorySettingSpec> = {
   VICTORY_ASYNC_SUBMIT: { label: { en: "Async Submit", fr: "Async Submit" }, options: YES_NO_UNSET },
 }
 
+/** Darner-specific F1 / runtime options verified from darner-gpu/src/host/menu.rs & play.rs. */
+const DARNER_ONLY_SPECS: Record<string, VictorySettingSpec> = {
+  DARNER_ASPECT: {
+    label: { en: "Aspect Ratio", fr: "Format d'image (Aspect Ratio)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Auto (16:9)" },
+      { value: "16:9", label: "16:9" },
+      { value: "16:10", label: "16:10" },
+      { value: "21:9", label: "21:9 (Ultrawide)" },
+      { value: "32:9", label: "32:9 (Super Ultrawide)" },
+      { value: "4:3", label: "4:3" },
+    ],
+  },
+  DARNER_REFLEX: {
+    label: { en: "NVIDIA Reflex", fr: "NVIDIA Reflex" },
+    options: [
+      { value: "off", label: "OFF" },
+      { value: "on", label: "ON" },
+      { value: "boost", label: "ON + Boost" },
+    ],
+  },
+  DARNER_SKIP_START: {
+    label: { en: "Skip Start Screen", fr: "Passer l'écran d'accueil" },
+    options: YES_NO_UNSET,
+  },
+  DARNER_UPDATE_CHECK: {
+    label: { en: "Startup Update Check", fr: "Vérif MAJ au lancement" },
+    options: [
+      { value: UNSET_TOKEN, label: "ON (Default)" },
+      { value: "0", label: "OFF" },
+    ],
+  },
+  DARNER_RANGE_LOCK: {
+    label: { en: "Range-Locked Texture Read-back", fr: "Read-back textures ciblé" },
+    options: YES_NO_UNSET,
+  },
+  DARNER_RDNA_FLOAT: {
+    label: { en: "Short Shader Float (RDNA)", fr: "Shader Float court (RDNA)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Auto" },
+      { value: "2", label: "2 (Force short float)" },
+    ],
+  },
+  DARNER_NO_VIGNETTE: {
+    label: { en: "Disable Vignette", fr: "Désactiver le vignettage" },
+    options: YES_NO_UNSET,
+  },
+  DARNER_NO_AIM_VIGNETTE: {
+    label: { en: "Disable Aiming Vignette", fr: "Désactiver vignettage visée" },
+    options: YES_NO_UNSET,
+  },
+  DARNER_NO_SCREEN_GRADIENT: {
+    label: { en: "Disable Dark Screen Edges", fr: "Désactiver bords sombres" },
+    options: YES_NO_UNSET,
+  },
+  DARNER_NO_SCREEN_OVERLAY: {
+    label: { en: "Disable Screen Overlay", fr: "Désactiver overlay écran" },
+    options: YES_NO_UNSET,
+  },
+  DARNER_NO_LENS_FLARE: {
+    label: { en: "Disable Lens Flare", fr: "Désactiver Lens Flare" },
+    options: YES_NO_UNSET,
+  },
+  DARNER_NO_DOF: {
+    label: { en: "Disable Depth of Field", fr: "Désactiver profondeur de champ" },
+    options: YES_NO_UNSET,
+  },
+  DARNER_FORCE_MFG_RTX40: {
+    label: { en: "Force MFG on RTX 40", fr: "Forcer MFG sur RTX 40" },
+    options: YES_NO_UNSET,
+  },
+  DARNER_HUD_SIDE: {
+    label: { en: "FPS / Stats Position", fr: "Position FPS / Stats" },
+    options: [
+      { value: UNSET_TOKEN, label: "Auto (Top)" },
+      { value: "left", label: "Top Left" },
+      { value: "right", label: "Top Right" },
+      { value: "bottom-left", label: "Bottom Left" },
+      { value: "bottom-right", label: "Bottom Right" },
+    ],
+  },
+  DARNER_ADVISOR: {
+    label: { en: "Memory Advisor (F2)", fr: "Conseiller mémoire (F2)" },
+    options: YES_NO_UNSET,
+  },
+}
+
+function findSettingSpec(key: string): VictorySettingSpec | undefined {
+  const k = key.trim().toUpperCase()
+  if (DARNER_ONLY_SPECS[k]) return DARNER_ONLY_SPECS[k]
+  if (VICTORY_SETTING_SPECS[k]) return VICTORY_SETTING_SPECS[k]
+  if (k.startsWith("DARNER_")) {
+    return VICTORY_SETTING_SPECS[`VICTORY_${k.slice("DARNER_".length)}`]
+  }
+  return undefined
+}
+
 const SUGGESTED_KEYS = [
   "VICTORY_MENU_DLSS",
   "VICTORY_MENU_FRAMEGEN",
@@ -399,6 +496,20 @@ const SUGGESTED_KEYS = [
   "VICTORY_DLSS_PRESET",
   "VICTORY_WATER_LIGHT",
   "VICTORY_BVH_BUILDER",
+]
+
+const DARNER_SUGGESTED_KEYS = [
+  "DARNER_MENU_DLSS",
+  "DARNER_MENU_FRAMEGEN",
+  "DARNER_REFLEX",
+  "DARNER_ASPECT",
+  "DARNER_FULLSCREEN",
+  "DARNER_MENU_FPS",
+  "DARNER_SKIP_START",
+  "DARNER_NO_VIGNETTE",
+  "DARNER_NO_LENS_FLARE",
+  "DARNER_NO_DOF",
+  "DARNER_UPDATE_CHECK",
 ]
 
 const DEFAULT_BINDINGS_INI = `# Edit while the game is closed, or save for your next launch.
@@ -786,7 +897,15 @@ export function BuildView() {
     void run({ type: "open", what })
   }
 
-  const newKeySpec = VICTORY_SETTING_SPECS[newKey.trim().toUpperCase()]
+  const isDarnerSettings = Boolean(view?.settings_path.toLowerCase().endsWith("darner-settings.txt"))
+  const newKeySpec = findSettingSpec(newKey)
+  const knownKeys = useMemo(() => {
+    const base = Object.keys(VICTORY_SETTING_SPECS).map((k) =>
+      isDarnerSettings ? `DARNER_${k.slice("VICTORY_".length)}` : k,
+    )
+    const extra = isDarnerSettings ? Object.keys(DARNER_ONLY_SPECS) : []
+    return Array.from(new Set([...extra, ...base]))
+  }, [isDarnerSettings])
 
   return (
     <div className="h-full overflow-y-auto">
@@ -851,7 +970,7 @@ export function BuildView() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <span className="flex items-center gap-2 text-body font-semibold text-fg">
-                    <Settings className="size-4 text-accent-fg" /> {view?.settings_path.toLowerCase().endsWith("darner-settings.txt") ? "darner-settings.txt" : "victory-settings.txt"}
+                    <Settings className="size-4 text-accent-fg" /> {isDarnerSettings ? "darner-settings.txt" : "victory-settings.txt"}
                   </span>
                   <p className="mt-0.5 font-mono text-caption text-fg-3" data-selectable>
                     {screenshot ? t.hiddenInScreenshot : view?.settings_path}
@@ -893,7 +1012,7 @@ export function BuildView() {
                   ) : (
                     <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-fill-1">
                       {entries.map((entry) => {
-                        const spec = VICTORY_SETTING_SPECS[entry.key]
+                        const spec = findSettingSpec(entry.key)
                         const selectToken = toSelectVal(entry.value)
                         const hasMatchingOption = spec?.options.some((o) => o.value === selectToken) ?? false
                         const selectOptions = spec
@@ -961,16 +1080,34 @@ export function BuildView() {
                     }}
                     className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-fill-1 p-3"
                   >
+                    <Select
+                      label="Known settings"
+                      value={knownKeys.includes(newKey.trim().toUpperCase()) ? newKey.trim().toUpperCase() : "__custom"}
+                      options={[
+                        { value: "__custom", label: isDarnerSettings ? "Choisir un paramètre Darner…" : "Choisir un paramètre…" },
+                        ...knownKeys.map((k) => {
+                          const s = findSettingSpec(k)
+                          return { value: k, label: s ? `${s.label[lang]} (${k})` : k }
+                        }),
+                      ]}
+                      onChange={(k) => {
+                        if (k === "__custom") return
+                        setNewKey(k)
+                        const spec = findSettingSpec(k)
+                        if (spec) setNewVal(fromSelectVal(spec.options[0].value))
+                      }}
+                      className="h-8 min-w-[220px] flex-1"
+                    />
                     <Input
                       value={newKey}
                       onChange={(e) => {
                         const next = e.target.value
                         setNewKey(next)
-                        const spec = VICTORY_SETTING_SPECS[next.trim().toUpperCase()]
+                        const spec = findSettingSpec(next)
                         if (spec) setNewVal(fromSelectVal(spec.options[0].value))
                       }}
                       placeholder={t.settingKeyPlaceholder}
-                      className="h-8 min-w-[200px] flex-1 font-mono text-caption"
+                      className="h-8 min-w-[180px] flex-1 font-mono text-caption"
                     />
                     {newKeySpec ? (
                       <Select
@@ -994,8 +1131,8 @@ export function BuildView() {
                   </form>
 
                   <div className="flex flex-wrap gap-1.5">
-                    {SUGGESTED_KEYS.map((k) => {
-                      const spec = VICTORY_SETTING_SPECS[k]
+                    {(isDarnerSettings ? DARNER_SUGGESTED_KEYS : SUGGESTED_KEYS).map((k) => {
+                      const spec = findSettingSpec(k)
                       return (
                         <button
                           key={k}
