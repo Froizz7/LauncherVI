@@ -175,7 +175,7 @@ function Stats({ project: p }: { project: Project }) {
   )
 }
 
-function MoreMenu({ project: p, onRename }: { project: Project; onRename?: () => void }) {
+export function MoreMenu({ project: p, onRename }: { project: Project; onRename?: () => void }) {
   const snap = useStore((s) => s.snap)!
   const open = useStore((s) => s.open)
   const screenshot = useStore((s) => s.screenshot)
@@ -248,6 +248,11 @@ function MoreMenu({ project: p, onRename }: { project: Project; onRename?: () =>
         {p.compiled_path && !screenshot && (
           <MenuItem onSelect={() => void run({ type: "open", what: "build_dir", repo: p.repo })}>
             <FolderOpen /> {t.openCompiledBtn}
+          </MenuItem>
+        )}
+        {p.web_url && !screenshot && (
+          <MenuItem onSelect={() => void openUrl(p.web_url!).catch((error) => toast.error(String(error)))}>
+            <ExternalLink /> {t.openRepo}
           </MenuItem>
         )}
         {p.web_url && !screenshot && (

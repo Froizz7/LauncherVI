@@ -7,9 +7,12 @@ import { Input, Textarea } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { GraphicsGroups } from "@/features/library/graphics-tab"
+import { NeverAskShareRow } from "@/features/bench/never-ask-row"
+import { BackdropPicker } from "@/features/settings/backdrop-picker"
 import { ControllerKeysGroup } from "@/features/settings/controller-keys"
 import { DeveloperGroups } from "@/features/settings/developer"
 import { MacRunnerGroup } from "@/features/settings/mac-runner"
+import { ModsGroups } from "@/features/settings/mods"
 import { useSettingsSection } from "@/features/settings/sections"
 import { LanguageSelect } from "@/features/shared/language-select"
 import { useT as useT221 } from "@/i18n"
@@ -17,11 +20,11 @@ import { openUrl, pickFile, pickFolder } from "@/lib/api"
 import { useDraft } from "@/lib/hooks"
 import { useT } from "@/lib/i18n"
 import { pawsUnlocked, setTheme, THEMES, type Theme, useTheme } from "@/lib/theme"
-import { run, SIMPLE_BACKGROUNDS, type UiMode, useStore } from "@/lib/store"
+import { run, type UiMode, useStore } from "@/lib/store"
 import type { StorageView } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-type Section = "general" | "appearance" | "game" | "graphics" | "launch" | "network" | "storage" | "developer" | "about"
+type Section = "general" | "appearance" | "game" | "graphics" | "launch" | "network" | "mods" | "storage" | "developer" | "about"
 
 export function SettingsView() {
   const snap = useStore((s) => s.snap)!
@@ -29,11 +32,7 @@ export function SettingsView() {
   const setScreenshot = useStore((s) => s.setScreenshot)
   const uiMode = useStore((s) => s.uiMode)
   const setUiMode = useStore((s) => s.setUiMode)
-  const simpleBg = useStore((s) => s.simpleBg)
-  const setSimpleBg = useStore((s) => s.setSimpleBg)
-  const simpleBgShuffle = useStore((s) => s.simpleBgShuffle)
-  const setSimpleBgShuffle = useStore((s) => s.setSimpleBgShuffle)
-  const { lang, t } = useT()
+  const { t } = useT()
   const t221 = useT221()
   const activeSection = useSettingsSection((x) => x.active)
   const setActiveSection = useSettingsSection((x) => x.setActive)
@@ -44,6 +43,7 @@ export function SettingsView() {
     activeSection === "graphics" ||
     activeSection === "launch" ||
     activeSection === "network" ||
+    activeSection === "mods" ||
     activeSection === "storage" ||
     activeSection === "developer" ||
     activeSection === "about"
@@ -63,7 +63,6 @@ export function SettingsView() {
   const [gameDir, setGameDir] = useDraft(s.game_dir, (v) => void run({ type: "set_game_dir", path: v }), 600)
   const [args, setArgs] = useDraft(s.launch_args, (v) => void run({ type: "set_settings", patch: { launch_args: v } }))
   const [env, setEnv] = useDraft(s.extra_env, (v) => void run({ type: "set_settings", patch: { extra_env: v } }))
-  const [proxy, setProxy] = useState(s.proxy_url)
   const [ramSpec, setRamSpec] = useState(s.spec_ram_gb != null ? String(s.spec_ram_gb) : "")
   const [vramSpec, setVramSpec] = useState(s.spec_vram_gb != null ? String(s.spec_vram_gb) : "")
   const busy = snap.job.running
@@ -75,6 +74,7 @@ export function SettingsView() {
     { id: "graphics", label: t.defaultGraphics },
     { id: "launch", label: t.shadersLaunch },
     { id: "network", label: t.settingsNetwork },
+    ...(s.mods ? [{ id: "mods" as const, label: t.settingsMods }] : []),
     { id: "storage", label: t.storageSection },
     { id: "developer", label: t221("settings.developer.title") },
     { id: "about", label: t.settingsAbout },
@@ -82,9 +82,9 @@ export function SettingsView() {
 
   return (
     <div className="flex h-full min-h-0">
-      <aside className="w-56 shrink-0 border-r border-line bg-bg-1/40 px-3 py-6">
+      <aside className="flex w-56 shrink-0 flex-col border-r border-line bg-bg-1/40 px-3 py-6">
         <p className="mb-3 px-3 text-caption font-semibold uppercase tracking-wider text-fg-3">{t.settingsTitle}</p>
-        <nav className="space-y-0.5">
+        <nav className="flex-1 space-y-0.5 overflow-y-auto">
           {sections.map((item) => (
             <button
               key={item.id}
@@ -99,6 +99,7 @@ export function SettingsView() {
             </button>
           ))}
         </nav>
+        <p className="mt-4 px-3 text-caption text-fg-4">{snap.brand.name} v{snap.version}</p>
       </aside>
 
       <div className="min-w-0 flex-1 overflow-y-auto px-10 py-6 pb-16">
@@ -145,6 +146,7 @@ export function SettingsView() {
                     aria-label={t.includeExact60Label}
                   />
                 </Row>
+                <NeverAskShareRow />
               </Group>
 
               <Group title={t.pcSpecTitle} description={t.pcSpecHint}>
@@ -218,37 +220,18 @@ export function SettingsView() {
                   <LanguageSelect />
                 </Row>
               </Group>
-              <Group title={t.settingsBackground}>
-                <Row
-                  label={lang === "fr" ? "Changement dynamique au lancement" : "Dynamic background at launch"}
-                  hint={lang === "fr" ? "Choisit un artwork GTA VI aléatoire à chaque démarrage du launcher." : "Picks a random GTA VI artwork on each launch."}
-                >
-                  <Switch
-                    checked={simpleBgShuffle}
-                    onCheckedChange={setSimpleBgShuffle}
-                    aria-label="Dynamic background"
-                  />
-                </Row>
-                <Row stacked label={t.settingsBackground}>
-                  <div className="grid w-full grid-cols-3 gap-2">
-                    {SIMPLE_BACKGROUNDS.map((bg) => (
-                      <button
-                        key={bg.url}
-                        type="button"
-                        onClick={() => setSimpleBg(bg.url)}
-                        className={cn(
-                          "group relative aspect-video cursor-pointer overflow-hidden rounded-lg border text-left transition",
-                          simpleBg === bg.url ? "border-accent ring-2 ring-accent/40" : "border-line hover:border-line-2",
-                        )}
-                      >
-                        <img src={bg.url} alt={bg.label} className="size-full object-cover" />
-                        <span className="absolute inset-x-0 bottom-0 bg-black/65 px-2 py-1 text-caption text-white">
-                          {bg.label}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </Row>
+              <Group title={t221("settings.appearance.background")}>
+                <BackdropPicker />
+                {!screenshot && (
+                  <Row
+                    label={t.backgroundPictures}
+                    hint={`${t.backgroundPicturesHint} (${snap.backgrounds.length})`}
+                  >
+                    <Button size="sm" variant="ghost" onClick={() => void run({ type: "open", what: "backgrounds" })}>
+                      <FolderOpen /> {t.openFolder}
+                    </Button>
+                  </Row>
+                )}
               </Group>
             </>
           )}
@@ -369,8 +352,8 @@ export function SettingsView() {
             screenshot ? <p className="text-body text-fg-3">{t.hiddenInScreenshot}</p> : (
               <>
                 <ControllerKeysGroup />
-                <Group title={t.settingsNetwork}>
-                  {s.ps_pads.available && (
+                {s.ps_pads.available && (
+                  <Group title={t221("settings.psPads.title")}>
                     <Row label={t.psPadsLabel} hint={t.psPadsHint}>
                       <Switch
                         checked={s.ps_pads.on}
@@ -378,27 +361,14 @@ export function SettingsView() {
                         aria-label={t.psPadsLabel}
                       />
                     </Row>
-                  )}
-                  <Row label={t.proxyLabel} hint={t.proxyHint}>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        value={proxy}
-                        onChange={(e) => setProxy(e.target.value)}
-                        placeholder="http://127.0.0.1:7890"
-                        className="w-56 font-mono text-caption"
-                      />
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => void run({ type: "set_settings", patch: { proxy_url: proxy } })}
-                      >
-                        {t.proxySaveBtn}
-                      </Button>
-                    </div>
-                  </Row>
-                </Group>
+                  </Group>
+                )}
               </>
             )
+          )}
+
+          {section === "mods" && (
+            screenshot ? <p className="text-body text-fg-3">{t.hiddenInScreenshot}</p> : <ModsGroups />
           )}
 
           {section === "storage" && (
@@ -554,6 +524,10 @@ function DiskSpace() {
     await scan()
   }
 
+  const activeProjects = (view?.projects ?? []).filter(
+    (row) => row.sources + row.builds + row.previous + row.cache + row.saves > 0,
+  )
+
   return (
     <Group title={t.diskSpaceTitle} description={t.diskSpaceDesc}>
       <Row
@@ -565,6 +539,9 @@ function DiskSpace() {
         </Button>
       </Row>
       {view && (
+        activeProjects.length === 0 ? (
+          <Row label={<span className="text-fg-3">{t.noStorageProjects}</span>} />
+        ) : (
         <div className="overflow-x-auto px-4 py-3">
           <table className="w-full min-w-[560px] text-secondary">
             <thead>
@@ -578,7 +555,7 @@ function DiskSpace() {
               </tr>
             </thead>
             <tbody>
-              {view.projects.map((row) => {
+              {activeProjects.map((row) => {
                 const cacheKey = `cache:${row.slug}`
                 const previousKey = `previous:${row.slug}`
                 return (
@@ -609,6 +586,7 @@ function DiskSpace() {
             </tbody>
           </table>
         </div>
+        )
       )}
     </Group>
   )

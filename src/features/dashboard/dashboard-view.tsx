@@ -1,17 +1,15 @@
+import { convertFileSrc } from "@tauri-apps/api/core"
 import {
   Activity,
   BadgeCheck,
   Bookmark,
-  Cpu,
   Download,
   FolderOpen,
   HardDrive,
-  Layers,
   Play,
   Plus,
   RefreshCw,
   Search,
-  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Square,
@@ -22,18 +20,20 @@ import {
 import { motion, useReducedMotion } from "motion/react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
-import { Aurora } from "@/components/art/aurora"
 import { ProjectAvatar } from "@/components/art/project-avatar"
 import { Button } from "@/components/ui/button"
 import { Segmented } from "@/components/ui/segmented"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
+import { MoreMenu } from "@/features/library/hero"
 import { FitBadge } from "@/features/library/library-view"
 import { startPlay } from "@/features/library/primary-action"
 import { UpdateButton } from "@/features/library/update-button"
+import { LauncherUpdate } from "@/features/shared/launcher-update"
 import { act, pickFile, pickFolder, saveFile } from "@/lib/api"
+import { useBackdrop } from "@/lib/backdrops"
 import { assess, mainGpu, withSpec } from "@/lib/compat"
-import { formatBytes, formatSaveSlotTitle, fps, gpuText, graphicsMode, shortCommit, withMode } from "@/lib/format"
+import { formatBytes, formatSaveSlotTitle, fps, gpuText, graphicsMode, withMode } from "@/lib/format"
 import { shortStageT, useT } from "@/lib/i18n"
 import { allProjects, run, useAlias, useStore } from "@/lib/store"
 import type { Project, SaveChoice, SaveOption, SavesList } from "@/lib/types"
@@ -103,23 +103,43 @@ export function DashboardView() {
   const activePinned = active ? pinned.includes(active.repo) : false
   const mode = graphicsMode(snap.settings.graphics)
   const pinnedCount = quickBuilds.filter((p) => pinned.includes(p.repo)).length
+  const backdrop = useBackdrop()
+  const customBg = snap.backgrounds[0] ? convertFileSrc(snap.backgrounds[0]) : null
+  const bgSrc = customBg ?? backdrop.src
+  const bgPos = customBg ? "50% 50%" : `${backdrop.anchor * 100}% ${backdrop.ty * 100}%`
 
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto flex min-h-full max-w-[1440px] flex-col gap-5 px-8 pt-2 pb-8">
-        {/* 1. Active Build Hero */}
+        <LauncherUpdate />
+
+        {/* 1. Active Build Hero (Simple-mode inspired sharp GTA VI backdrop) */}
         <section className="relative isolate overflow-hidden rounded-2xl border border-line bg-raised shadow-[var(--shadow-card)]">
-          <Aurora seed={active?.repo ?? "LauncherVI"} still={!!playingActive} />
-          <div className="relative z-10 flex min-h-[156px] flex-col justify-between gap-5 p-6">
+          <img
+            src={bgSrc}
+            alt=""
+            draggable={false}
+            style={{ objectPosition: bgPos }}
+            className="pointer-events-none absolute inset-0 size-full object-cover"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(90deg, rgb(8 12 20 / 0.92) 0%, rgb(8 12 20 / 0.65) 52%, rgb(8 12 20 / 0.25) 100%), linear-gradient(180deg, transparent 40%, rgb(8 12 20 / 0.88) 100%)",
+            }}
+          />
+          <div className="relative z-10 flex min-h-[210px] flex-col justify-between gap-5 p-7">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2 text-caption text-fg-3">
+              <div className="flex flex-wrap items-center gap-2 text-caption text-white/75">
                 <span className="font-semibold tracking-[0.06em] text-accent-fg uppercase">
                   {active ? t.activeBuildEyebrow : t.noInstalledBuilds}
                 </span>
                 {active?.version && !screenshot && (
                   <>
                     <span>·</span>
-                    <span className="rounded bg-fill-2 px-1.5 py-0.5 font-mono text-[11px] text-fg-2">
+                    <span className="rounded bg-white/12 px-2 py-0.5 font-mono text-[12px] text-white">
                       {active.version}
                     </span>
                   </>
@@ -127,7 +147,7 @@ export function DashboardView() {
                 {active?.sdk && !active.standalone && (
                   <>
                     <span>·</span>
-                    <span className={active.sdk.dlss_ready ? "text-ok" : "text-fg-3"}>
+                    <span className={active.sdk.dlss_ready ? "text-ok" : "text-white/70"}>
                       DLSS {active.sdk.dlss_present}/{active.sdk.dlss_total}
                     </span>
                   </>
@@ -137,20 +157,8 @@ export function DashboardView() {
               <div className="flex flex-wrap items-center gap-1.5">
                 {active && (
                   <Button size="sm" variant="ghost" onClick={() => togglePin(active.repo)}>
-                    <Star className={cn("size-3.5", activePinned ? "fill-accent-fg text-accent-fg" : "text-fg-3")} />
+                    <Star className={cn("size-3.5", activePinned ? "fill-accent-fg text-accent-fg" : "text-white/70")} />
                     {activePinned ? t.pinned : t.pin}
-                  </Button>
-                )}
-                {!screenshot && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={async () => {
-                      const d = await pickFolder(t.chooseGameFolder)
-                      if (d) void run({ type: "set_game_dir", path: d })
-                    }}
-                  >
-                    <FolderOpen /> {t.changeGameFolder}
                   </Button>
                 )}
                 {!screenshot && (
@@ -167,23 +175,23 @@ export function DashboardView() {
                 initial={reduced ? false : { opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                className="flex flex-wrap items-center justify-between gap-5"
+                className="flex flex-wrap items-end justify-between gap-5"
               >
                 <button
                   type="button"
                   onClick={() => openLibrary("detail", active.repo)}
                   className="flex min-w-0 flex-1 cursor-pointer items-center gap-4 text-left transition-opacity hover:opacity-90"
                 >
-                  <ProjectAvatar project={active} owner={activeAlias.owner} size={62} className="ring-1 ring-white/10" />
+                  <ProjectAvatar project={active} owner={activeAlias.owner} size={66} className="ring-1 ring-white/15" />
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <h1 className="truncate font-display text-[28px] leading-tight font-bold tracking-[-0.025em] text-fg sm:text-[32px]">
+                      <h1 className="truncate font-display text-[30px] leading-tight font-bold tracking-[-0.025em] text-white sm:text-[36px]">
                         {activeAlias.name}
                       </h1>
                       {active.verified && <BadgeCheck className="size-5 shrink-0 text-accent-fg" />}
                       {activeFit && <FitBadge level={activeFit.level} />}
                     </div>
-                    <p className="mt-1 truncate text-secondary text-fg-2">
+                    <p className="mt-1.5 truncate text-[14px] text-white/80">
                       {[
                         active.gpu.length ? gpuText(active.gpu) : t.anyGpu,
                         activeFps != null ? `${activeFps} fps` : null,
@@ -200,7 +208,7 @@ export function DashboardView() {
                   </div>
                 </button>
 
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <div className="flex shrink-0 flex-wrap items-center gap-2.5">
                   {playingActive ? (
                     <Button size="lg" variant="danger" onClick={() => void run({ type: "stop" })}>
                       <Square /> {t.stop}
@@ -227,31 +235,29 @@ export function DashboardView() {
                       )}
                     </>
                   )}
-                  <Button size="icon-lg" variant="secondary" aria-label={t.details} onClick={() => openLibrary("detail", active.repo)}>
-                    <SlidersHorizontal />
-                  </Button>
+                  <MoreMenu project={active} />
                 </div>
               </motion.div>
             ) : (
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="min-w-0 max-w-[580px]">
-                  <h1 className="font-display text-[28px] leading-tight font-bold tracking-[-0.025em] text-fg">
+                  <h1 className="font-display text-[30px] leading-tight font-bold tracking-[-0.025em] text-white">
                     {t.noInstalledBuilds}
                   </h1>
-                  <p className="mt-1.5 text-secondary text-fg-2">{t.noInstalledHint}</p>
+                  <p className="mt-1.5 text-body text-white/80">{t.noInstalledHint}</p>
                 </div>
                 <Button size="lg" variant="primary" onClick={() => openLibrary("browse")}>
-                  <Layers /> {t.browseLibrary}
+                  <Play className="fill-current" /> {t.browseLibrary}
                 </Button>
               </div>
             )}
           </div>
         </section>
 
-        {/* 2. Balanced 2-Column Command Area */}
+        {/* 2. Clean 2-Column Area */}
         <section className="grid flex-1 items-start gap-5 lg:grid-cols-12">
-          {/* Left Column (7/12): Full Status, Shaders, Pipelines & Graphics Rows */}
-          <div className="space-y-2.5 lg:col-span-7">
+          {/* Left Column (7/12): Compact Essentials + Saves */}
+          <div className="space-y-4 lg:col-span-7">
             {(job.running || job.failed) && job.stage !== "Playing" && (
               <StatusRow
                 icon={<Activity className={cn("size-4", job.failed ? "text-bad" : "text-accent-fg")} />}
@@ -272,159 +278,117 @@ export function DashboardView() {
               />
             )}
 
-            <StatusRow
-              icon={<FolderOpen className="size-4" />}
-              title={t.gameFiles}
-              detail={
-                screenshot
-                  ? t.hiddenInScreenshot
-                  : snap.files.ok
-                    ? `${snap.settings.game_dir} · ${t.allArchivesVerified}`
-                    : snap.files.unplugged
-                      ? t.driveUnplugged
-                      : snap.files.chosen
-                        ? `${t.missingFilesCount}: ${snap.files.missing.slice(0, 3).join(", ")}`
-                        : t.chooseGameFolder
-              }
-              right={
-                snap.files.ok ? (
-                  <ReadyDot ok label={t.readyLabel} />
-                ) : !screenshot ? (
-                  <div className="flex items-center gap-1.5">
-                    <Button size="sm" variant="ghost" disabled={snap.files.searching} onClick={() => void run({ type: "find_game_files" })}>
-                      <Search /> {t.find}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={async () => {
-                        const d = await pickFolder(t.chooseGameFolder)
-                        if (d) void run({ type: "set_game_dir", path: d })
-                      }}
-                    >
-                      {t.browse}
-                    </Button>
+            <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-fill-1">
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <FolderOpen className="size-4 shrink-0 text-fg-3" />
+                  <div className="min-w-0">
+                    <p className="text-body font-medium text-fg">{t.gameFiles}</p>
+                    <p className="truncate text-caption text-fg-3">
+                      {screenshot
+                        ? t.hiddenInScreenshot
+                        : snap.files.ok
+                          ? `${snap.settings.game_dir} · ${t.allArchivesVerified}`
+                          : snap.files.unplugged
+                            ? t.driveUnplugged
+                            : snap.files.chosen
+                              ? `${t.missingFilesCount}: ${snap.files.missing.slice(0, 3).join(", ")}`
+                              : t.chooseGameFolder}
+                    </p>
                   </div>
-                ) : (
-                  <ReadyDot ok={false} label={t.missingLabel} />
-                )
-              }
-            />
-
-            <StatusRow
-              icon={<Cpu className="size-4" />}
-              title={t.engineLabel}
-              onClick={active ? () => openLibrary("detail", active.repo) : () => openLibrary("browse")}
-              detail={
-                activeAlias
-                  ? [
-                      activeAlias.name,
-                      activeFps != null ? `${activeFps} fps` : null,
-                      active?.version ? active.version : active?.built && !screenshot ? `${t.commit} ${shortCommit(active.built)}` : null,
-                      gpu ? gpu.name.replace(/^(NVIDIA|AMD|Intel\(R\)) /, "") : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")
-                  : t.noInstalledBuilds
-              }
-              right={
-                <div className="flex items-center gap-2.5" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                  {active ? (
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {snap.files.ok ? (
+                    <ReadyDot ok label={t.readyLabel} />
+                  ) : !screenshot ? (
                     <>
-                      <Button size="sm" variant="ghost" disabled={job.running} onClick={() => void run({ type: "fix", repo: active.repo })}>
-                        <ShieldCheck /> {t.fixVerify}
+                      <Button size="sm" variant="ghost" disabled={snap.files.searching} onClick={() => void run({ type: "find_game_files" })}>
+                        <Search /> {t.find}
                       </Button>
-                      <ReadyDot ok label={t.readyLabel} />
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={async () => {
+                          const d = await pickFolder(t.chooseGameFolder)
+                          if (d) void run({ type: "set_game_dir", path: d })
+                        }}
+                      >
+                        {t.browse}
+                      </Button>
                     </>
                   ) : (
-                    <Button size="sm" variant="secondary" onClick={() => openLibrary("browse")}>
-                      {t.browseLibrary}
-                    </Button>
+                    <ReadyDot ok={false} label={t.missingLabel} />
                   )}
                 </div>
-              }
-            />
+              </div>
 
-            <StatusRow
-              icon={<Wrench className="size-4" />}
-              title={t.buildToolchain}
-              detail={
-                !snap.tools
-                  ? t.checking
-                  : `Git: ${snap.tools.git ? "OK" : "—"} · Rust: ${snap.tools.cargo ? "OK" : "—"} · MSVC: ${snap.tools.msvc ? "OK" : "—"}`
-              }
-              right={
-                snap.tools?.ready ? (
-                  <ReadyDot ok label={t.readyLabel} />
-                ) : snap.tools ? (
-                  <Button size="sm" variant="primary" disabled={job.running} onClick={() => void run({ type: "install_tools" })}>
-                    <Download /> {t.install}
-                  </Button>
-                ) : (
-                  <span className="text-caption text-fg-3">{t.checking}</span>
-                )
-              }
-            />
-
-            <StatusRow
-              icon={<Sparkles className="size-4" />}
-              title={t.shadersLabel}
-              detail={snap.settings.warm_before_play ? t.shadersWarmOn : t.shadersWarmOff}
-              right={
-                <div className="flex items-center gap-3">
-                  {active && !active.standalone && snap.files.ok && (
-                    <Button size="sm" variant="ghost" disabled={job.running} onClick={() => void run({ type: "warm", repo: active.repo })}>
-                      {t.warmShadersBtn}
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <Wrench className="size-4 shrink-0 text-fg-3" />
+                  <div className="min-w-0">
+                    <p className="text-body font-medium text-fg">{t.buildToolchain}</p>
+                    <p className="truncate text-caption text-fg-3">
+                      {!snap.tools
+                        ? t.checking
+                        : `Git: ${snap.tools.git ? "OK" : "—"} · Rust: ${snap.tools.cargo ? "OK" : "—"} · MSVC: ${snap.tools.msvc ? "OK" : "—"}`}
+                    </p>
+                  </div>
+                </div>
+                <div className="shrink-0">
+                  {snap.tools?.ready ? (
+                    <ReadyDot ok label={t.readyLabel} />
+                  ) : snap.tools ? (
+                    <Button size="sm" variant="primary" disabled={job.running} onClick={() => void run({ type: "install_tools" })}>
+                      <Download /> {t.install}
                     </Button>
+                  ) : (
+                    <span className="text-caption text-fg-3">{t.checking}</span>
                   )}
-                  <Switch
-                    checked={snap.settings.warm_before_play}
-                    onCheckedChange={(v) => void run({ type: "set_settings", patch: { warm_before_play: v } })}
-                    aria-label={t.shadersLabel}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <Sparkles className="size-4 shrink-0 text-fg-3" />
+                  <div className="min-w-0">
+                    <p className="text-body font-medium text-fg">{t.shadersLabel} · {t.presetLabel}</p>
+                    <p className="truncate text-caption text-fg-3">
+                      {mode === "fast"
+                        ? t.presetFastDetail
+                        : mode === "balanced"
+                          ? t.presetBalancedDetail
+                          : mode === "best"
+                            ? t.presetBestDetail
+                            : `${Math.round(snap.settings.graphics.render_scale * 100)}%`}
+                      {gpu ? ` · ${gpu.name.replace(/^(NVIDIA|AMD|Intel\(R\)) /, "")}` : ""}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="flex items-center gap-2 text-caption text-fg-2">
+                    <span>{t.shadersLabel}</span>
+                    <Switch
+                      checked={snap.settings.warm_before_play}
+                      onCheckedChange={(v) => void run({ type: "set_settings", patch: { warm_before_play: v } })}
+                      aria-label={t.shadersLabel}
+                    />
+                  </label>
+                  <Segmented
+                    label={t.presetLabel}
+                    size="sm"
+                    value={mode}
+                    options={[
+                      { value: "fast", label: t.presetFast },
+                      { value: "balanced", label: t.presetBalanced },
+                      { value: "best", label: t.presetBest },
+                    ]}
+                    onChange={(id) => void run({ type: "set_default_graphics", graphics: withMode(snap.settings.graphics, id) })}
                   />
                 </div>
-              }
-            />
+              </div>
+            </div>
 
-            <StatusRow
-              icon={<Layers className="size-4" />}
-              title={t.pipelinesLabel}
-              detail={snap.settings.warm_pipelines ? t.pipelinesOn : t.pipelinesOff}
-              right={
-                <Switch
-                  checked={snap.settings.warm_pipelines}
-                  onCheckedChange={(v) => void run({ type: "set_settings", patch: { warm_pipelines: v } })}
-                  aria-label={t.pipelinesLabel}
-                />
-              }
-            />
-
-            <StatusRow
-              icon={<SlidersHorizontal className="size-4" />}
-              title={t.presetLabel}
-              detail={
-                mode === "fast"
-                  ? t.presetFastDetail
-                  : mode === "balanced"
-                    ? t.presetBalancedDetail
-                    : mode === "best"
-                      ? t.presetBestDetail
-                      : `${Math.round(snap.settings.graphics.render_scale * 100)}%`
-              }
-              right={
-                <Segmented
-                  label={t.presetLabel}
-                  size="sm"
-                  value={mode}
-                  options={[
-                    { value: "fast", label: t.presetFast },
-                    { value: "balanced", label: t.presetBalanced },
-                    { value: "best", label: t.presetBest },
-                  ]}
-                  onChange={(id) => void run({ type: "set_default_graphics", graphics: withMode(snap.settings.graphics, id) })}
-                />
-              }
-            />
+            {active && <ActiveSavesCard project={active} name={activeAlias?.name ?? ""} />}
           </div>
 
           {/* Right Column (5/12): Clean Vertical Installed & Pinned Build List + Quick Access */}
@@ -460,7 +424,7 @@ export function DashboardView() {
                   <p className="text-body text-fg-3">{t.noInstalledBuilds}</p>
                 </div>
               ) : (
-                <div className="max-h-[280px] divide-y divide-line overflow-y-auto">
+                <div className="max-h-[380px] divide-y divide-line overflow-y-auto">
                   {shownBuilds.map((p) => {
                     const a = alias(p)
                     const selected = p.repo === active?.repo
@@ -492,7 +456,7 @@ export function DashboardView() {
                             transition={reduced ? { duration: 0 } : { type: "spring", duration: 0.28, bounce: 0.1 }}
                           />
                         )}
-                        <ProjectAvatar project={p} owner={a.owner} size={34} className="relative z-10" />
+                        <ProjectAvatar project={p} owner={a.owner} size={36} className="relative z-10" />
                         <div className="relative z-10 min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
                             <p className="truncate text-body font-medium text-fg">{a.name}</p>
@@ -542,8 +506,6 @@ export function DashboardView() {
                 </div>
               )}
             </div>
-
-            {active && <ActiveSavesCard project={active} name={activeAlias?.name ?? ""} />}
 
             {/* Quick Shortcuts */}
             <div className="flex flex-wrap gap-2">

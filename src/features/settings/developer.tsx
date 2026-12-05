@@ -3,6 +3,7 @@ import { toast } from "sonner"
 import { Check, ChevronLeft, ChevronRight, ExternalLink, FolderOpen } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Group, Row } from "@/components/ui/group"
+import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
@@ -26,6 +27,11 @@ export function DeveloperGroups() {
   const snap = useStore((x) => x.snap)!
   const s = snap.settings
   const dev = s.developer
+  const screenshot = useStore((x) => x.screenshot)
+  const [proxy, setProxy] = useState(s.proxy_url)
+  useEffect(() => {
+    setProxy(s.proxy_url)
+  }, [s.proxy_url])
   const [page, setPage] = useState<Page | null>(null)
   const [asking, setAsking] = useState<ResponsibilityId | null>(null)
   const after: Record<string, () => void> = {
@@ -97,6 +103,24 @@ export function DeveloperGroups() {
             hint={installed === recommended.length ? t("settings.developer.nav.toolsAll") : t("settings.developer.nav.toolsSome", { installed, total: recommended.length })}
             open={() => setPage("tools")}
           />
+        </Group>
+      )}
+      {!screenshot && (
+        <Group title={t("settings.network.title")} description={t("settings.network.description")}>
+          <Row label={t("settings.network.proxy")} hint={t("settings.network.hint")}>
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                value={proxy}
+                onChange={(e) => setProxy(e.target.value)}
+                placeholder="http://127.0.0.1:7890"
+                className="w-60 font-mono text-caption"
+                aria-label={t("settings.network.proxy")}
+              />
+              <Button size="sm" onClick={() => void run({ type: "set_settings", patch: { proxy_url: proxy } })}>
+                {t("settings.network.save")}
+              </Button>
+            </div>
+          </Row>
         </Group>
       )}
       {dialog}

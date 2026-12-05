@@ -52,7 +52,10 @@ export function StorageView() {
     await scan()
   }
 
-  const sums = view?.projects.reduce(
+  const activeProjects = (view?.projects ?? []).filter(
+    (row) => row.sources + row.builds + row.previous + row.cache + row.saves > 0,
+  )
+  const sums = activeProjects.reduce(
     (acc, p) => ({
       sources: acc.sources + p.sources,
       builds: acc.builds + p.builds,
@@ -127,7 +130,7 @@ export function StorageView() {
 
         {/* Per-project Storage Cards */}
         <section className="grid gap-4 md:grid-cols-2">
-          {view?.projects.map((row, idx) => {
+          {activeProjects.map((row, idx) => {
             const cacheKey = `cache:${row.slug}`
             const prevKey = `previous:${row.slug}`
             const projectTotal = row.sources + row.builds + row.previous + row.cache + row.saves
@@ -176,7 +179,7 @@ export function StorageView() {
               </article>
             )
           })}
-          {view && view.projects.length === 0 && (
+          {view && activeProjects.length === 0 && (
             <div className="col-span-full rounded-2xl border border-line bg-fill-1 p-8 text-center text-body text-fg-3">
               {t.noStorageProjects}
             </div>

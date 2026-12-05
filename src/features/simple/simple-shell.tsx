@@ -1,61 +1,108 @@
-import { CheckCircle2, FolderOpen, MoreVertical, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, Search, SlidersHorizontal, Trash2 } from "lucide-react"
+import { convertFileSrc } from "@tauri-apps/api/core"
+import { Check, CheckCircle2, Eye, FolderOpen, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, Search, SlidersHorizontal, Star, Trash2 } from "lucide-react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import { ProjectAvatar } from "@/components/art/project-avatar"
 import { WindowControls } from "@/components/shell/window-controls"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
+import { MoreMenu } from "@/features/library/hero"
 import { PrimaryAction } from "@/features/library/primary-action"
 import { ProjectTabs } from "@/features/library/project-tabs"
 import { SettingsView } from "@/features/settings/settings-view"
+import { LauncherUpdate } from "@/features/shared/launcher-update"
+import { useT as useT221 } from "@/i18n"
 import { act, openUrl, pickFile } from "@/lib/api"
+import { useBackdrop } from "@/lib/backdrops"
+import { assess, sortProjects, withSpec } from "@/lib/compat"
 import { formatBytes, fps } from "@/lib/format"
-import { useT } from "@/lib/i18n"
+import { sortLabel, stageLabel, useT } from "@/lib/i18n"
 import { allProjects, run, useAlias, useSelected, useStore } from "@/lib/store"
 import type { CatalogView } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 type SimplePage = "builds" | "mods" | "settings"
+type SimpleFilter = "all" | "installed" | "fit" | "custom"
+type SimpleGpu = "all" | "nvidia" | "amd" | "intel"
 
 const MOD_RUNTIMES = ["VIctory-NVIDIA", "VIctory-Hydra", "VIctoryUnified", "Project Neptune", "Leonida family", "VIper"]
 
 export function SimpleShell() {
   const snap = useStore((s) => s.snap)!
   const screenshot = useStore((s) => s.screenshot)
-  const simpleBg = useStore((s) => s.simpleBg)
   const open = useStore((s) => s.open)
   const { t } = useT()
+  const t221 = useT221()
   const alias = useAlias()
+  const backdrop = useBackdrop()
   const [page, setPage] = useState<SimplePage>("builds")
   const [query, setQuery] = useState("")
-  const [onlyInstalled, setOnlyInstalled] = useState(false)
+  const [filterMode, setFilterMode] = useState<SimpleFilter>("all")
+  const [gpuFilter, setGpuFilter] = useState<SimpleGpu>("all")
   const [folded, setFolded] = useState(false)
   const selected = useSelected()
-  const all = useMemo(() => allProjects(snap).filter((p) => snap.settings.show_hidden || !p.hidden), [snap])
+  const sortIdx = snap.settings.list_sort ?? 0
+  const system = useMemo(() => withSpec(snap.system, snap.settings), [snap.system, snap.settings])
+  const setSortIdx = (sort: number) =>
+    void run({ type: "set_list_options", show_nuked: snap.settings.show_nuked, sort, tier: snap.settings.list_tier ?? 0 })
+
+  const all = useMemo(
+    () =>
+      allProjects(snap).filter(
+        (p) => (snap.settings.show_nuked || !p.listing.nuked) && (snap.settings.show_hidden || !p.hidden),
+      ),
+    [snap],
+  )
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     const items = all.filter((p) => {
-      if (onlyInstalled && !p.installed) return false
+      if (filterMode === "installed" && !p.installed) return false
+      if (filterMode === "custom" && !p.custom) return false
+      if (filterMode === "fit") {
+        const lvl = assess(p, system).level
+        if (lvl !== "good" && lvl !== "close") return false
+      }
+      if (gpuFilter !== "all" && !p.gpu.some((g) => g.toLowerCase().includes(gpuFilter))) return false
       if (!q) return true
       return alias(p).name.toLowerCase().includes(q) || p.repo.toLowerCase().includes(q)
     })
-    return [...items].sort((a, b) => Number(b.installed) - Number(a.installed) || Number(b.favorite) - Number(a.favorite))
-  }, [all, alias, onlyInstalled, query])
+    const ordered = sortIdx === 0
+      ? items
+      : sortProjects(items, sortIdx)
+    return [...ordered].sort((a, b) => {
+      const favDiff = Number(b.favorite) - Number(a.favorite)
+      if (favDiff !== 0) return favDiff
+      const watchDiff = Number(b.watched) - Number(a.watched)
+      if (watchDiff !== 0) return watchDiff
+      return sortIdx === 0 ? Number(b.installed) - Number(a.installed) : 0
+    })
+  }, [all, alias, filterMode, gpuFilter, query, sortIdx, system])
 
   const active = selected ?? filtered[0] ?? null
+  const customBg = snap.backgrounds[0] ? convertFileSrc(snap.backgrounds[0]) : null
+  const bgSrc = customBg ?? backdrop.src
+  const bgPos = customBg ? "50% 50%" : `${backdrop.anchor * 100}% ${backdrop.ty * 100}%`
+  const filterActive = filterMode !== "all" || gpuFilter !== "all" || sortIdx !== 0
+  const stage = active ? stageLabel(active.listing.stage, t) : null
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[#0e0e11] text-fg select-none">
       {page !== "settings" && (
-        <aside className={cn("flex shrink-0 flex-col border-r border-white/8 bg-[#121215] transition-[width] duration-150", folded ? "w-[68px]" : "w-[236px]")}>
-          <div className="flex h-12 items-center justify-between px-4" data-tauri-drag-region>
+        <aside className={cn("flex shrink-0 flex-col border-r border-white/8 bg-[#121215] transition-[width] duration-150", folded ? "w-[74px]" : "w-[268px]")}>
+          <div className="flex h-14 items-center justify-between px-4" data-tauri-drag-region>
             {!folded ? (
-              <span className="font-script text-[22px] leading-none text-white">VILauncher</span>
+              <span className="flex items-baseline gap-0.5 leading-none" aria-label={snap.brand.name}>
+                <span className="font-display text-[21px] font-extrabold tracking-[-0.02em] text-white">Launcher</span>
+                <span className="font-script text-[25px] text-accent-fg">VI</span>
+              </span>
             ) : (
-              <span className="font-script text-[18px] leading-none text-white">VI</span>
+              <span className="font-display text-[17px] font-extrabold leading-none text-white">
+                L<span className="text-accent-fg">VI</span>
+              </span>
             )}
           </div>
 
@@ -63,35 +110,92 @@ export function SimpleShell() {
             <div className="px-3 pb-2">
               <div className="flex items-center gap-1.5">
                 <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute top-2.5 left-2.5 size-3.5 text-fg-3" />
+                  <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-fg-3" />
                   <Input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Rechercher…"
-                    className="h-8 border-white/10 bg-white/[0.04] pl-8 text-caption"
+                    placeholder={t.filterPlaceholder}
+                    className="h-9 border-white/10 bg-white/[0.04] pl-9 text-[13px]"
                   />
                 </div>
-                <button
-                  type="button"
-                  title="Installés uniquement"
-                  onClick={() => setOnlyInstalled((v) => !v)}
-                  className={cn(
-                    "grid size-8 shrink-0 cursor-pointer place-items-center rounded-md border transition-colors",
-                    onlyInstalled ? "border-accent/50 bg-accent/20 text-accent-fg" : "border-white/10 bg-white/[0.04] text-fg-3 hover:text-white",
-                  )}
-                >
-                  <SlidersHorizontal className="size-3.5" />
-                </button>
+                <Menu>
+                  <MenuTrigger asChild>
+                    <button
+                      type="button"
+                      title={t.sortLabel}
+                      className={cn(
+                        "grid size-9 shrink-0 cursor-pointer place-items-center rounded-md border transition-colors",
+                        filterActive ? "border-accent/50 bg-accent/20 text-accent-fg" : "border-white/10 bg-white/[0.04] text-fg-3 hover:text-white",
+                      )}
+                    >
+                      <SlidersHorizontal className="size-4" />
+                    </button>
+                  </MenuTrigger>
+                  <MenuContent align="end" className="w-60">
+                    <p className="px-2.5 py-1 text-[11px] font-semibold tracking-wider text-fg-3 uppercase">{t.filterLabel}</p>
+                    {([
+                      ["all", t.allTab],
+                      ["installed", t.installedTab],
+                      ["fit", t.fitsPcTab],
+                      ["custom", t.customTab],
+                    ] as const).map(([id, label]) => (
+                      <MenuItem key={id} onSelect={() => setFilterMode(id)}>
+                        <Check className={cn("size-3.5", filterMode === id ? "opacity-100 text-accent-fg" : "opacity-0")} />
+                        {label}
+                      </MenuItem>
+                    ))}
+                    <MenuSeparator />
+                    <p className="px-2.5 py-1 text-[11px] font-semibold tracking-wider text-fg-3 uppercase">GPU</p>
+                    {([
+                      ["all", t.allGpu],
+                      ["nvidia", "NVIDIA"],
+                      ["amd", "AMD"],
+                      ["intel", "Intel"],
+                    ] as const).map(([id, label]) => (
+                      <MenuItem key={id} onSelect={() => setGpuFilter(id)}>
+                        <Check className={cn("size-3.5", gpuFilter === id ? "opacity-100 text-accent-fg" : "opacity-0")} />
+                        {label}
+                      </MenuItem>
+                    ))}
+                    <MenuSeparator />
+                    <p className="px-2.5 py-1 text-[11px] font-semibold tracking-wider text-fg-3 uppercase">{t.sortLabel}</p>
+                    {[0, 1, 2, 3, 4, 5, 6].map((idx) => (
+                      <MenuItem key={idx} onSelect={() => setSortIdx(idx)}>
+                        <Check className={cn("size-3.5", sortIdx === idx ? "opacity-100 text-accent-fg" : "opacity-0")} />
+                        {sortLabel(idx, t)}
+                      </MenuItem>
+                    ))}
+                    <MenuSeparator />
+                    <MenuItem
+                      onSelect={() =>
+                        void run({
+                          type: "set_list_options",
+                          show_nuked: !snap.settings.show_nuked,
+                          sort: sortIdx,
+                          tier: snap.settings.list_tier ?? 0,
+                        })
+                      }
+                    >
+                      <Check className={cn("size-3.5", snap.settings.show_nuked ? "opacity-100 text-accent-fg" : "opacity-0")} />
+                      {t.showNukedLabel}
+                    </MenuItem>
+                    <MenuItem onSelect={() => void run({ type: "set_show_hidden", value: !snap.settings.show_hidden })}>
+                      <Check className={cn("size-3.5", snap.settings.show_hidden ? "opacity-100 text-accent-fg" : "opacity-0")} />
+                      {t.showHiddenLabel}
+                    </MenuItem>
+                  </MenuContent>
+                </Menu>
               </div>
-              <p className="mt-3 px-1 text-[10px] font-semibold tracking-wider text-fg-3 uppercase">
-                {onlyInstalled ? "Installés" : "Tous les projets"} ({filtered.length})
+              <p className="mt-3 px-1 text-[11px] font-semibold tracking-wider text-fg-3 uppercase">
+                {filterMode === "installed" ? t.installedTab : filterMode === "fit" ? t.fitsPcTab : filterMode === "custom" ? t.customTab : t.allTab} ({filtered.length})
               </p>
             </div>
           )}
 
-          <div className="flex-1 space-y-0.5 overflow-y-auto px-2 py-1">
+          <div className="flex-1 space-y-1 overflow-y-auto px-2 py-1">
             {filtered.map((p) => {
               const isSel = active?.repo === p.repo && page === "builds"
+              const f = fps(p)
               return (
                 <button
                   key={p.repo}
@@ -102,23 +206,27 @@ export function SimpleShell() {
                     setPage("builds")
                   }}
                   className={cn(
-                    "flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors",
+                    "flex w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors",
                     folded && "justify-center px-0",
                     isSel ? "bg-white/12 text-white" : "text-fg-2 hover:bg-white/[0.06] hover:text-white",
                   )}
                 >
-                  <ProjectAvatar project={p} owner={alias(p).owner} size={28} />
+                  <ProjectAvatar project={p} owner={alias(p).owner} size={32} />
                   {!folded && (
                     <>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-medium leading-tight">{alias(p).name}</p>
-                        <p className="truncate text-[11px] text-fg-3">
-                          {p.fps != null ? `${fps(p)}` : "—"}
+                        <p className="truncate text-[14px] font-medium leading-tight">{alias(p).name}</p>
+                        <p className="mt-0.5 truncate text-[12px] text-fg-3">
+                          {f != null ? `${f} fps` : "—"}
                           {p.gpu.length ? ` · ${p.gpu.join("/")}` : ""}
                           {p.listing.mirror ? " · Miroir" : ""}
                         </p>
                       </div>
-                      {p.installed && <span className="size-1.5 shrink-0 rounded-full bg-ok" />}
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {p.favorite && <Star className="size-3.5 fill-amber-400 text-amber-400" />}
+                        {!p.favorite && p.watched && <Eye className="size-3.5 text-fg-3" />}
+                        {p.installed && <span className="size-2 rounded-full bg-ok" />}
+                      </div>
                     </>
                   )}
                 </button>
@@ -126,21 +234,32 @@ export function SimpleShell() {
             })}
           </div>
 
-          <div className="flex items-center gap-1 border-t border-white/8 p-2">
+          {!folded && (
+            <div className="space-y-2 px-2.5 pb-2">
+              <LauncherUpdate />
+            </div>
+          )}
+
+          <div className="flex items-center gap-1.5 border-t border-white/8 p-2.5">
             <button
               type="button"
               onClick={() => setFolded((v) => !v)}
-              className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-fg-3 hover:bg-white/[0.06] hover:text-white"
+              className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-md text-fg-3 hover:bg-white/[0.06] hover:text-white"
               title={folded ? "Déplier" : "Replier"}
             >
               {folded ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
             </button>
             {!folded && !screenshot && (
-              <Button size="sm" variant="ghost" className="flex-1 justify-start text-fg-2" onClick={() => open({ kind: "import" })}>
+              <Button size="md" variant="ghost" className="flex-1 justify-start text-fg-2" onClick={() => open({ kind: "import" })}>
                 <Plus /> {t.importBtn}
               </Button>
             )}
           </div>
+          {!folded && (
+            <p className="px-4 pb-2.5 text-[11px] text-fg-4">
+              {snap.brand.name} v{snap.version}
+            </p>
+          )}
         </aside>
       )}
 
@@ -151,29 +270,29 @@ export function SimpleShell() {
         <header
           data-tauri-drag-region
           className={cn(
-            "drag z-30 flex h-[52px] shrink-0 items-center justify-end pr-12",
+            "drag z-30 flex h-[56px] shrink-0 items-center justify-end pr-12",
             page === "builds" ? "absolute inset-x-0 top-7" : "mt-7 border-b border-white/8 bg-[#121215]",
           )}
         >
-          <nav className="no-drag flex items-center gap-7 text-[12px] font-semibold tracking-[0.08em] uppercase">
+          <nav className="no-drag flex items-center gap-8 text-[13px] font-semibold tracking-[0.08em] uppercase">
             <button
               type="button"
               onClick={() => setPage("builds")}
-              className={cn("cursor-pointer transition-colors", page === "builds" ? "text-white" : "text-white/45 hover:text-white/80")}
+              className={cn("cursor-pointer transition-colors", page === "builds" ? "text-white" : "text-white/55 hover:text-white/85")}
             >
               Builds
             </button>
             <button
               type="button"
               onClick={() => setPage("mods")}
-              className={cn("cursor-pointer transition-colors", page === "mods" ? "text-white" : "text-white/45 hover:text-white/80")}
+              className={cn("cursor-pointer transition-colors", page === "mods" ? "text-white" : "text-white/55 hover:text-white/85")}
             >
               Mods
             </button>
             <button
               type="button"
               onClick={() => setPage("settings")}
-              className={cn("cursor-pointer transition-colors", page === "settings" ? "text-white" : "text-white/45 hover:text-white/80")}
+              className={cn("cursor-pointer transition-colors", page === "settings" ? "text-white" : "text-white/55 hover:text-white/85")}
             >
               {t.settingsTitle}
             </button>
@@ -182,61 +301,87 @@ export function SimpleShell() {
 
         {page === "builds" ? (
           <div className="relative flex-1 overflow-y-auto">
-            <div className="relative flex min-h-screen w-full flex-col justify-end overflow-hidden">
+            <div className="relative flex min-h-[78vh] w-full flex-col justify-end overflow-hidden">
               <img
-                src={simpleBg}
+                src={bgSrc}
                 alt=""
-                className="pointer-events-none absolute inset-0 size-full object-cover object-center"
+                draggable={false}
+                style={{ objectPosition: bgPos }}
+                className="pointer-events-none absolute inset-0 size-full object-cover"
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0e0e11] via-[#0e0e11]/35 to-black/25" />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0e0e11]/85 via-[#0e0e11]/30 to-transparent" />
+              {/* Edge vignette only behind text/bottom seam — keeps the artwork crisp with zero blur */}
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#0e0e11] via-[#0e0e11]/65 to-transparent" />
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{ background: "radial-gradient(62% 72% at 14% 88%, rgb(14 14 17 / 0.82) 0%, rgb(14 14 17 / 0.25) 55%, transparent 100%)" }}
+              />
 
               {active && (
-                <div className="relative z-10 max-w-2xl px-11 pb-14 pt-24">
-                  <img src="/gta6/logo.svg" alt="GTA VI" className="mb-5 h-11 w-fit drop-shadow" />
-                  <div className="flex items-center gap-3.5">
-                    <ProjectAvatar project={active} owner={alias(active).owner} size={44} />
-                    <h1 className="font-display text-[40px] font-bold leading-none tracking-[-0.02em] text-white">
-                      {alias(active).name}
-                    </h1>
+                <div className="relative z-10 max-w-2xl px-11 pt-28 pb-12">
+                  <img src="/gta6/logo.svg" alt="GTA VI" className="mb-5 h-12 w-fit drop-shadow" />
+                  <div className="flex items-center gap-4">
+                    <ProjectAvatar project={active} owner={alias(active).owner} size={52} />
+                    <div className="min-w-0">
+                      <h1 className="font-display text-[44px] font-bold leading-none tracking-[-0.025em] text-white">
+                        {alias(active).name}
+                      </h1>
+                      {active.version && !screenshot && (
+                        <span className="mt-2 inline-block rounded bg-white/12 px-2 py-0.5 font-mono text-[12px] text-white/85">
+                          {active.version}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <p className="mt-3 max-w-lg text-[14px] leading-relaxed text-white/80">
+                  <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-white/85">
                     {screenshot ? t.descriptionHidden : active.summary}
                   </p>
-                  <div className="mt-6 flex items-center gap-2.5">
+                  <div className="mt-6 flex items-center gap-3">
                     <PrimaryAction project={active} />
-                    <Button
-                      size="icon"
-                      variant="secondary"
-                      aria-label="Options"
-                      onClick={() => open({ kind: "properties", repo: active.repo })}
-                    >
-                      <MoreVertical />
-                    </Button>
+                    <MoreMenu project={active} />
                   </div>
-                  <div className="mt-3 flex items-center gap-2 text-caption text-white/75">
+                  <div className="mt-3.5 flex items-center gap-2 text-[13px] text-white/80">
                     {active.installed ? (
                       <>
-                        <CheckCircle2 className="size-3.5 text-ok" />
+                        <CheckCircle2 className="size-4 text-ok" />
                         <span>{t.installed}</span>
                       </>
                     ) : (
                       <span>{t.notYet}</span>
                     )}
+                    {active.favorite && (
+                      <>
+                        <span className="text-white/40">·</span>
+                        <span className="inline-flex items-center gap-1 text-amber-300">
+                          <Star className="size-3.5 fill-current" /> {t221("library.menu.favorite").replace("Ajouter aux ", "")}
+                        </span>
+                      </>
+                    )}
                   </div>
-                  <div className="mt-6 flex flex-wrap gap-8 border-t border-white/15 pt-4 text-caption">
+                  <div className="mt-6 flex flex-wrap gap-9 border-t border-white/15 pt-4 text-[13px]">
                     <div>
-                      <p className="text-[16px] font-semibold text-white">{active.fps != null ? fps(active) : "—"}</p>
-                      <p className="text-white/55">Moyenne</p>
+                      <p className="text-[19px] font-semibold text-white">{active.fps != null ? `${fps(active)} fps` : "—"}</p>
+                      <p className="text-white/60">{t.statAverage}</p>
                     </div>
                     <div>
-                      <p className="text-[16px] font-semibold text-white">{active.render != null ? `${Math.round(active.render * 100)}%` : "—"}</p>
-                      <p className="text-white/55">Fidélité de l&apos;image</p>
+                      <p className="text-[19px] font-semibold text-white">{active.render != null ? `${Math.round(active.render * 100)}%` : "—"}</p>
+                      <p className="text-white/60">{t.statAccuracy}</p>
                     </div>
+                    {stage && (
+                      <div>
+                        <p className="text-[19px] font-semibold text-white">{stage}</p>
+                        <p className="text-white/60">{t.statProgress}</p>
+                      </div>
+                    )}
                     <div>
-                      <p className="text-[16px] font-semibold text-white">{active.gpu.length ? active.gpu.join(", ") : "—"}</p>
-                      <p className="text-white/55">Conçu pour</p>
+                      <p className="text-[19px] font-semibold text-white">{active.gpu.length ? active.gpu.join(", ") : "—"}</p>
+                      <p className="text-white/60">{t.statMadeFor}</p>
                     </div>
+                    {active.personal_fps != null && (
+                      <div>
+                        <p className="text-[19px] font-semibold text-white">{active.personal_fps.toFixed(1)} fps</p>
+                        <p className="text-white/60">{t.personalFpsLabel}</p>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

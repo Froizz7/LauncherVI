@@ -28,7 +28,7 @@ export default {
     "showShots": "{count} ekran görüntüsünü göster",
     "hideShots": "Ekran görüntülerini gizle",
     "shuffle": "Her açılışta karıştır",
-    "shuffleHint": "VILauncher her başladığında bunlardan birini rastgele seçer.",
+    "shuffleHint": "LauncherVI her başladığında bunlardan birini rastgele seçer.",
     "shuffleLabel": "Kütüphane arka planını her açılışta karıştır",
     "title": "Görünüm",
     "description": "Varsayılan koyu temadır. Kendine ait en fazla üç görünüm oluştur ve bir kodla paylaş. Görünümlerin bu bilgisayarda saklanır.",
@@ -66,7 +66,7 @@ export default {
     "importHint": "Birinin sana gönderdiği paylaşım kodunu yapıştır.",
     "importButton": "İçe aktar",
     "imported": "Eklendi: “{name}”.",
-    "importBad": "Bu bir VILauncher görünüm kodu değil.",
+    "importBad": "Bu bir LauncherVI görünüm kodu değil.",
     "importFull": "Zaten kendine ait üç görünümün var. Önce birini sil."
   },
   "language": {
@@ -82,7 +82,7 @@ export default {
   },
   "gameFiles": {
     "title": "Oyun dosyaları",
-    "description": "Kendi oyun kopyandaki game_scarlett_master.exe dosyasını içeren klasör. VILauncher hiçbir zaman oyun dosyası indirmez.",
+    "description": "Kendi oyun kopyandaki game_scarlett_master.exe dosyasını içeren klasör. LauncherVI hiçbir zaman oyun dosyası indirmez.",
     "folder": "Klasör",
     "placeholder": "Klasörün yolunu yapıştır",
     "label": "Oyun klasörü",
@@ -231,20 +231,20 @@ export default {
       "kit": "Ajan kiti",
       "kitHint": "Ajan aracı, MCP sunucusu, komut satırı ve kılavuz, güncel tutulur.",
       "connect": "Bir ajan bağla",
-      "connectHint": "VILauncher'ın araçlarını ajana ekleyen komutu kopyalar. Bir terminalde çalıştır.",
+      "connectHint": "LauncherVI'ın araçlarını ajana ekleyen komutu kopyalar. Bir terminalde çalıştır.",
       "copyClaude": "Claude Code",
       "copyCodex": "Codex",
       "copyJson": "MCP JSON",
       "copied": "Kopyalandı",
       "skill": "Claude Code becerisi",
-      "skillHint": "Claude Code'a başlatıcının araçlarını, güvenlik kurallarını ve derlemelerde nasıl hata ayıklanacağını öğretir. Yükle, onu ana klasöründeki .claude/skills/vilauncher klasörüne kopyalar ve yalnızca o klasörü değiştirir.",
+      "skillHint": "Claude Code'a başlatıcının araçlarını, güvenlik kurallarını ve derlemelerde nasıl hata ayıklanacağını öğretir. Yükle, onu ana klasöründeki .claude/skills/LauncherVI klasörüne kopyalar ve yalnızca o klasörü değiştirir.",
       "installSkill": "Beceriyi yükle",
       "skillInstalled": "Beceri {path} konumuna yüklendi. Claude Code onu bir sonraki oturumundan itibaren kullanır."
     },
     "runner": {
       "title": "Ajan çalıştırıcı",
       "on": "Buradan bir ajan çalıştır",
-      "onHint": "Bir projedeki sorunu anlat; bir ajan VILauncher'ın araçlarıyla projenin klonunda onun üzerinde çalışır. Bir şeyi değiştiren her adım burada onaylamanı bekler.",
+      "onHint": "Bir projedeki sorunu anlat; bir ajan LauncherVI'ın araçlarıyla projenin klonunda onun üzerinde çalışır. Bir şeyi değiştiren her adım burada onaylamanı bekler.",
       "needsAccess": "Önce Yapay zekâ ajanları bölümünde Yapay zekâ ajanlarının derlemeleri değiştirmesine izin ver'i aç.",
       "agent": "Ajan",
       "agentHint": "Bu bilgisayarda yüklü komut satırı ajanları. Ajan kendi hesabını ve oturumunu kullanır.",
@@ -309,7 +309,7 @@ export default {
       "error": "Hata",
       "row": "{scenario}, {when}",
       "folder": "Kararlar klasörü",
-      "folderHint": "Her çalıştırmanın kararı JSON olarak, proje başına en yeni 50 tane. Kendi senaryoların başlatıcının klasöründeki bir harness klasörüne ya da bir projedeki .vilauncher/harness.json dosyasına gider.",
+      "folderHint": "Her çalıştırmanın kararı JSON olarak, proje başına en yeni 50 tane. Kendi senaryoların başlatıcının klasöründeki bir harness klasörüne ya da bir projedeki .LauncherVI/harness.json dosyasına gider.",
       "skipped": "Atlandı: {problem}",
       "scenarios": {
         "boot": "60 saniye sonra hâlâ çalışıyor, çökme yok.",
@@ -440,12 +440,12 @@ export default {
     "license": "GNU General Public License v3 ya da sonraki sürümleri altında özgür yazılım. Orijinalin yeniden tasarımı ellion369’a; kayıt seçici, geri yükleme noktaları, ön ayarlar ve derleme takibi TheGameOnAddict’e aittir.",
     "source": "Kaynak kodu",
     "legal": "Yasal bildirim",
-    "legalHint": "Oyunun kendi kopyasını sen sağlarsın; yüklediğin, derlediğin ve çalıştırdığın şeylerden sen sorumlusun. VILauncher yalnızca projeleri yönetir."
+    "legalHint": "Oyunun kendi kopyasını sen sağlarsın; yüklediğin, derlediğin ve çalıştırdığın şeylerden sen sorumlusun. LauncherVI yalnızca projeleri yönetir."
   },
   "disk": {
     "title": "Disk alanı",
-    "description": "VILauncher’ın bu bilgisayarda tuttukları, en büyükten başlayarak. Yüklemediğin projeler yer kaplamaz ve listelenmez. Kayıtlar her zaman saklanır. Bir shader önbelleğini temizlemek, yeniden oluşturulurken bir sonraki Oyna’yı yavaşlatır.",
-    "total": "VILauncher’ın kullandığı alan: {size}",
+    "description": "LauncherVI’ın bu bilgisayarda tuttukları, en büyükten başlayarak. Yüklemediğin projeler yer kaplamaz ve listelenmez. Kayıtlar her zaman saklanır. Bir shader önbelleğini temizlemek, yeniden oluşturulurken bir sonraki Oyna’yı yavaşlatır.",
+    "total": "LauncherVI’ın kullandığı alan: {size}",
     "measuring": "Ölçülüyor…",
     "free": "Sürücüde boş alan: {free}.",
     "freeable": "Önceki derlemeleri ve shader önbelleklerini temizleyerek {size} boşaltabilirsin.",

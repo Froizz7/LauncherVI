@@ -28,7 +28,7 @@ export default {
     "showShots": "{count} Screenshots anzeigen",
     "hideShots": "Screenshots ausblenden",
     "shuffle": "Bei jedem Start zufällig auswählen",
-    "shuffleHint": "Wählt bei jedem Start von VILauncher zufällig eines dieser Bilder aus.",
+    "shuffleHint": "Wählt bei jedem Start von LauncherVI zufällig eines dieser Bilder aus.",
     "shuffleLabel": "Bibliothekshintergrund bei jedem Start zufällig auswählen",
     "title": "Erscheinungsbild",
     "description": "„Dunkel“ ist der Standard. Erstelle bis zu drei eigene Designs und teile sie per Code. Deine Designs werden auf diesem PC gespeichert.",
@@ -66,7 +66,7 @@ export default {
     "importHint": "Füge einen Freigabecode ein, den du erhalten hast.",
     "importButton": "Importieren",
     "imported": "„{name}“ hinzugefügt.",
-    "importBad": "Das ist kein gültiger VILauncher-Designcode.",
+    "importBad": "Das ist kein gültiger LauncherVI-Designcode.",
     "importFull": "Du hast bereits drei eigene Designs. Lösche zuerst eines."
   },
   "language": {
@@ -82,7 +82,7 @@ export default {
   },
   "gameFiles": {
     "title": "Spieldateien",
-    "description": "Der Ordner mit game_scarlett_master.exe aus deiner eigenen Spielkopie. VILauncher lädt niemals Spieldateien herunter.",
+    "description": "Der Ordner mit game_scarlett_master.exe aus deiner eigenen Spielkopie. LauncherVI lädt niemals Spieldateien herunter.",
     "folder": "Ordner",
     "placeholder": "Ordnerpfad einfügen",
     "label": "Spielordner",
@@ -231,20 +231,20 @@ export default {
       "kit": "Agenten-Kit",
       "kitHint": "Das Agenten-Werkzeug, der MCP-Server, die CLI und der Leitfaden, stets aktuell.",
       "connect": "Agent verbinden",
-      "connectHint": "Kopiert den Befehl, der die Werkzeuge von VILauncher zum Agenten hinzufügt. Führe ihn in einem Terminal aus.",
+      "connectHint": "Kopiert den Befehl, der die Werkzeuge von LauncherVI zum Agenten hinzufügt. Führe ihn in einem Terminal aus.",
       "copyClaude": "Claude Code",
       "copyCodex": "Codex",
       "copyJson": "MCP-JSON",
       "copied": "Kopiert",
       "skill": "Claude-Code-Skill",
-      "skillHint": "Bringt Claude Code die Werkzeuge des Launchers, seine Sicherheitsregeln und das Debuggen von Builds bei. Installieren kopiert ihn in den Ordner .claude/skills/vilauncher in deinem Benutzerordner und ersetzt nur diesen Ordner.",
+      "skillHint": "Bringt Claude Code die Werkzeuge des Launchers, seine Sicherheitsregeln und das Debuggen von Builds bei. Installieren kopiert ihn in den Ordner .claude/skills/LauncherVI in deinem Benutzerordner und ersetzt nur diesen Ordner.",
       "installSkill": "Skill installieren",
       "skillInstalled": "Skill in {path} installiert. Claude Code nutzt ihn ab seiner nächsten Sitzung."
     },
     "runner": {
       "title": "Agenten-Runner",
       "on": "Einen Agenten von hier aus starten",
-      "onHint": "Beschreibe ein Problem mit einem Projekt, und ein Agent arbeitet daran im Klon des Projekts, mit den Werkzeugen von VILauncher. Jeder Schritt, der etwas ändert, wartet hier auf deine Zustimmung.",
+      "onHint": "Beschreibe ein Problem mit einem Projekt, und ein Agent arbeitet daran im Klon des Projekts, mit den Werkzeugen von LauncherVI. Jeder Schritt, der etwas ändert, wartet hier auf deine Zustimmung.",
       "needsAccess": "Schalte zuerst KI-Agenten Builds ändern lassen unter KI-Agenten ein.",
       "agent": "Agent",
       "agentHint": "Die Kommandozeilen-Agenten, die auf diesem PC installiert sind. Der Agent nutzt sein eigenes Konto und seine eigene Anmeldung.",
@@ -309,7 +309,7 @@ export default {
       "error": "Fehler",
       "row": "{scenario}, {when}",
       "folder": "Ergebnisordner",
-      "folderHint": "Das Ergebnis jedes Laufs als JSON, die neuesten 50 pro Projekt. Eigene Szenarien gehören in einen Ordner harness im Ordner des Launchers oder in .vilauncher/harness.json in einem Projekt.",
+      "folderHint": "Das Ergebnis jedes Laufs als JSON, die neuesten 50 pro Projekt. Eigene Szenarien gehören in einen Ordner harness im Ordner des Launchers oder in .LauncherVI/harness.json in einem Projekt.",
       "skipped": "Übersprungen: {problem}",
       "scenarios": {
         "boot": "Läuft nach 60 Sekunden noch, ohne Absturz.",
@@ -433,19 +433,19 @@ export default {
     "warnHint": "Zeigt an, was durch ein Update ersetzt wird und dass der vorherige Build einmal wiederhergestellt werden kann."
   },
   "about": {
-    "title": "Über VILauncher",
+    "title": "Über LauncherVI",
     "by": "{name} vom {team}",
     "credits": "Die Bibliothek stammt von VIPortLive und basiert auf dem Tracker von PortWatch. Die Projekte stammen von ihren jeweiligen Autoren und basieren auf VIctory von Marvisak und den Mitwirkenden.",
     "basedOn": "Basiert auf Mandyhub von Zettrox",
     "license": "Freie Software unter der GNU General Public License v3 oder neuer. Neugestaltung des Originals von ellion369; Spielstandauswahl, Checkpoints, Voreinstellungen und Nachverfolgung von Builds von TheGameOnAddict.",
     "source": "Quellcode",
     "legal": "Rechtliche Hinweise",
-    "legalHint": "Du stellst deine eigene Spielkopie bereit und bist dafür verantwortlich, was du installierst, kompilierst und ausführst. VILauncher verwaltet lediglich die Projekte."
+    "legalHint": "Du stellst deine eigene Spielkopie bereit und bist dafür verantwortlich, was du installierst, kompilierst und ausführst. LauncherVI verwaltet lediglich die Projekte."
   },
   "disk": {
     "title": "Speicherbelegung",
-    "description": "Von VILauncher gespeicherte Daten, nach Größe sortiert. Nicht installierte Projekte belegen keinen Speicher und erscheinen nicht in der Liste. Spielstände bleiben immer erhalten. Nach dem Leeren eines Shader-Caches ist der nächste Spielstart langsamer, bis der Cache neu aufgebaut ist.",
-    "total": "VILauncher belegt {size}",
+    "description": "Von LauncherVI gespeicherte Daten, nach Größe sortiert. Nicht installierte Projekte belegen keinen Speicher und erscheinen nicht in der Liste. Spielstände bleiben immer erhalten. Nach dem Leeren eines Shader-Caches ist der nächste Spielstart langsamer, bis der Cache neu aufgebaut ist.",
+    "total": "LauncherVI belegt {size}",
     "measuring": "Wird ermittelt…",
     "free": "{free} auf dem Laufwerk frei.",
     "freeable": "Du kannst {size} freigeben, indem du vorherige Builds und Shader-Caches löschst.",
