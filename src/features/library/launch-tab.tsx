@@ -154,6 +154,50 @@ export function LaunchTab({ project: p }: { project: Project }) {
               aria-label={t.darnerPsPrompts}
             />
           </Row>
+          <Row label={t.darnerSkipStart} hint={t.darnerSkipStartHint}>
+            <Switch
+              checked={readSwitch(switches, "DARNER_SKIP_START") === "1"}
+              onCheckedChange={(on) => {
+                const next = patchSwitches(switches, [["DARNER_SKIP_START", on ? "1" : null]])
+                setSwitches(next)
+                void run({ type: "set_project_switches", repo: p.repo, value: next || null })
+              }}
+              aria-label={t.darnerSkipStart}
+            />
+          </Row>
+          <Row label={t.darnerReflexBoost} hint={t.darnerReflexBoostHint}>
+            <Switch
+              checked={readSwitch(switches, "DARNER_REFLEX") === "boost"}
+              onCheckedChange={(on) => {
+                const next = patchSwitches(switches, [["DARNER_REFLEX", on ? "boost" : null]])
+                setSwitches(next)
+                void run({ type: "set_project_switches", repo: p.repo, value: next || null })
+              }}
+              aria-label={t.darnerReflexBoost}
+            />
+          </Row>
+          <Row label={t.darnerRangeLock} hint={t.darnerRangeLockHint}>
+            <Switch
+              checked={readSwitch(switches, "DARNER_RANGE_LOCK") === "1"}
+              onCheckedChange={(on) => {
+                const next = patchSwitches(switches, [["DARNER_RANGE_LOCK", on ? "1" : null]])
+                setSwitches(next)
+                void run({ type: "set_project_switches", repo: p.repo, value: next || null })
+              }}
+              aria-label={t.darnerRangeLock}
+            />
+          </Row>
+          <Row label={t.darnerNoUpdateCheck} hint={t.darnerNoUpdateCheckHint}>
+            <Switch
+              checked={readSwitch(switches, "DARNER_UPDATE_CHECK") === "0"}
+              onCheckedChange={(on) => {
+                const next = patchSwitches(switches, [["DARNER_UPDATE_CHECK", on ? "0" : null]])
+                setSwitches(next)
+                void run({ type: "set_project_switches", repo: p.repo, value: next || null })
+              }}
+              aria-label={t.darnerNoUpdateCheck}
+            />
+          </Row>
         </Group>
       )}
       {!p.standalone && (
