@@ -646,6 +646,7 @@ const LARP_ONLY_SPECS: Record<string, VictorySettingSpec> = {
     options: [
       { value: UNSET_TOKEN, label: "Default" },
       { value: "3840x2160", label: "3840x2160 (4K)" },
+      { value: "3440x1440", label: "3440x1440 (Ultrawide)" },
       { value: "2560x1440", label: "2560x1440 (1440p)" },
       { value: "1920x1080", label: "1920x1080 (1080p)" },
       { value: "1664x936", label: "1664x936 (936p)" },
@@ -742,6 +743,10 @@ const LARP_ONLY_SPECS: Record<string, VictorySettingSpec> = {
       { value: "M", label: "M" },
     ],
   },
+  LARP_BCPACK_OLD_BC7: {
+    label: { en: "Legacy BC7 Texture Decode (A/B)", fr: "Ancien décodage BC7 (A/B)" },
+    options: YES_NO_UNSET,
+  },
 }
 
 function findSettingSpec(key: string): VictorySettingSpec | undefined {
@@ -806,6 +811,8 @@ const LARP_SUGGESTED_KEYS = [
   "LARP_FIRST_PERSON",
   "LARP_FG_HUDLESS",
   "LARP_PRELOAD_THREADS",
+  "LARP_DLSS_PRESET",
+  "LARP_BCPACK_OLD_BC7",
 ]
 
 const DEFAULT_BINDINGS_INI = `# Edit while the game is closed, or save for your next launch.
