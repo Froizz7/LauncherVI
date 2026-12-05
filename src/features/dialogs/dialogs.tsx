@@ -1062,12 +1062,17 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
         <div className="space-y-1.5">
           <label className="text-caption font-medium text-fg-2">{t.editImageLabel}</label>
           <div className="flex flex-wrap items-center gap-2">
-            {image && (
+            {image && image === project.image && (
               <img
                 src={convertFileSrc(image)}
                 alt=""
                 className="size-10 rounded-lg border border-line object-cover"
               />
+            )}
+            {image && image !== project.image && (
+              <span className="max-w-[200px] truncate rounded-md border border-line bg-fill-1 px-2.5 py-1 text-caption text-fg-2">
+                {image.split(/[\\/]/).pop()}
+              </span>
             )}
             <Button
               size="sm"

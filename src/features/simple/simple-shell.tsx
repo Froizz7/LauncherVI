@@ -33,7 +33,7 @@ export function SimpleShell() {
   const [onlyInstalled, setOnlyInstalled] = useState(false)
   const [folded, setFolded] = useState(false)
   const selected = useSelected()
-  const all = useMemo(() => allProjects(snap), [snap])
+  const all = useMemo(() => allProjects(snap).filter((p) => snap.settings.show_hidden || !p.hidden), [snap])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()

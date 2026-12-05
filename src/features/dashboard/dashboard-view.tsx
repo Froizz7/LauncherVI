@@ -67,7 +67,7 @@ export function DashboardView() {
 
   const system = useMemo(() => withSpec(snap.system, snap.settings), [snap.system, snap.settings])
   const gpu = mainGpu(system)
-  const all = useMemo(() => allProjects(snap), [snap])
+  const all = useMemo(() => allProjects(snap).filter((p) => snap.settings.show_hidden || !p.hidden), [snap])
 
   const quickBuilds = useMemo(() => {
     const pinnedSet = new Set(pinned)

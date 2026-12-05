@@ -30,7 +30,9 @@
         "enable": true,
         "scope": [
           "$LOCALDATA/LauncherVI/backgrounds/**",
+          "$LOCALDATA/LauncherVI/pictures/**",
           "$LOCALDATA/VILauncher/backgrounds/**",
+          "$LOCALDATA/VILauncher/pictures/**",
           "$LOCALDATA/Mandyhub/backgrounds/**",
           "$LOCALDATA/VI Launcher/backgrounds/**",
           "$DATA/LauncherVI/backgrounds/**"
