@@ -2598,6 +2598,23 @@ fn saves_list(project: &Project) -> Value {
             }
         }
     }
+    for (label, env_key, folder) in [
+        ("Darner (standalone)", "DARNER_HOME", "darner"),
+        ("VIctory (standalone)", "VICTORY_HOME", "victory"),
+    ] {
+        let home = std::env::var_os(env_key)
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+            .or_else(|| crate::brand::local_base().join(folder).into());
+        if let Some(base) = home {
+            let native_data = base.join("data");
+            if native_data != project_data {
+                if let Some(path) = saves::save_folder(&native_data) {
+                    other_builds.push((label.to_owned(), path));
+                }
+            }
+        }
+    }
     other_builds.sort();
     let mut favorites = Vec::new();
     for entry in std::fs::read_dir(&checkpoint_root)
