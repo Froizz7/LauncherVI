@@ -476,12 +476,121 @@ const DARNER_ONLY_SPECS: Record<string, VictorySettingSpec> = {
   },
 }
 
+/** CNF / Larp official switches from docs/environment-variables.md. */
+const LARP_ONLY_SPECS: Record<string, VictorySettingSpec> = {
+  LARP_CONTROLS: {
+    label: { en: "Controls Mode", fr: "Mode contrôles" },
+    options: [
+      { value: "auto", label: "Auto (KB+M / Pad)" },
+      { value: "mnk", label: "Mouse & Keyboard" },
+      { value: "pad", label: "Gamepad only" },
+    ],
+  },
+  LARP_PROMPTS: {
+    label: { en: "Button Prompts", fr: "Icônes de touches" },
+    options: [
+      { value: "auto", label: "Auto" },
+      { value: "playstation", label: "PlayStation" },
+      { value: "keys", label: "PC Keyboard" },
+      { value: "xbox", label: "Xbox" },
+    ],
+  },
+  LARP_DS_TRIGGERS: {
+    label: { en: "DualSense Adaptive Triggers", fr: "Gâchettes adaptatives DualSense" },
+    options: YES_NO_UNSET,
+  },
+  LARP_DS_TRIGGER_RUMBLE: {
+    label: { en: "DualSense Trigger Rumble", fr: "Vibrations gâchettes DualSense" },
+    options: YES_NO_UNSET,
+  },
+  LARP_DISPLAY_MODE: {
+    label: { en: "Display Mode", fr: "Mode d'affichage" },
+    options: [
+      { value: "windowed", label: "Windowed" },
+      { value: "borderless", label: "Borderless" },
+      { value: "fullscreen", label: "Fullscreen" },
+    ],
+  },
+  LARP_DARK_TITLE: {
+    label: { en: "Dark Title Bar", fr: "Barre de titre sombre" },
+    options: [
+      { value: "auto", label: "Auto" },
+      { value: "1", label: "ON" },
+      { value: "0", label: "OFF" },
+    ],
+  },
+  LARP_HDR: {
+    label: { en: "Native HDR10", fr: "HDR10 natif" },
+    options: YES_NO_UNSET,
+  },
+  LARP_MFG_UNLOCKER: {
+    label: { en: "MFG Unlocker (RTX 30)", fr: "MFG Unlocker (RTX 30)" },
+    options: YES_NO_UNSET,
+  },
+  LARP_CVV: {
+    label: { en: "NVAPI CPU-Visible VRAM", fr: "NVAPI CPU-Visible VRAM" },
+    options: YES_NO_UNSET,
+  },
+  LARP_FG_HUDLESS: {
+    label: { en: "Frame Gen Exclude HUD", fr: "Frame Gen sans HUD" },
+    options: [
+      { value: UNSET_TOKEN, label: "ON (Default)" },
+      { value: "0", label: "OFF" },
+    ],
+  },
+  LARP_MOUSE_CAMERA: {
+    label: { en: "Direct 1:1 Mouse Camera", fr: "Caméra souris 1:1 directe" },
+    options: [
+      { value: UNSET_TOKEN, label: "OFF (Right stick)" },
+      { value: "direct", label: "Direct 1:1" },
+    ],
+  },
+  LARP_FIRST_PERSON: {
+    label: { en: "First-Person View (F7)", fr: "Vue 1ère personne (F7)" },
+    options: YES_NO_UNSET,
+  },
+  LARP_PIPELINE_WAIT_MS: {
+    label: { en: "Pipeline Wait Budget (ms)", fr: "Budget attente pipeline (ms)" },
+    options: [
+      { value: UNSET_TOKEN, label: "0 (OFF)" },
+      { value: "4", label: "4 ms" },
+      { value: "8", label: "8 ms (Recommended)" },
+      { value: "16", label: "16 ms" },
+    ],
+  },
+  LARP_PRELOAD_THREADS: {
+    label: { en: "Preload Threads", fr: "Threads de préchargement" },
+    options: [
+      { value: "high", label: "High (75%)" },
+      { value: "medium", label: "Medium" },
+      { value: "low", label: "Low" },
+      { value: "max", label: "Max" },
+    ],
+  },
+  LARP_NO_MODS: {
+    label: { en: "Disable mods\\ Loader", fr: "Désactiver les mods" },
+    options: YES_NO_UNSET,
+  },
+  LARP_TRAINER: {
+    label: { en: "Z-ROX Trainer Hold", fr: "Trainer Z-ROX" },
+    options: YES_NO_UNSET,
+  },
+  LARP_NO_ADVISOR: {
+    label: { en: "Silence Hardware Advisor", fr: "Masquer conseiller matériel" },
+    options: YES_NO_UNSET,
+  },
+}
+
 function findSettingSpec(key: string): VictorySettingSpec | undefined {
   const k = key.trim().toUpperCase()
   if (DARNER_ONLY_SPECS[k]) return DARNER_ONLY_SPECS[k]
+  if (LARP_ONLY_SPECS[k]) return LARP_ONLY_SPECS[k]
   if (VICTORY_SETTING_SPECS[k]) return VICTORY_SETTING_SPECS[k]
   if (k.startsWith("DARNER_")) {
     return VICTORY_SETTING_SPECS[`VICTORY_${k.slice("DARNER_".length)}`]
+  }
+  if (k.startsWith("LARP_")) {
+    return VICTORY_SETTING_SPECS[`VICTORY_${k.slice("LARP_".length)}`]
   }
   return undefined
 }
@@ -510,6 +619,19 @@ const DARNER_SUGGESTED_KEYS = [
   "DARNER_NO_LENS_FLARE",
   "DARNER_NO_DOF",
   "DARNER_UPDATE_CHECK",
+]
+
+const LARP_SUGGESTED_KEYS = [
+  "LARP_CONTROLS",
+  "LARP_PROMPTS",
+  "LARP_DS_TRIGGERS",
+  "LARP_DISPLAY_MODE",
+  "LARP_HDR",
+  "LARP_PIPELINE_WAIT_MS",
+  "LARP_MOUSE_CAMERA",
+  "LARP_FIRST_PERSON",
+  "LARP_FG_HUDLESS",
+  "LARP_PRELOAD_THREADS",
 ]
 
 const DEFAULT_BINDINGS_INI = `# Edit while the game is closed, or save for your next launch.
@@ -898,14 +1020,19 @@ export function BuildView() {
   }
 
   const isDarnerSettings = Boolean(view?.settings_path.toLowerCase().endsWith("darner-settings.txt"))
+  const isLarpSettings = Boolean(view?.settings_path.toLowerCase().endsWith("settings.ini"))
   const newKeySpec = findSettingSpec(newKey)
   const knownKeys = useMemo(() => {
     const base = Object.keys(VICTORY_SETTING_SPECS).map((k) =>
-      isDarnerSettings ? `DARNER_${k.slice("VICTORY_".length)}` : k,
+      isDarnerSettings ? `DARNER_${k.slice("VICTORY_".length)}` : isLarpSettings ? `LARP_${k.slice("VICTORY_".length)}` : k,
     )
-    const extra = isDarnerSettings ? Object.keys(DARNER_ONLY_SPECS) : []
+    const extra = isDarnerSettings
+      ? Object.keys(DARNER_ONLY_SPECS)
+      : isLarpSettings
+        ? Object.keys(LARP_ONLY_SPECS)
+        : []
     return Array.from(new Set([...extra, ...base]))
-  }, [isDarnerSettings])
+  }, [isDarnerSettings, isLarpSettings])
 
   return (
     <div className="h-full overflow-y-auto">
@@ -970,7 +1097,7 @@ export function BuildView() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <span className="flex items-center gap-2 text-body font-semibold text-fg">
-                    <Settings className="size-4 text-accent-fg" /> {isDarnerSettings ? "darner-settings.txt" : "victory-settings.txt"}
+                    <Settings className="size-4 text-accent-fg" /> {isDarnerSettings ? "darner-settings.txt" : isLarpSettings ? "settings.ini" : "victory-settings.txt"}
                   </span>
                   <p className="mt-0.5 font-mono text-caption text-fg-3" data-selectable>
                     {screenshot ? t.hiddenInScreenshot : view?.settings_path}
@@ -1084,7 +1211,7 @@ export function BuildView() {
                       label="Known settings"
                       value={knownKeys.includes(newKey.trim().toUpperCase()) ? newKey.trim().toUpperCase() : "__custom"}
                       options={[
-                        { value: "__custom", label: isDarnerSettings ? "Choisir un paramètre Darner…" : "Choisir un paramètre…" },
+                        { value: "__custom", label: isDarnerSettings ? "Choisir un paramètre Darner…" : isLarpSettings ? "Choisir un paramètre CNF / Larp…" : "Choisir un paramètre…" },
                         ...knownKeys.map((k) => {
                           const s = findSettingSpec(k)
                           return { value: k, label: s ? `${s.label[lang]} (${k})` : k }
@@ -1131,7 +1258,7 @@ export function BuildView() {
                   </form>
 
                   <div className="flex flex-wrap gap-1.5">
-                    {(isDarnerSettings ? DARNER_SUGGESTED_KEYS : SUGGESTED_KEYS).map((k) => {
+                    {(isDarnerSettings ? DARNER_SUGGESTED_KEYS : isLarpSettings ? LARP_SUGGESTED_KEYS : SUGGESTED_KEYS).map((k) => {
                       const spec = findSettingSpec(k)
                       return (
                         <button

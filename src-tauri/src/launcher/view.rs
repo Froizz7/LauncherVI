@@ -235,6 +235,7 @@ pub(crate) struct ProjectView {
     /// Runs on its own (a Rust program or a ZIP build), not through the game files.
     standalone: bool,
     is_darner: bool,
+    is_larp: bool,
     hidden: bool,
     image: Option<String>,
     engine: Option<String>,
@@ -974,8 +975,13 @@ impl App {
         let engine = meta.and_then(|m| m.engine.clone());
         let is_darner = match engine.as_deref() {
             Some("darner") => true,
-            Some("leonida") | Some("victory") => false,
+            Some("leonida") | Some("victory") | Some("larp") => false,
             _ => is_darner_project(p, None),
+        };
+        let is_larp = match engine.as_deref() {
+            Some("larp") => true,
+            Some("darner") | Some("leonida") | Some("victory") => false,
+            _ => is_larp_project(p, None),
         };
         ProjectView {
             name: p.name.clone(),
@@ -1023,6 +1029,7 @@ impl App {
             own_launcher: state.own_launcher.clone(),
             standalone,
             is_darner,
+            is_larp,
             hidden: self.saved.hidden.contains(&key),
             image: meta
                 .and_then(|m| m.image.as_deref())

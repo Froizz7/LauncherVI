@@ -1428,7 +1428,7 @@ impl App {
                     }
                     if let Some(eng) = engine.as_deref().map(str::trim) {
                         meta.engine = match eng {
-                            "darner" | "victory" | "leonida" => Some(eng.to_owned()),
+                            "darner" | "victory" | "leonida" | "larp" => Some(eng.to_owned()),
                             _ => None,
                         };
                     }
@@ -1511,6 +1511,7 @@ impl App {
                         if lower.ends_with("darner.exe")
                             || lower.ends_with("victory.exe")
                             || lower.ends_with("leonida.exe")
+                            || lower.ends_with("larp.exe")
                         {
                             chosen = Some(i);
                         } else if chosen.is_none() {
@@ -1637,7 +1638,7 @@ impl App {
                         }
                         if let Some(eng) = v.get("engine").and_then(Value::as_str) {
                             let meta = self.saved.custom_meta.entry(key.clone()).or_default();
-                            meta.engine = matches!(eng, "darner" | "victory" | "leonida")
+                            meta.engine = matches!(eng, "darner" | "victory" | "leonida" | "larp")
                                 .then(|| eng.to_owned());
                         }
                     } else if name == "darner-settings.txt" || name == "victory-settings.txt" {
@@ -2011,7 +2012,13 @@ impl App {
                 let key = project_key(&repo);
                 if matches!(
                     name.as_deref(),
-                    Some("__builtin_default" | "__builtin_darner" | "__builtin_victory_nvidia" | "__builtin_leonida")
+                    Some(
+                        "__builtin_default"
+                            | "__builtin_darner"
+                            | "__builtin_victory_nvidia"
+                            | "__builtin_leonida"
+                            | "__builtin_larp"
+                    )
                 ) {
                     let tag = name.as_deref().unwrap();
                     let (label, switches) = match tag {
@@ -2027,6 +2034,13 @@ impl App {
                             "VIctory-NVIDIA",
                             Some(
                                 "VICTORY_AMBIENT=0.8\nVICTORY_AMBIENT_AIR=1.5\nVICTORY_TEXTURE_NO_WAIT=1\nVICTORY_WIDE_BACK=1\nVICTORY_INDIRECT_BATCH=2\nVICTORY_INDIRECT_WINDOW=1\nVICTORY_CARD_STEPS=2\nVICTORY_THIN=1\nVICTORY_UPLOAD_AHEAD=1\nVICTORY_LEVELS_ON_DEMAND=auto"
+                                    .to_owned(),
+                            ),
+                        ),
+                        "__builtin_larp" => (
+                            "CNF / Larp (Enhanced)",
+                            Some(
+                                "LARP_CONTROLS=auto\nLARP_PROMPTS=auto\nLARP_DS_TRIGGERS=1\nLARP_PIPELINE_WAIT_MS=8\nLARP_FG_HUDLESS=1\nLARP_DARK_TITLE=auto"
                                     .to_owned(),
                             ),
                         ),
@@ -2685,7 +2699,7 @@ impl App {
                     .and_then(|m| m.engine.as_deref());
                 let is_darner = match engine {
                     Some("darner") => true,
-                    Some("victory") | Some("leonida") => false,
+                    Some("victory") | Some("leonida") | Some("larp") => false,
                     _ => is_darner_project(&p, None),
                 };
                 if is_darner {
@@ -2693,6 +2707,13 @@ impl App {
                         return PathBuf::from(custom);
                     }
                     return crate::brand::local_base().join("darner");
+                }
+                let is_larp = engine == Some("larp") || is_larp_project(&p, None);
+                if is_larp {
+                    if let Some(custom) = std::env::var_os("LARP_HOME").filter(|v| !v.is_empty()) {
+                        return PathBuf::from(custom);
+                    }
+                    return crate::brand::local_base().join("larp");
                 }
                 let is_leonida = engine == Some("leonida") || is_leonida_source(&p.source_dir());
                 if is_leonida {
@@ -3022,6 +3043,7 @@ fn saves_list(project: &Project) -> Value {
     for (label, env_key, folder) in [
         ("Darner (standalone)", "DARNER_HOME", "darner"),
         ("VIctory (standalone)", "VICTORY_HOME", "victory"),
+        ("CNF / Larp (standalone)", "LARP_HOME", "larp"),
     ] {
         let home = std::env::var_os(env_key)
             .filter(|v| !v.is_empty())

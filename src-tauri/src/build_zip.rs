@@ -475,7 +475,9 @@ pub fn is_victory(executable: &Path) -> bool {
     executable
         .file_stem()
         .is_some_and(|name| {
-            name.eq_ignore_ascii_case("victory") || name.eq_ignore_ascii_case("darner")
+            name.eq_ignore_ascii_case("victory")
+                || name.eq_ignore_ascii_case("darner")
+                || name.eq_ignore_ascii_case("larp")
         })
 }
 

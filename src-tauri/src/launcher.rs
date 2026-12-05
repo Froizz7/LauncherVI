@@ -115,6 +115,18 @@ fn is_darner_project(p: &Project, exe: Option<&Path>) -> bool {
             .is_some_and(|e| Path::new(e).file_name().is_some_and(|n| n.eq_ignore_ascii_case("darner.exe")))
 }
 
+fn is_larp_source(dir: &Path) -> bool {
+    dir.join(".larp-root").is_file() || dir.join("apps").join("larp").is_dir()
+}
+
+fn is_larp_project(p: &Project, exe: Option<&Path>) -> bool {
+    is_larp_source(&p.source_dir())
+        || exe.is_some_and(|e| e.file_name().is_some_and(|n| n.eq_ignore_ascii_case("larp.exe")))
+        || p.local_exe
+            .as_deref()
+            .is_some_and(|e| Path::new(e).file_name().is_some_and(|n| n.eq_ignore_ascii_case("larp.exe")))
+}
+
 impl Project {
     fn is_git(&self) -> bool {
         self.local_exe.is_none() && self.archive_exe.is_none() && self.local_source.is_none()
@@ -5802,14 +5814,21 @@ fn victory_env(c: &mut Command, p: &Project, l: &Launch) {
         }
     }
     // The game's folder is always named, so the runtime never has to guess it (the player's own VICTORY_/DARNER_ lines below still win).
-    let (leonida, darner) = match l.engine_override.as_deref() {
-        Some("darner") => (false, true),
-        Some("leonida") => (true, false),
-        Some("victory") => (false, false),
-        _ => (is_leonida_source(&p.source_dir()), is_darner_project(p, None)),
+    let (leonida, darner, larp) = match l.engine_override.as_deref() {
+        Some("darner") => (false, true, false),
+        Some("leonida") => (true, false, false),
+        Some("larp") => (false, false, true),
+        Some("victory") => (false, false, false),
+        _ => (
+            is_leonida_source(&p.source_dir()),
+            is_darner_project(p, None),
+            is_larp_project(p, None),
+        ),
     };
     let prefix = if darner {
         "DARNER_"
+    } else if larp {
+        "LARP_"
     } else if leonida {
         "LEONIDA_"
     } else {
@@ -5821,6 +5840,9 @@ fn victory_env(c: &mut Command, p: &Project, l: &Launch) {
     }
     if darner {
         c.env("DARNER_GAME_DIR", &l.game_dir);
+    }
+    if larp {
+        c.env("LARP_GAME_DIR", &l.game_dir);
     }
     // Developer mode: a crash prints its whole backtrace into the log (the player's own lines still win).
     if l.verbose {
@@ -8478,12 +8500,19 @@ fn play(
     prepare_ahead(job, ctx, p, l, &exe)?;
     prepare_pad_bridge(job, &exe);
     stage(job, ctx, msg_str!("Playing"));
-    let darner = match l.engine_override.as_deref() {
-        Some("darner") => true,
-        Some("leonida") | Some("victory") => false,
-        _ => is_darner_project(p, Some(&exe)),
+    let (darner, larp) = match l.engine_override.as_deref() {
+        Some("darner") => (true, false),
+        Some("larp") => (false, true),
+        Some("leonida") | Some("victory") => (false, false),
+        _ => (is_darner_project(p, Some(&exe)), is_larp_project(p, Some(&exe))),
     };
-    let prefix = if darner { "DARNER_" } else { "VICTORY_" };
+    let prefix = if darner {
+        "DARNER_"
+    } else if larp {
+        "LARP_"
+    } else {
+        "VICTORY_"
+    };
     // The build's folder: its repo for a build made here, else the program's own folder.
     let root = p.source_dir();
     let root = if root.is_dir() {

@@ -200,6 +200,76 @@ export function LaunchTab({ project: p }: { project: Project }) {
           </Row>
         </Group>
       )}
+      {(p.is_larp || p.engine === "larp") && (
+        <Group title={t.larpOptionsTitle} description={t.larpOptionsDesc}>
+          <Row label={t.larpDsTriggers} hint={t.larpDsTriggersHint}>
+            <Switch
+              checked={readSwitch(switches, "LARP_DS_TRIGGERS") === "1"}
+              onCheckedChange={(on) => {
+                const next = patchSwitches(switches, [["LARP_DS_TRIGGERS", on ? "1" : null]])
+                setSwitches(next)
+                void run({ type: "set_project_switches", repo: p.repo, value: next || null })
+              }}
+              aria-label={t.larpDsTriggers}
+            />
+          </Row>
+          <Row label={t.larpPipelineWait} hint={t.larpPipelineWaitHint}>
+            <Switch
+              checked={readSwitch(switches, "LARP_PIPELINE_WAIT_MS") === "8"}
+              onCheckedChange={(on) => {
+                const next = patchSwitches(switches, [["LARP_PIPELINE_WAIT_MS", on ? "8" : null]])
+                setSwitches(next)
+                void run({ type: "set_project_switches", repo: p.repo, value: next || null })
+              }}
+              aria-label={t.larpPipelineWait}
+            />
+          </Row>
+          <Row label={t.larpHdr} hint={t.larpHdrHint}>
+            <Switch
+              checked={readSwitch(switches, "LARP_HDR") === "1"}
+              onCheckedChange={(on) => {
+                const next = patchSwitches(switches, [["LARP_HDR", on ? "1" : null]])
+                setSwitches(next)
+                void run({ type: "set_project_switches", repo: p.repo, value: next || null })
+              }}
+              aria-label={t.larpHdr}
+            />
+          </Row>
+          <Row label={t.larpDirectMouse} hint={t.larpDirectMouseHint}>
+            <Switch
+              checked={readSwitch(switches, "LARP_MOUSE_CAMERA") === "direct"}
+              onCheckedChange={(on) => {
+                const next = patchSwitches(switches, [["LARP_MOUSE_CAMERA", on ? "direct" : null]])
+                setSwitches(next)
+                void run({ type: "set_project_switches", repo: p.repo, value: next || null })
+              }}
+              aria-label={t.larpDirectMouse}
+            />
+          </Row>
+          <Row label={t.larpFirstPerson} hint={t.larpFirstPersonHint}>
+            <Switch
+              checked={readSwitch(switches, "LARP_FIRST_PERSON") === "1"}
+              onCheckedChange={(on) => {
+                const next = patchSwitches(switches, [["LARP_FIRST_PERSON", on ? "1" : null]])
+                setSwitches(next)
+                void run({ type: "set_project_switches", repo: p.repo, value: next || null })
+              }}
+              aria-label={t.larpFirstPerson}
+            />
+          </Row>
+          <Row label={t.larpPsPrompts} hint={t.larpPsPromptsHint}>
+            <Switch
+              checked={readSwitch(switches, "LARP_PROMPTS") === "playstation"}
+              onCheckedChange={(on) => {
+                const next = patchSwitches(switches, [["LARP_PROMPTS", on ? "playstation" : null]])
+                setSwitches(next)
+                void run({ type: "set_project_switches", repo: p.repo, value: next || null })
+              }}
+              aria-label={t.larpPsPrompts}
+            />
+          </Row>
+        </Group>
+      )}
       {!p.standalone && (
         <Group title={t.switchesTitle} description={t.switchesDesc}>
           {options && (options.ray_tracing || options.probe_rays || options.hooks) && (
@@ -382,6 +452,7 @@ function Presets({ project: p }: { project: Project }) {
     ...compatible.map((x) => ({ value: x.name, label: x.name })),
     { value: "__builtin_default", label: "Default (Auto)" },
     { value: "__builtin_darner", label: "Darner (Pareto Residency)" },
+    { value: "__builtin_larp", label: "CNF / Larp (Enhanced)" },
     { value: "__builtin_victory_nvidia", label: "VIctory-NVIDIA" },
     { value: "__builtin_leonida", label: "Leonida" },
   ]

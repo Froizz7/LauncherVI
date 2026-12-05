@@ -156,6 +156,7 @@ export interface Project {
   own_launcher?: { name: string; ready: boolean } | null
   standalone: boolean
   is_darner: boolean
+  is_larp?: boolean
   hidden?: boolean
   image?: string | null
   engine?: string | null

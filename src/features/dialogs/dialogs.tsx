@@ -1104,6 +1104,7 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
               options={[
                 { value: "auto", label: t.engineAuto },
                 { value: "darner", label: "Darner" },
+                { value: "larp", label: "CNF / Larp" },
                 { value: "victory", label: "VIctory" },
                 { value: "leonida", label: "Leonida" },
               ]}

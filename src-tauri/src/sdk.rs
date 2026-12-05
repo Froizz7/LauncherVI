@@ -547,6 +547,12 @@ pub(crate) fn victory_home_view_in(home: &Path) -> VictoryHomeView {
         || home.join("darner-settings.txt").is_file()
     {
         "darner-settings.txt"
+    } else if home
+        .file_name()
+        .is_some_and(|n| n.eq_ignore_ascii_case("larp"))
+        || home.join("settings.ini").is_file()
+    {
+        "settings.ini"
     } else {
         "victory-settings.txt"
     };
@@ -638,6 +644,12 @@ pub(crate) fn save_victory_settings_in(home: &Path, text: &str) -> Result<(), St
         || home.join("darner-settings.txt").is_file()
     {
         "darner-settings.txt"
+    } else if home
+        .file_name()
+        .is_some_and(|n| n.eq_ignore_ascii_case("larp"))
+        || home.join("settings.ini").is_file()
+    {
+        "settings.ini"
     } else {
         "victory-settings.txt"
     };

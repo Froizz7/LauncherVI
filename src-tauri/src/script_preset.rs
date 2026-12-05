@@ -15,7 +15,7 @@ pub const HOOKS: &[&str] = &["VICTORY_GPU_ONLY", "VICTORY_KNOWN_WRITES"];
 
 /// The prefixes of the switches a build reads from its environment: `VICTORY_` for every
 /// fork, `KLBF_` for KLBF Lab's own (its docs/klbf/LAUNCH-OPTIONS.md).
-pub const SWITCH_PREFIXES: &[&str] = &["VICTORY_", "KLBF_", "LEONIDA_", "DARNER_"];
+pub const SWITCH_PREFIXES: &[&str] = &["VICTORY_", "KLBF_", "LEONIDA_", "DARNER_", "LARP_"];
 
 /// What KLBF Lab's own starters set so its `run` starts (`KLBF_LAUNCHER`). The launcher
 /// never sets it or passes it on: that build starts only from its own launcher.
