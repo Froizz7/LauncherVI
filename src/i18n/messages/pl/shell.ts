@@ -81,7 +81,7 @@ export default {
   },
   /** Nowe wydanie samego VILaunchera. */
   update: {
-    out: "Dostępny jest VILauncher {tag}",
+    out: "Dostępny jest LauncherVI {tag}",
     outHint: "Zaktualizuj teraz albo później z paska bocznego.",
     notes: "Informacje o wydaniu",
     downloading: "Pobieranie {tag}",

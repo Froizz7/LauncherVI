@@ -114,7 +114,7 @@ export default {
     restore: "Restaurar",
   },
   update: {
-    out: "O VILauncher {tag} foi lançado",
+    out: "O LauncherVI {tag} foi lançado",
     outHint: "Atualize agora, ou mais tarde pela barra lateral.",
     notes: "Notas",
     downloading: "Baixando {tag}",

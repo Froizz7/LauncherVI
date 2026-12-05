@@ -114,7 +114,7 @@ export default {
     "restore": "بازگردانی"
   },
   "update": {
-    "out": "VILauncher {tag} منتشر شد",
+    "out": "LauncherVI {tag} منتشر شد",
     "outHint": "اکنون به‌روزرسانی کنید، یا بعداً از نوار کناری.",
     "notes": "یادداشت‌ها",
     "downloading": "در حال دانلود {tag}",

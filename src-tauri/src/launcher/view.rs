@@ -319,6 +319,7 @@ struct SettingsView {
     spec_vram_gb: Option<f64>,
     backgrounds_dir: String,
     skip_update_warning: bool,
+    auto_update: bool,
     save_protection: bool,
     agent_access: bool,
     developer: DeveloperView,
@@ -717,6 +718,7 @@ impl App {
                 spec_vram_gb: self.saved.spec_vram_gb,
                 backgrounds_dir: crate::backgrounds::folder().display().to_string(),
                 skip_update_warning: self.saved.skip_update_warning,
+                auto_update: self.saved.auto_update,
                 save_protection: self.saved.save_protection,
                 agent_access: self.saved.agent_access,
                 developer: self.developer_view(),
@@ -1105,6 +1107,16 @@ impl App {
     /// What background work finished since the last look.
     fn tick(&mut self) {
         self.updater.poll();
+        if self.saved.auto_update {
+            if let UpdaterState::Available(release) = &self.updater.state {
+                let tag = release.tag_name.clone();
+                if self.updater.auto_downloaded_tag.as_deref() != Some(tag.as_str()) {
+                    self.updater.auto_downloaded_tag = Some(tag);
+                    let ctx = self.ctx.clone();
+                    self.updater.download(&ctx);
+                }
+            }
+        }
         crate::runner::apply(&self.saved.mac_runner);
         self.apply_all_job_results();
         self.advance_bulk();

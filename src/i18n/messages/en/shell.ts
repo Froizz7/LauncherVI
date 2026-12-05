@@ -118,7 +118,7 @@ export default {
   },
   /** A new release of VILauncher itself. */
   update: {
-    out: "VILauncher {tag} is out",
+    out: "LauncherVI {tag} is out",
     outHint: "Update now, or later from the sidebar.",
     notes: "Notes",
     downloading: "Downloading {tag}",

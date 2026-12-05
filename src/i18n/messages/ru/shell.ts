@@ -123,7 +123,7 @@ export default {
   },
   /** Новая версия самого VILauncher. */
   update: {
-    out: "Вышел VILauncher {tag}",
+    out: "Вышел LauncherVI {tag}",
     outHint: "Обновите сейчас или позже через боковую панель.",
     notes: "Список изменений",
     downloading: "Загрузка {tag}",

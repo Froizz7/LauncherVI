@@ -114,7 +114,7 @@ export default {
     restore: "Restaurer",
   },
   update: {
-    out: "VILauncher {tag} est disponible",
+    out: "LauncherVI {tag} est disponible",
     outHint: "Mettez à jour maintenant, ou plus tard depuis la barre latérale.",
     notes: "Notes",
     downloading: "Téléchargement de {tag}",

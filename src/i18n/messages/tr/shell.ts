@@ -117,7 +117,7 @@ export default {
     "restore": "Önceki boyut"
   },
   "update": {
-    "out": "VILauncher {tag} çıktı",
+    "out": "LauncherVI {tag} çıktı",
     "outHint": "Şimdi güncelle ya da daha sonra kenar çubuğundan güncelle.",
     "notes": "Sürüm notları",
     "downloading": "İndiriliyor: {tag}",

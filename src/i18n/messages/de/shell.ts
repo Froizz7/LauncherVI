@@ -117,7 +117,7 @@ export default {
     "restore": "Wiederherstellen"
   },
   "update": {
-    "out": "VILauncher {tag} ist verfügbar",
+    "out": "LauncherVI {tag} ist verfügbar",
     "outHint": "Jetzt aktualisieren oder später über die Seitenleiste.",
     "notes": "Hinweise",
     "downloading": "{tag} wird heruntergeladen",

@@ -641,6 +641,107 @@ const LARP_ONLY_SPECS: Record<string, VictorySettingSpec> = {
       { value: "0", label: "0 (Disable)" },
     ],
   },
+  LARP_RESOLUTION: {
+    label: { en: "Output Resolution (CNF)", fr: "Résolution de sortie (CNF)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "3840x2160", label: "3840x2160 (4K)" },
+      { value: "2560x1440", label: "2560x1440 (1440p)" },
+      { value: "1920x1080", label: "1920x1080 (1080p)" },
+      { value: "1664x936", label: "1664x936 (936p)" },
+      { value: "1280x720", label: "1280x720 (720p)" },
+    ],
+  },
+  LARP_FRAME_RATE: {
+    label: { en: "Frame-Rate Cap (CNF)", fr: "Limite FPS (CNF)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "30", label: "30 FPS" },
+      { value: "40", label: "40 FPS" },
+      { value: "60", label: "60 FPS" },
+    ],
+  },
+  LARP_UPSCALER: {
+    label: { en: "Upscaler (CNF)", fr: "Upscaler (CNF)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "off", label: "Off (Native / Title)" },
+      { value: "dlss", label: "NVIDIA DLSS" },
+      { value: "fsr", label: "AMD FSR" },
+    ],
+  },
+  LARP_UPSCALER_SCALE: {
+    label: { en: "Upscaler Quality (CNF)", fr: "Qualité Upscaler (CNF)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "quality", label: "Quality" },
+      { value: "balanced", label: "Balanced" },
+      { value: "performance", label: "Performance" },
+      { value: "ultra performance", label: "Ultra Performance" },
+    ],
+  },
+  LARP_SHARPENING: {
+    label: { en: "Upscaler Sharpening (CNF)", fr: "Netteté Upscaler (CNF)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "off", label: "Off" },
+      { value: "0.2", label: "0.2" },
+      { value: "0.5", label: "0.5" },
+      { value: "0.8", label: "0.8" },
+      { value: "1", label: "1.0" },
+    ],
+  },
+  LARP_FRAME_GENERATION: {
+    label: { en: "Frame Generation (CNF)", fr: "Frame Generation (CNF)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "off", label: "Off" },
+      { value: "2x", label: "2x" },
+      { value: "3x", label: "3x" },
+      { value: "4x", label: "4x" },
+    ],
+  },
+  LARP_FRAME_GENERATOR: {
+    label: { en: "Frame Generator Backend (CNF)", fr: "Backend Frame Gen (CNF)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "dlss", label: "NVIDIA DLSS FG" },
+      { value: "fsr", label: "AMD FSR FG" },
+    ],
+  },
+  LARP_REFLEX: {
+    label: { en: "NVIDIA Reflex (CNF)", fr: "NVIDIA Reflex (CNF)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "off", label: "Off" },
+      { value: "on", label: "On" },
+      { value: "boost", label: "Boost" },
+    ],
+  },
+  LARP_TEXTURE_DETAIL: {
+    label: { en: "Texture Detail / VRAM (CNF)", fr: "Détail Textures / VRAM (CNF)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "full", label: "Full" },
+      { value: "1 level down", label: "1 level down (VRAM)" },
+      { value: "2 levels down", label: "2 levels down (8 GB)" },
+    ],
+  },
+  LARP_DLSS_PRESET: {
+    label: { en: "DLSS Preset (CNF)", fr: "Preset DLSS (CNF)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default (M)" },
+      { value: "A", label: "A" },
+      { value: "B", label: "B" },
+      { value: "C", label: "C" },
+      { value: "D", label: "D" },
+      { value: "E", label: "E" },
+      { value: "F", label: "F" },
+      { value: "J", label: "J" },
+      { value: "K", label: "K" },
+      { value: "M", label: "M" },
+    ],
+  },
 }
 
 function findSettingSpec(key: string): VictorySettingSpec | undefined {
@@ -684,6 +785,14 @@ const DARNER_SUGGESTED_KEYS = [
 ]
 
 const LARP_SUGGESTED_KEYS = [
+  "LARP_RESOLUTION",
+  "LARP_FRAME_RATE",
+  "LARP_UPSCALER",
+  "LARP_UPSCALER_SCALE",
+  "LARP_FRAME_GENERATION",
+  "LARP_FRAME_GENERATOR",
+  "LARP_REFLEX",
+  "LARP_TEXTURE_DETAIL",
   "LARP_CONTROLS",
   "LARP_PROMPTS",
   "LARP_DS_TRIGGERS",

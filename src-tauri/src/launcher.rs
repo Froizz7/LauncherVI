@@ -299,6 +299,9 @@ pub(crate) struct Saved {
     notice_accepted: u32,
     /// Skip the warning shown before an update replaces a build (off: it is shown).
     skip_update_warning: bool,
+    /// Automatically download launcher updates when detected (off by default).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    auto_update: bool,
     save_protection: bool,
     /// Let AI agents read logs and, when the player confirms each step, apply patches. Off by default.
     agent_access: bool,
@@ -5862,7 +5865,10 @@ fn victory_env(c: &mut Command, p: &Project, l: &Launch) {
         // start (victory-amd, RX 9070 XT, #237) the title stopped in its back-buffer setup 0.7 s
         // in with it; with the title's own output it played. Series S keeps the title's size.
         if let Some(size) = output_switch(l) {
-            c.env(format!("{prefix}OUTPUT"), size);
+            c.env(format!("{prefix}OUTPUT"), &size);
+            if larp {
+                c.env("LARP_RESOLUTION", &size);
+            }
         }
     }
     let ws = workspace();
@@ -5873,12 +5879,33 @@ fn victory_env(c: &mut Command, p: &Project, l: &Launch) {
             c.env("LARP_DLSS_PATH", &dir);
         }
         c.env(format!("{prefix}STREAMLINE_DIR"), dir);
+    } else if larp {
+        let sl_dir = crate::streamline::default_dir();
+        if sl_dir.join("nvngx_dlss.dll").is_file() {
+            c.env("LARP_DLSS_PATH", &sl_dir);
+        }
     }
     if let Some(dir) = resolved_sdk.fsr_dir {
         if larp {
             c.env("LARP_FSR_PATH", &dir);
         }
         c.env(format!("{prefix}FIDELITYFX_DIR"), dir);
+    }
+    if larp && !l.extra.lines().any(|line| line.split_once('=').is_some_and(|(k, _)| k.trim() == "LARP_SHADER_REPLACE")) {
+        let exe_dir = project_exe(p).ok().and_then(|e| e.parent().map(Path::to_path_buf));
+        let shader_dir = [
+            exe_dir.as_ref().map(|d| d.join("shader-replace")),
+            exe_dir.as_ref().map(|d| d.join("bin").join("shader-replace")),
+            Some(builds_dir(p).join("shader-replace")),
+            Some(p.source_dir().join("target").join("shader-replace")),
+            Some(p.source_dir().join("shader-replace")),
+        ]
+        .into_iter()
+        .flatten()
+        .find(|d| d.is_dir());
+        if let Some(dir) = shader_dir {
+            c.env("LARP_SHADER_REPLACE", dir);
+        }
     }
     let data = project_data(&p.repo);
     let _ = std::fs::create_dir_all(&data);
@@ -8715,6 +8742,24 @@ fn copy_if_newer(src: &Path, dst: &Path) -> std::io::Result<bool> {
     Ok(true)
 }
 
+fn copy_dir_newer(src: &Path, dst: &Path) {
+    let Ok(rd) = std::fs::read_dir(src) else {
+        return;
+    };
+    for entry in rd.flatten() {
+        let path = entry.path();
+        let Some(name) = path.file_name() else {
+            continue;
+        };
+        let target = dst.join(name);
+        if path.is_dir() {
+            copy_dir_newer(&path, &target);
+        } else if path.is_file() {
+            let _ = copy_if_newer(&path, &target);
+        }
+    }
+}
+
 pub(crate) fn stage_compiled_build(p: &Project) -> Result<Option<PathBuf>, String> {
     if p.local_exe.is_some() || p.archive_exe.is_some() {
         return Ok(None);
@@ -8749,20 +8794,39 @@ pub(crate) fn stage_compiled_build(p: &Project) -> Result<Option<PathBuf>, Strin
         }
         let d3d12 = parent.join("D3D12");
         if d3d12.is_dir() {
-            if let Ok(rd) = std::fs::read_dir(&d3d12) {
-                let dest_d3d12 = dest.join("D3D12");
-                for entry in rd.flatten() {
-                    let path = entry.path();
-                    if path.is_file() {
-                        if let Some(dll) = path.file_name() {
-                            let _ = copy_if_newer(&path, &dest_d3d12.join(dll));
-                        }
-                    }
-                }
+            copy_dir_newer(&d3d12, &dest.join("D3D12"));
+        }
+        if is_larp_project(p, Some(&exe)) {
+            let shader_src = [
+                parent.join("shader-replace"),
+                p.source_dir().join("target").join("shader-replace"),
+                p.source_dir().join("shader-replace"),
+            ]
+            .into_iter()
+            .find(|d| d.is_dir());
+            if let Some(src) = shader_src {
+                copy_dir_newer(&src, &dest.join("shader-replace"));
             }
         }
     }
     Ok(Some(dest))
+}
+
+#[cfg(test)]
+#[test]
+fn auto_update_defaults_off_and_copy_dir_newer_mirrors_shaders() {
+    assert!(!Saved::default().auto_update);
+    let base = std::env::temp_dir().join(format!("launchervi-copy-dir-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    let src = base.join("src/shader-replace/sub");
+    let dst = base.join("dst/shader-replace");
+    std::fs::create_dir_all(&src).unwrap();
+    std::fs::write(base.join("src/shader-replace/abc.dxil"), b"dxil").unwrap();
+    std::fs::write(src.join("nested.views"), b"views").unwrap();
+    copy_dir_newer(&base.join("src/shader-replace"), &dst);
+    assert_eq!(std::fs::read(dst.join("abc.dxil")).unwrap(), b"dxil");
+    assert_eq!(std::fs::read(dst.join("sub/nested.views")).unwrap(), b"views");
+    let _ = std::fs::remove_dir_all(&base);
 }
 
 pub(crate) fn deploy_exe_to_game_dir(p: &Project, game_dir: &Path) -> Result<String, String> {

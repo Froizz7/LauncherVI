@@ -76,6 +76,8 @@ pub struct Updater {
     /// The newer release the last check found, kept while it downloads, once it is ready and
     /// after a failed download: the window names it in each of those, and Update tries it again.
     pub release: Option<Release>,
+    /// Release tag already queued automatically when auto-update is on, so one check never loops.
+    pub auto_downloaded_tag: Option<String>,
     /// Bytes of the download received so far, and its size, for the update screen's bar.
     pub progress: Arc<Progress>,
     result: Option<Receiver<Result<State, String>>>,

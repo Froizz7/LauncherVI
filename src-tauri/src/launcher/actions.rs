@@ -583,6 +583,7 @@ pub(crate) struct SettingsPatch {
     warm_pipelines: Option<bool>,
     launch_args: Option<String>,
     extra_env: Option<String>,
+    auto_update: Option<bool>,
 }
 
 /// What an action may ask of the window itself.
@@ -1712,10 +1713,10 @@ impl App {
                     || (larp && exe_dir.is_some_and(|d| d.join("bin").join("D3D12").join("D3D12Core.dll").is_file()));
                 let dlss_ok = dlss_ok
                     || (larp
-                        && exe_dir.is_some_and(|d| {
+                        && (exe_dir.is_some_and(|d| {
                             d.join("dlss").join("nvngx_dlss.dll").is_file()
                                 || d.join("bin").join("dlss").join("nvngx_dlss.dll").is_file()
-                        }));
+                        }) || crate::streamline::default_dir().join("nvngx_dlss.dll").is_file()));
                 let cfg_name = if darner {
                     "darner-settings.txt"
                 } else if larp {
@@ -1738,7 +1739,8 @@ impl App {
                 if larp {
                     let sr_ok = exe_dir.is_some_and(|d| {
                         d.join("shader-replace").is_dir() || d.join("bin").join("shader-replace").is_dir()
-                    });
+                    }) || p.source_dir().join("target").join("shader-replace").is_dir()
+                        || p.source_dir().join("shader-replace").is_dir();
                     items.push(json!({ "name": "CNF shader-replace\\", "ok": sr_ok }));
                 }
                 let ok = game_ok && d3d12_ok;
@@ -1870,6 +1872,9 @@ impl App {
                 }
                 if let Some(v) = patch.extra_env {
                     self.saved.extra_env = v;
+                }
+                if let Some(v) = patch.auto_update {
+                    self.saved.auto_update = v;
                 }
                 Value::Null
             }

@@ -172,6 +172,7 @@ function snapshot(): Snapshot {
       spec_vram_gb: state.specVram ?? null,
       backgrounds_dir: "C:\\Users\\you\\AppData\\Local\\LauncherVI\\backgrounds",
       skip_update_warning: state.skipUpdateWarning,
+      auto_update: false,
       agent_access: state.agentAccess,
       developer: {
         on: false,

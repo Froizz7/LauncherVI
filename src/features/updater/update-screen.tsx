@@ -101,10 +101,10 @@ export function UpdateScreen() {
           draggable={false}
           className="size-16 rounded-[16px] shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_10px_32px_-8px_rgb(255_61_154/0.4)]"
         />
-        <span dir="ltr" className="mt-3 flex h-7 items-baseline leading-none" aria-label="VILauncher">
-          <span className="font-display text-[21px] font-extrabold tracking-[-0.02em] text-[#fff3f6]">VI</span>
-          {/* i18n-ignore: the name "VILauncher", in two styles */}
-          <span className="ml-px font-script text-[26px] text-[#ff8cc4]">Launcher</span>
+        <span dir="ltr" className="mt-3 flex h-7 items-baseline leading-none" aria-label="LauncherVI">
+          <span className="font-display text-[21px] font-extrabold tracking-[-0.02em] text-[#fff3f6]">Launcher</span>
+          {/* i18n-ignore: the name "LauncherVI", in two styles */}
+          <span className="ml-px font-script text-[26px] text-[#ff8cc4]">VI</span>
         </span>
 
         <p

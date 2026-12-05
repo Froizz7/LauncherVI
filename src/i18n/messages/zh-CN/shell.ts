@@ -113,7 +113,7 @@ export default {
     restore: "向下还原",
   },
   update: {
-    out: "VILauncher {tag} 已发布",
+    out: "LauncherVI {tag} 已发布",
     outHint: "可以立即更新，或稍后从侧边栏更新。",
     notes: "更新说明",
     downloading: "正在下载 {tag}",

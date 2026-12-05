@@ -67,7 +67,6 @@ export function SettingsView() {
   const [ramSpec, setRamSpec] = useState(s.spec_ram_gb != null ? String(s.spec_ram_gb) : "")
   const [vramSpec, setVramSpec] = useState(s.spec_vram_gb != null ? String(s.spec_vram_gb) : "")
   const busy = snap.job.running
-  const u = snap.updater
 
   const sections: { id: Section; label: string }[] = [
     { id: "general", label: t.settingsGeneral },
@@ -186,37 +185,7 @@ export function SettingsView() {
                 </Row>
               </Group>
 
-              <Group title={t.updatesSection}>
-                <Row
-                  label={
-                    u.state === "available"
-                      ? `${u.tag} ${t.updateAvailable}`
-                      : u.state === "downloaded"
-                        ? t.updateReady
-                        : u.state === "checking"
-                          ? t.checkingUpdates
-                          : u.state === "downloading"
-                            ? t.downloadingUpdate
-                            : u.state === "failed"
-                              ? t.updateCheckFailed
-                              : t.upToDate
-                  }
-                  hint={u.restart_error ?? u.error ?? `Version ${snap.version}`}
-                >
-                  {u.state === "available" && <Button size="sm" variant="primary" disabled={busy} onClick={() => void run({ type: "update_now" })}>{t.updateRestartBtn}</Button>}
-                  {u.state === "downloaded" && <Button size="sm" variant="primary" disabled={busy} onClick={() => void run({ type: "restart_to_update" })}>{t.restartNowBtn}</Button>}
-                  {(u.state === "checking" || u.state === "downloading") && <Spinner />}
-                  {!["available", "downloaded", "checking", "downloading"].includes(u.state) && <Button size="sm" onClick={() => void run({ type: "check_update" })}>{t.checkNowBtn}</Button>}
-                  <Button size="sm" variant="ghost" onClick={() => void openUrl(u.releases)}>{t.releaseNotesBtn}</Button>
-                </Row>
-                <Row label={t.warnBeforeUpdate} hint={t.warnBeforeUpdateHint}>
-                  <Switch
-                    checked={!snap.settings.skip_update_warning}
-                    onCheckedChange={(v) => void run({ type: "set_update_warning", show: v })}
-                    aria-label={t.warnBeforeUpdate}
-                  />
-                </Row>
-              </Group>
+              <UpdatesGroup />
             </>
           )}
 
@@ -477,21 +446,71 @@ export function SettingsView() {
           )}
 
           {section === "about" && (
-            <Group title={t.aboutSection}>
-              <Row label={`${snap.brand.name} · ${snap.brand.team}`} hint={`Version ${snap.version} · GPL-3.0-or-later`}>
-                <Button size="sm" variant="ghost" onClick={() => void openUrl(snap.brand.site)}><ExternalLink /> {snap.brand.site_label}</Button>
-              </Row>
-              <Row label="Based on VILauncher & Mandyhub" hint="Original Mandyhub by Zettrox; VILauncher by VIPortLive team, ellion369 & TheGameOnAddict.">
-                <Button size="sm" variant="ghost" onClick={() => void openUrl(snap.brand.source)}><ExternalLink /> {t.sourceCode}</Button>
-              </Row>
-              <Row label={t.legalNotice} hint={t.gameFilesDesc}>
-                <Button size="sm" variant="ghost" onClick={() => useStore.getState().open({ kind: "notice" })}>{t.readBtn}</Button>
-              </Row>
-            </Group>
+            <>
+              <Group title={t.aboutSection}>
+                <Row label={`${snap.brand.name} · ${snap.brand.team}`} hint={`Version ${snap.version} · GPL-3.0-or-later`}>
+                  <Button size="sm" variant="ghost" onClick={() => void openUrl(snap.brand.site)}><ExternalLink /> {snap.brand.site_label}</Button>
+                </Row>
+                <Row label="Based on VILauncher & Mandyhub" hint="Original Mandyhub by Zettrox; VILauncher by VIPortLive team, ellion369 & TheGameOnAddict.">
+                  <Button size="sm" variant="ghost" onClick={() => void openUrl(snap.brand.source)}><ExternalLink /> {t.sourceCode}</Button>
+                </Row>
+                <Row label={t.legalNotice} hint={t.gameFilesDesc}>
+                  <Button size="sm" variant="ghost" onClick={() => useStore.getState().open({ kind: "notice" })}>{t.readBtn}</Button>
+                </Row>
+              </Group>
+              <UpdatesGroup />
+            </>
           )}
         </div>
       </div>
     </div>
+  )
+}
+
+function UpdatesGroup() {
+  const snap = useStore((s) => s.snap!)
+  const { t } = useT()
+  const u = snap.updater
+  const busy = snap.job.running
+  return (
+    <Group title={t.updatesSection}>
+      <Row
+        label={
+          u.state === "available"
+            ? `${snap.brand.name} ${u.tag} ${t.updateAvailable}`
+            : u.state === "downloaded"
+              ? t.updateReady
+              : u.state === "checking"
+                ? t.checkingUpdates
+                : u.state === "downloading"
+                  ? t.downloadingUpdate
+                  : u.state === "failed"
+                    ? t.updateCheckFailed
+                    : t.upToDate
+        }
+        hint={u.restart_error ?? u.error ?? `${snap.brand.name} v${snap.version}`}
+      >
+        {u.state === "available" && <Button size="sm" variant="primary" disabled={busy} onClick={() => void run({ type: "update_now" })}>{t.updateRestartBtn}</Button>}
+        {u.state === "downloaded" && <Button size="sm" variant="primary" disabled={busy} onClick={() => void run({ type: "restart_to_update" })}>{t.restartNowBtn}</Button>}
+        {(u.state === "checking" || u.state === "downloading") && <Spinner />}
+        {!["available", "downloaded", "checking", "downloading"].includes(u.state) && <Button size="sm" onClick={() => void run({ type: "check_update" })}>{t.checkNowBtn}</Button>}
+        <Button size="sm" variant="ghost" onClick={() => void openUrl(u.releases)}>{t.releaseNotesBtn}</Button>
+      </Row>
+      <Row label={t.autoUpdateLabel} hint={t.autoUpdateHint}>
+        <Switch
+          checked={snap.settings.auto_update}
+          onCheckedChange={(v) => void run({ type: "set_settings", patch: { auto_update: v } })}
+          aria-label={t.autoUpdateLabel}
+        />
+      </Row>
+      <Row label={t.warnBeforeUpdate} hint={t.warnBeforeUpdateHint}>
+        <Switch
+          checked={!snap.settings.skip_update_warning}
+          onCheckedChange={(v) => void run({ type: "set_update_warning", show: v })}
+          aria-label={t.warnBeforeUpdate}
+        />
+      </Row>
+    </Group>
   )
 }
 

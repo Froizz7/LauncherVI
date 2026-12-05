@@ -407,6 +407,7 @@ export interface Snapshot {
     spec_vram_gb: number | null
     backgrounds_dir: string
     skip_update_warning: boolean
+    auto_update: boolean
     /** Off by default. Turning it on needs the "agent-access" warning first. */
     save_protection: boolean
     agent_access: boolean
@@ -807,7 +808,7 @@ export type Action =
   | { type: "find_game_files" }
   | {
       type: "set_settings"
-      patch: Partial<{ warm_before_play: boolean; play_on_open: boolean; warm_pipelines: boolean; auto_play: boolean; launch_args: string; extra_env: string; proxy_url: string }>
+      patch: Partial<{ warm_before_play: boolean; play_on_open: boolean; warm_pipelines: boolean; auto_play: boolean; auto_update: boolean; launch_args: string; extra_env: string; proxy_url: string }>
     }
   | { type: "set_default_graphics"; graphics: Graphics }
   | { type: "set_project_graphics"; repo: string; graphics: Graphics | null }

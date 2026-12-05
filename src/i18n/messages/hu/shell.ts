@@ -114,7 +114,7 @@ export default {
     restore: "Előző méret",
   },
   update: {
-    out: "Megjelent a VILauncher {tag}",
+    out: "Megjelent a LauncherVI {tag}",
     outHint: "Frissíthetsz most, vagy később az oldalsávból.",
     notes: "Kiadási megjegyzések",
     downloading: "Letöltés: {tag}",
