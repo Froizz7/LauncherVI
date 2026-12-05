@@ -99,12 +99,12 @@ export function UpdateScreen() {
           src="/logo.svg"
           alt=""
           draggable={false}
-          className="size-16 rounded-[16px] shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_10px_32px_-8px_rgb(255_61_154/0.4)]"
+          className="size-16 rounded-[16px] shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_10px_32px_-8px_rgb(6_182_212/0.4)]"
         />
         <span dir="ltr" className="mt-3 flex h-7 items-baseline leading-none" aria-label="LauncherVI">
-          <span className="font-display text-[21px] font-extrabold tracking-[-0.02em] text-[#fff3f6]">Launcher</span>
+          <span className="font-display text-[21px] font-extrabold tracking-[-0.02em] text-[#f1f5f9]">Launcher</span>
           {/* i18n-ignore: the name "LauncherVI", in two styles */}
-          <span className="ml-px font-script text-[26px] text-[#ff8cc4]">VI</span>
+          <span className="ml-px font-script text-[26px] text-[#38bdf8]">VI</span>
         </span>
 
         <p
@@ -173,7 +173,7 @@ function Bar({ share, got, total, phase }: { share: number | null; got: number; 
       >
         {share !== null && (
           <div
-            className="absolute inset-y-0 start-0 rounded-full bg-[#e0338a] transition-[width] duration-300 ease-out"
+            className="absolute inset-y-0 start-0 rounded-full bg-[#06b6d4] transition-[width] duration-300 ease-out"
             style={{ width: `${share * 100}%` }}
           />
         )}
@@ -182,7 +182,7 @@ function Bar({ share, got, total, phase }: { share: number | null; got: number; 
             className={cn(
               "absolute inset-0 bg-[length:45%_100%] bg-no-repeat animate-[busy_1.6s_linear_infinite] motion-reduce:animate-none motion-reduce:bg-[length:100%_100%]",
               share === null
-                ? "bg-[linear-gradient(90deg,transparent,#e0338a,transparent)] motion-reduce:opacity-50"
+                ? "bg-[linear-gradient(90deg,transparent,#06b6d4,transparent)] motion-reduce:opacity-50"
                 : "bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.55),transparent)] motion-reduce:opacity-0",
             )}
           />

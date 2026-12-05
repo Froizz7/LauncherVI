@@ -33,7 +33,7 @@ pub fn open(app: &AppHandle) -> tauri::Result<()> {
             .maximizable(false)
             .minimizable(false)
             .decorations(false)
-            .background_color(tauri::window::Color(11, 9, 16, 255))
+            .background_color(tauri::window::Color(8, 12, 20, 255))
             .center()
             .focused(true)
             .build();
