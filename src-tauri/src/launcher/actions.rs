@@ -296,6 +296,42 @@ pub(crate) enum Action {
         summary: String,
         #[serde(default)]
         version: Option<String>,
+        #[serde(default)]
+        fps: Option<f64>,
+        #[serde(default)]
+        render: Option<f64>,
+        #[serde(default)]
+        verified: Option<bool>,
+        #[serde(default)]
+        image: Option<String>,
+        #[serde(default)]
+        engine: Option<String>,
+    },
+    SetHidden {
+        repo: String,
+        value: bool,
+    },
+    SetShowHidden {
+        value: bool,
+    },
+    ReplaceLocalExe {
+        repo: String,
+        file_path: String,
+    },
+    ExportProfile {
+        repo: String,
+        dest_zip: String,
+    },
+    ImportProfile {
+        repo: String,
+        src_zip: String,
+    },
+    CheckLocalRuntime {
+        repo: String,
+    },
+    ImportStandaloneSaves {
+        repo: String,
+        source_path: String,
     },
     AddRepoLink {
         link: String,
@@ -1288,6 +1324,11 @@ impl App {
                 gpu,
                 summary,
                 version,
+                fps,
+                render,
+                verified,
+                image,
+                engine,
             } => {
                 let clean_name = name.trim();
                 if clean_name.is_empty() {
@@ -1342,6 +1383,15 @@ impl App {
                     });
                 next.gpu = gpu;
                 next.summary = summary.trim().to_owned();
+                if let Some(f) = fps {
+                    next.fps = (f > 0.0).then_some(f);
+                }
+                if let Some(r) = render {
+                    next.render = (r > 0.0 && r <= 2.0).then_some(r);
+                }
+                if let Some(v) = verified {
+                    next.verified = v;
+                }
                 self.saved.custom[idx] = next;
                 if let Some(ver) = version {
                     let clean_ver = ver.trim();
@@ -1349,9 +1399,330 @@ impl App {
                         (!clean_ver.is_empty()).then(|| clean_ver.to_owned());
                     self.tidy_launch(&repo);
                 }
+                let key = project_key(&repo);
+                if image.is_some() || engine.is_some() {
+                    let meta = self.saved.custom_meta.entry(key.clone()).or_default();
+                    if let Some(img) = image.as_deref().map(str::trim) {
+                        if img.is_empty() {
+                            meta.image = None;
+                        } else {
+                            let src = Path::new(img);
+                            if src.is_file() {
+                                let pics_dir = workspace().join("pictures");
+                                let _ = std::fs::create_dir_all(&pics_dir);
+                                let ext = src
+                                    .extension()
+                                    .and_then(|e| e.to_str())
+                                    .unwrap_or("png");
+                                let slug = key.replace(['/', ':', '\\'], "_");
+                                let dst = pics_dir.join(format!("custom-{slug}.{ext}"));
+                                if src != dst {
+                                    std::fs::copy(src, &dst)
+                                        .map_err(|e| format!("Could not copy image: {e}"))?;
+                                }
+                                meta.image = Some(dst.display().to_string());
+                            } else {
+                                return Err(format!("Image file not found: {}", src.display()));
+                            }
+                        }
+                    }
+                    if let Some(eng) = engine.as_deref().map(str::trim) {
+                        meta.engine = match eng {
+                            "darner" | "victory" | "leonida" => Some(eng.to_owned()),
+                            _ => None,
+                        };
+                    }
+                    if meta.image.is_none() && meta.engine.is_none() {
+                        self.saved.custom_meta.remove(&key);
+                    }
+                }
                 self.installed_cache.lock().unwrap().remove(&repo);
                 self.repos.lock().unwrap().remove(&repo);
                 Value::Null
+            }
+            Action::SetHidden { repo, value } => {
+                let key = project_key(&repo);
+                if value {
+                    if !self.saved.hidden.contains(&key) {
+                        self.saved.hidden.push(key);
+                    }
+                } else {
+                    self.saved.hidden.retain(|k| k != &key);
+                }
+                Value::Null
+            }
+            Action::SetShowHidden { value } => {
+                self.saved.show_hidden = value;
+                Value::Null
+            }
+            Action::ReplaceLocalExe { repo, file_path } => {
+                let p = self.project(&repo)?;
+                let src = Path::new(file_path.trim());
+                if !src.is_file() {
+                    return Err(format!("File not found: {}", src.display()));
+                }
+                let target_exe = p
+                    .local_exe
+                    .as_deref()
+                    .map(PathBuf::from)
+                    .or_else(|| p.archive_program())
+                    .or_else(|| rust_install(&p.repo).and_then(|i| i.executable))
+                    .ok_or("No existing executable found for this build.")?;
+                if target_exe.is_file() {
+                    let backup_dir = previous_dir(&p.repo);
+                    std::fs::create_dir_all(&backup_dir)
+                        .map_err(|e| format!("Could not create backup folder: {e}"))?;
+                    if let Some(name) = target_exe.file_name() {
+                        let _ = std::fs::copy(&target_exe, backup_dir.join(name));
+                    }
+                }
+                if let Some(parent) = target_exe.parent() {
+                    std::fs::create_dir_all(parent)
+                        .map_err(|e| format!("Could not create target folder: {e}"))?;
+                }
+                let is_zip = src
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .is_some_and(|e| e.eq_ignore_ascii_case("zip"));
+                if is_zip {
+                    let f = std::fs::File::open(src)
+                        .map_err(|e| format!("Could not open ZIP: {e}"))?;
+                    let mut arch = zip::ZipArchive::new(f)
+                        .map_err(|e| format!("Invalid ZIP archive: {e}"))?;
+                    let mut chosen: Option<usize> = None;
+                    let target_name = target_exe
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or("")
+                        .to_ascii_lowercase();
+                    for i in 0..arch.len() {
+                        let entry = arch.by_index(i).map_err(|e| e.to_string())?;
+                        if entry.is_dir() {
+                            continue;
+                        }
+                        let lower = entry.name().map_err(|e| e.to_string())?.to_ascii_lowercase();
+                        if !lower.ends_with(".exe") {
+                            continue;
+                        }
+                        if !target_name.is_empty() && lower.ends_with(&target_name) {
+                            chosen = Some(i);
+                            break;
+                        }
+                        if lower.ends_with("darner.exe")
+                            || lower.ends_with("victory.exe")
+                            || lower.ends_with("leonida.exe")
+                        {
+                            chosen = Some(i);
+                        } else if chosen.is_none() {
+                            chosen = Some(i);
+                        }
+                    }
+                    let idx = chosen.ok_or("No .exe found inside the ZIP archive.")?;
+                    let mut entry = arch.by_index(idx).map_err(|e| e.to_string())?;
+                    let mut out = std::fs::File::create(&target_exe)
+                        .map_err(|e| format!("Could not write {}: {e}", target_exe.display()))?;
+                    std::io::copy(&mut entry, &mut out)
+                        .map_err(|e| format!("Could not extract executable: {e}"))?;
+                } else {
+                    std::fs::copy(src, &target_exe)
+                        .map_err(|e| format!("Could not replace {}: {e}", target_exe.display()))?;
+                }
+                self.installed_cache.lock().unwrap().remove(&repo);
+                self.repos.lock().unwrap().remove(&repo);
+                json!({ "path": target_exe.display().to_string() })
+            }
+            Action::ExportProfile { repo, dest_zip } => {
+                use std::io::Write;
+                let p = self.project(&repo)?;
+                let key = project_key(&repo);
+                let launch = self.saved.project_launch.get(&key);
+                let meta = self.saved.custom_meta.get(&key);
+                let darner = match meta.and_then(|m| m.engine.as_deref()) {
+                    Some("darner") => true,
+                    Some("victory") | Some("leonida") => false,
+                    _ => is_darner_project(&p, None),
+                };
+                let profile_json = serde_json::to_string_pretty(&json!({
+                    "name": p.name,
+                    "repo": p.repo,
+                    "engine": meta.and_then(|m| m.engine.as_deref()),
+                    "gpu": p.gpu,
+                    "fps": p.fps,
+                    "args": launch.and_then(|l| l.args.as_deref()),
+                    "switches": launch.and_then(|l| l.switches.as_deref()),
+                    "graphics": launch.and_then(|l| l.graphics.as_ref()),
+                    "notes": launch.map(|l| l.notes.as_str()).unwrap_or(""),
+                }))
+                .map_err(|e| e.to_string())?;
+                let file = std::fs::File::create(dest_zip.trim())
+                    .map_err(|e| format!("Could not create ZIP: {e}"))?;
+                let mut zw = zip::ZipWriter::new(file);
+                let opts = zip::write::SimpleFileOptions::default();
+                zw.start_file("profile.json", opts)
+                    .map_err(|e| e.to_string())?;
+                zw.write_all(profile_json.as_bytes())
+                    .map_err(|e| e.to_string())?;
+                if let Some(menu_path) = victory_menu_file_for(darner) {
+                    if let Ok(bytes) = std::fs::read(&menu_path) {
+                        let fname = menu_path
+                            .file_name()
+                            .and_then(|n| n.to_str())
+                            .unwrap_or("settings.txt");
+                        zw.start_file(fname, opts).map_err(|e| e.to_string())?;
+                        zw.write_all(&bytes).map_err(|e| e.to_string())?;
+                    }
+                    if let Some(home) = menu_path.parent() {
+                        let bindings = home.join("bindings.ini");
+                        if let Ok(bytes) = std::fs::read(&bindings) {
+                            zw.start_file("bindings.ini", opts).map_err(|e| e.to_string())?;
+                            zw.write_all(&bytes).map_err(|e| e.to_string())?;
+                        }
+                    }
+                }
+                if let Some(home) = crate::mods::victory_home() {
+                    let mods_dir = home.join("mods");
+                    for m in crate::mods::list(&mods_dir) {
+                        if m.on {
+                            if let Ok(bytes) = std::fs::read(mods_dir.join(&m.file)) {
+                                zw.start_file(format!("mods/{}", m.file), opts)
+                                    .map_err(|e| e.to_string())?;
+                                zw.write_all(&bytes).map_err(|e| e.to_string())?;
+                            }
+                        }
+                    }
+                }
+                zw.finish().map_err(|e| e.to_string())?;
+                json!({ "path": dest_zip.trim() })
+            }
+            Action::ImportProfile { repo, src_zip } => {
+                let p = self.project(&repo)?;
+                let file = std::fs::File::open(src_zip.trim())
+                    .map_err(|e| format!("Could not open ZIP: {e}"))?;
+                let mut arch = zip::ZipArchive::new(file)
+                    .map_err(|e| format!("Invalid ZIP archive: {e}"))?;
+                let mut imported_mods = 0usize;
+                let key = project_key(&repo);
+                for i in 0..arch.len() {
+                    let mut entry = arch.by_index(i).map_err(|e| e.to_string())?;
+                    if entry.is_dir() {
+                        continue;
+                    }
+                    let name = entry.name().map_err(|e| e.to_string())?.into_owned();
+                    if name == "profile.json" {
+                        let mut text = String::new();
+                        std::io::Read::read_to_string(&mut entry, &mut text)
+                            .map_err(|e| e.to_string())?;
+                        let v: Value =
+                            serde_json::from_str(&text).map_err(|e| e.to_string())?;
+                        {
+                            let l = self.launch_mut(&repo);
+                            if let Some(a) = v.get("args").and_then(Value::as_str) {
+                                l.args = (!a.trim().is_empty()).then(|| a.to_owned());
+                            }
+                            if let Some(s) = v.get("switches").and_then(Value::as_str) {
+                                l.switches = (!s.trim().is_empty()).then(|| s.to_owned());
+                            }
+                            if let Some(n) = v.get("notes").and_then(Value::as_str) {
+                                l.notes = n.to_owned();
+                            }
+                            if let Some(g) = v.get("graphics") {
+                                if !g.is_null() {
+                                    if let Ok(gs) =
+                                        serde_json::from_value::<GraphicsSettings>(g.clone())
+                                    {
+                                        l.graphics = Some(gs);
+                                    }
+                                }
+                            }
+                        }
+                        if let Some(eng) = v.get("engine").and_then(Value::as_str) {
+                            let meta = self.saved.custom_meta.entry(key.clone()).or_default();
+                            meta.engine = matches!(eng, "darner" | "victory" | "leonida")
+                                .then(|| eng.to_owned());
+                        }
+                    } else if name == "darner-settings.txt" || name == "victory-settings.txt" {
+                        let darner = name.starts_with("darner") || is_darner_project(&p, None);
+                        if let Some(dest) = victory_menu_file_for(darner) {
+                            if let Some(parent) = dest.parent() {
+                                let _ = std::fs::create_dir_all(parent);
+                            }
+                            let mut out = std::fs::File::create(&dest)
+                                .map_err(|e| format!("Could not write {name}: {e}"))?;
+                            std::io::copy(&mut entry, &mut out).map_err(|e| e.to_string())?;
+                        }
+                    } else if name == "bindings.ini" {
+                        if let Some(home) =
+                            victory_menu_file_for(is_darner_project(&p, None))
+                                .and_then(|f| f.parent().map(Path::to_path_buf))
+                        {
+                            let _ = std::fs::create_dir_all(&home);
+                            let mut out = std::fs::File::create(home.join("bindings.ini"))
+                                .map_err(|e| format!("Could not write bindings.ini: {e}"))?;
+                            std::io::copy(&mut entry, &mut out).map_err(|e| e.to_string())?;
+                        }
+                    } else if let Some(dll) = name.strip_prefix("mods/") {
+                        if let Some(file_name) = Path::new(dll).file_name() {
+                            if let Some(home) = crate::mods::victory_home() {
+                                let mods_dir = home.join("mods");
+                                let _ = std::fs::create_dir_all(&mods_dir);
+                                let mut out = std::fs::File::create(mods_dir.join(file_name))
+                                    .map_err(|e| format!("Could not write mod: {e}"))?;
+                                std::io::copy(&mut entry, &mut out).map_err(|e| e.to_string())?;
+                                imported_mods += 1;
+                            }
+                        }
+                    }
+                }
+                self.tidy_launch(&repo);
+                json!({ "mods": imported_mods })
+            }
+            Action::CheckLocalRuntime { repo } => {
+                let p = self.project(&repo)?;
+                let exe = p
+                    .local_exe
+                    .as_deref()
+                    .map(PathBuf::from)
+                    .or_else(|| p.archive_program())
+                    .or_else(|| rust_install(&p.repo).and_then(|i| i.executable));
+                let exe_dir = exe.as_deref().and_then(Path::parent);
+                let game_dir = Path::new(self.saved.game_dir.trim());
+                let game_ok = game_dir.join(EXE_NAME).is_file();
+                let d3d12_ok = exe_dir
+                    .is_some_and(|d| d.join("D3D12").join("D3D12Core.dll").is_file())
+                    || game_dir.join("D3D12").join("D3D12Core.dll").is_file();
+                let sl_dir = crate::streamline::default_dir();
+                let dlss_ok = exe_dir
+                    .is_some_and(|d| d.join("sl.interposer.dll").is_file() || d.join("nvngx_dlss.dll").is_file())
+                    || crate::streamline::missing(&sl_dir, &crate::streamline::needed(true, true)).is_none();
+                let darner = self
+                    .saved
+                    .custom_meta
+                    .get(&project_key(&p.repo))
+                    .and_then(|m| m.engine.as_deref())
+                    .map_or_else(
+                        || is_darner_project(&p, exe.as_deref()),
+                        |e| e == "darner",
+                    );
+                let cfg_ok = victory_menu_file_for(darner).is_some_and(|f| f.is_file());
+                let items = vec![
+                    json!({ "name": "Game dump (game_scarlett_master.exe)", "ok": game_ok }),
+                    json!({ "name": "Agility SDK (D3D12Core.dll)", "ok": d3d12_ok }),
+                    json!({ "name": "NVIDIA Streamline / DLSS", "ok": dlss_ok }),
+                    json!({ "name": if darner { "darner-settings.txt" } else { "victory-settings.txt" }, "ok": cfg_ok }),
+                ];
+                let ok = game_ok && d3d12_ok;
+                json!({ "ok": ok, "items": items })
+            }
+            Action::ImportStandaloneSaves { repo, source_path } => {
+                let src = Path::new(source_path.trim());
+                if !src.is_dir() {
+                    return Err(format!("Saves folder not found: {}", src.display()));
+                }
+                let data = project_data(&repo);
+                let dest = data.join("7952987A").join("saves");
+                crate::saves::copy_tree(src, &dest)
+                    .map_err(|e| format!("Could not copy saves: {e}"))?;
+                json!({ "path": dest.display().to_string() })
             }
             Action::AddRepoLink { link } => {
                 let parsed = parse_git_link(&link).ok_or(msg_str!(

@@ -813,7 +813,29 @@ function ActiveSavesCard({ project, name }: { project: Project; name: string }) 
             />
           ))}
           {thisBuildCount === 0 && (
-            <p className="px-4 py-4 text-center text-caption text-fg-3">{t.noBuildSaves}</p>
+            <div className="px-4 py-4 text-center space-y-2">
+              <p className="text-caption text-fg-3">{t.noBuildSaves}</p>
+              {!screenshot &&
+                otherBuilds
+                  .filter((o) => o.title.includes("(standalone)") && (o.path ?? o.source))
+                  .map((o) => {
+                    const src = (o.path ?? o.source)!
+                    return (
+                      <Button
+                        key={src}
+                        size="sm"
+                        variant="secondary"
+                        onClick={() =>
+                          void run({ type: "import_standalone_saves", repo: project.repo, source_path: src }, t.standaloneImported).then(() => {
+                            void run<SavesList>({ type: "saves_list", repo: project.repo }).then((d) => d && setSaves(d))
+                          })
+                        }
+                      >
+                        <Download /> {o.title}
+                      </Button>
+                    )
+                  })}
+            </div>
           )}
         </div>
       ) : (

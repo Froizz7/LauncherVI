@@ -262,6 +262,9 @@ function MoreMenu({ project: p, onRename }: { project: Project; onRename?: () =>
           </MenuItem>
         )}
         {(p.installed && p.kind !== "local") || p.custom ? <MenuSeparator /> : null}
+        <MenuItem onSelect={() => void run({ type: "set_hidden", repo: p.repo, value: !p.hidden })}>
+          {p.hidden ? <Eye /> : <EyeOff />} {p.hidden ? t.showBuildAction : t.hideBuildAction}
+        </MenuItem>
         {p.installed && p.kind !== "local" && (
           <MenuItem tone="danger" disabled={busy} onSelect={() => open({ kind: "uninstall", repo: p.repo })}>
             <Trash2 /> {t.uninstallMenu}

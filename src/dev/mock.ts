@@ -163,6 +163,8 @@ function snapshot(): Snapshot {
       mac_runner: { kind: "none", bottle: "", wine: "", prefix: "", metalfx: false, streamline_dir: "", problem: null, crossover: false, bottles: [], found_wine: null, streamline_ok: false },
       gpu_filter: state.gpu,
       show_nuked: state.showNuked ?? false,
+      show_hidden: false,
+      hidden_count: 0,
       list_sort: state.listSort ?? 0,
       include_exact_60_fps: false,
       list_tier: state.listTier ?? 0,
@@ -372,7 +374,27 @@ async function act(a: Action): Promise<unknown> {
       return a.items.length
     case "rename_custom":
     case "update_custom":
+    case "set_hidden":
+    case "set_show_hidden":
       break
+    case "replace_local_exe":
+      return { path: "C:\\mock\\replaced.exe" }
+    case "export_profile":
+      return { path: a.dest_zip }
+    case "import_profile":
+      return { mods: 0 }
+    case "check_local_runtime":
+      return {
+        ok: true,
+        items: [
+          { name: "Game dump (game_scarlett_master.exe)", ok: true },
+          { name: "Agility SDK (D3D12Core.dll)", ok: true },
+          { name: "NVIDIA Streamline / DLSS", ok: true },
+          { name: "victory-settings.txt", ok: true },
+        ],
+      }
+    case "import_standalone_saves":
+      return { path: "C:\\mock\\saves" }
     case "project_files":
       return {
         root: `C:\\Games\\Builds\\${a.repo}`,

@@ -199,6 +199,17 @@ fn repo_link_parts(repo: &str) -> (&str, Option<&str>) {
     }
 }
 
+/// Extra per-project metadata for custom/local builds (stored outside `Project` to keep
+/// catalog entries and test fixtures untouched).
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub(crate) struct CustomMeta {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub image: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub engine: Option<String>,
+}
+
 /// What is kept between runs.
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -327,6 +338,14 @@ pub(crate) struct Saved {
     trusted: Vec<String>,
     /// The window's language as a tag ("en", "fa", "zh-TW", "zh-CN"); none: the system's.
     pub(crate) language: Option<String>,
+    /// Projects hidden from the main library/sidebar list (`project_key`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    hidden: Vec<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    show_hidden: bool,
+    /// Per-project image & engine overrides keyed by `project_key`.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    custom_meta: std::collections::BTreeMap<String, CustomMeta>,
 }
 
 impl Saved {
@@ -977,6 +996,7 @@ struct Launch {
     /// Developer mode: the project's diagnostics build where it has one.
     diagnostics: bool,
     external_console: Option<bool>,
+    engine_override: Option<String>,
 }
 
 /// How long the game files are trusted before they are looked at again.
@@ -3293,6 +3313,11 @@ impl App {
             verbose: self.saved.developer() && self.saved.verbose_builds,
             diagnostics: self.saved.developer() && self.saved.diagnostics_builds,
             external_console: settings.and_then(|s| s.external_console),
+            engine_override: self
+                .saved
+                .custom_meta
+                .get(&project_key(&p.repo))
+                .and_then(|m| m.engine.clone()),
         };
         let (ctx, repos) = (ctx.clone(), self.repos.clone());
         let installed_cache = self.installed_cache.clone();
@@ -5540,6 +5565,7 @@ fn test_launch(dir: PathBuf) -> Launch {
         verbose: false,
         diagnostics: false,
         external_console: None,
+        engine_override: None,
     }
 }
 
@@ -5776,8 +5802,12 @@ fn victory_env(c: &mut Command, p: &Project, l: &Launch) {
         }
     }
     // The game's folder is always named, so the runtime never has to guess it (the player's own VICTORY_/DARNER_ lines below still win).
-    let leonida = is_leonida_source(&p.source_dir());
-    let darner = is_darner_project(p, None);
+    let (leonida, darner) = match l.engine_override.as_deref() {
+        Some("darner") => (false, true),
+        Some("leonida") => (true, false),
+        Some("victory") => (false, false),
+        _ => (is_leonida_source(&p.source_dir()), is_darner_project(p, None)),
+    };
     let prefix = if darner {
         "DARNER_"
     } else if leonida {
@@ -8448,7 +8478,11 @@ fn play(
     prepare_ahead(job, ctx, p, l, &exe)?;
     prepare_pad_bridge(job, &exe);
     stage(job, ctx, msg_str!("Playing"));
-    let darner = is_darner_project(p, Some(&exe));
+    let darner = match l.engine_override.as_deref() {
+        Some("darner") => true,
+        Some("leonida") | Some("victory") => false,
+        _ => is_darner_project(p, Some(&exe)),
+    };
     let prefix = if darner { "DARNER_" } else { "VICTORY_" };
     // The build's folder: its repo for a build made here, else the program's own folder.
     let root = p.source_dir();

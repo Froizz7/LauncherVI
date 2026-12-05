@@ -1,4 +1,4 @@
-import { ClipboardPaste, Copy, Download, FileUp, MoreHorizontal, Save, Trash2 } from "lucide-react"
+import { AlertTriangle, CheckCircle2, ClipboardPaste, Copy, Download, FileUp, MoreHorizontal, Package, Save, Trash2 } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -254,8 +254,32 @@ export function LaunchTab({ project: p }: { project: Project }) {
         </Group>
       )}
       {p.kind === "git" && !p.standalone && <AddonsGroup project={p} />}
+      {(p.installed || p.kind === "local" || p.kind === "local_src") && <LocalRuntimeCheck project={p} />}
       <Presets project={p} />
     </div>
+  )
+}
+
+function LocalRuntimeCheck({ project: p }: { project: Project }) {
+  const { t } = useT()
+  const [check, setCheck] = useState<{ ok: boolean; items: { name: string; ok: boolean }[] } | null>(null)
+  useEffect(() => {
+    void run<{ ok: boolean; items: { name: string; ok: boolean }[] }>({ type: "check_local_runtime", repo: p.repo }).then((res) => {
+      if (res) setCheck(res)
+    })
+  }, [p.repo, p.installed, p.local_target])
+  if (!check) return null
+  return (
+    <Group title={t.runtimeCheckTitle}>
+      {check.items.map((item) => (
+        <Row key={item.name} label={item.name}>
+          <span className={`inline-flex items-center gap-1.5 text-caption font-medium ${item.ok ? "text-ok" : "text-warn"}`}>
+            {item.ok ? <CheckCircle2 className="size-3.5" /> : <AlertTriangle className="size-3.5" />}
+            {item.ok ? "OK" : "Manquant"}
+          </span>
+        </Row>
+      ))}
+    </Group>
   )
 }
 
@@ -444,6 +468,30 @@ function Presets({ project: p }: { project: Project }) {
           <Button size="sm" variant="secondary" onClick={() => setSaving({ name: "", argsOnly: false })}><Save /> {t.saveAsBtn}</Button>
         </Row>
       )}
+      <Row label={t.exportProfileBtn}>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={async () => {
+              const dest = await saveFile(t.exportProfileBtn, `${p.name.replace(/[^a-zA-Z0-9_-]/g, "_")}-profile.zip`, [{ name: "ZIP", extensions: ["zip"] }])
+              if (dest) void run({ type: "export_profile", repo: p.repo, dest_zip: dest }, t.profileExported)
+            }}
+          >
+            <Package /> {t.exportProfileBtn}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={async () => {
+              const src = await pickFile(t.importProfileBtn, [{ name: "ZIP", extensions: ["zip"] }])
+              if (src) void run({ type: "import_profile", repo: p.repo, src_zip: src }, t.profileImported)
+            }}
+          >
+            <FileUp /> {t.importProfileBtn}
+          </Button>
+        </div>
+      </Row>
     </Group>
   )
 }

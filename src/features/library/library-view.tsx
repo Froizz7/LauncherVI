@@ -4,6 +4,8 @@ import {
   Check,
   Copy,
   Download,
+  Eye,
+  EyeOff,
   FolderOpen,
   Hammer,
   Pencil,
@@ -66,7 +68,10 @@ export function LibraryView() {
 
   const system = useMemo(() => withSpec(snap.system, snap.settings), [snap.system, snap.settings])
   const all = useMemo(
-    () => allProjects(snap).filter((p) => snap.settings.show_nuked || !p.listing.nuked),
+    () =>
+      allProjects(snap).filter(
+        (p) => (snap.settings.show_nuked || !p.listing.nuked) && (snap.settings.show_hidden || !p.hidden),
+      ),
     [snap],
   )
   const gpuFiltered = useMemo(() => {
@@ -300,6 +305,16 @@ export function LibraryView() {
               onChange={(v) => setSortIdx(Number(v))}
               className="h-8 w-40"
             />
+            {((snap.settings.hidden_count ?? 0) > 0 || snap.settings.show_hidden) && (
+              <Button
+                size="sm"
+                variant={snap.settings.show_hidden ? "primary" : "secondary"}
+                onClick={() => void run({ type: "set_show_hidden", value: !snap.settings.show_hidden })}
+              >
+                {snap.settings.show_hidden ? <Eye /> : <EyeOff />}
+                {t.showHiddenFilter.replace("{count}", String(snap.settings.hidden_count ?? 0))}
+              </Button>
+            )}
           </div>
         </div>
 
@@ -596,14 +611,23 @@ export function LibraryView() {
               />
             )}
 
-            <CtxItem
-              icon={<Search />}
-              label={t.details}
-              onClick={() => {
-                setCtxMenu(null)
-                openDetail(ctxProject.repo)
-              }}
-            />
+              <CtxItem
+                icon={<Search />}
+                label={t.details}
+                onClick={() => {
+                  setCtxMenu(null)
+                  openDetail(ctxProject.repo)
+                }}
+              />
+
+              <CtxItem
+                icon={ctxProject.hidden ? <Eye /> : <EyeOff />}
+                label={ctxProject.hidden ? t.showBuildAction : t.hideBuildAction}
+                onClick={() => {
+                  setCtxMenu(null)
+                  void run({ type: "set_hidden", repo: ctxProject.repo, value: !ctxProject.hidden })
+                }}
+              />
 
             {!screenshot && (ctxProject.installed || ctxProject.kind === "local_src") && (
               <CtxItem

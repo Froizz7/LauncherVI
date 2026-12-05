@@ -156,6 +156,9 @@ export interface Project {
   own_launcher?: { name: string; ready: boolean } | null
   standalone: boolean
   is_darner: boolean
+  hidden?: boolean
+  image?: string | null
+  engine?: string | null
   runnable: boolean
   activity: {
     updated_ago: string
@@ -392,6 +395,8 @@ export interface Snapshot {
     mac_runner: MacRunner
     gpu_filter: number
     show_nuked: boolean
+    show_hidden?: boolean
+    hidden_count?: number
     /** 0 VIPortLive's order, 1 name, 2 frame rate, 3 stars, 4 recent commits. */
     list_sort: number
     include_exact_60_fps: boolean
@@ -760,7 +765,19 @@ export type Action =
       gpu: string[]
       summary: string
       version?: string | null
+      fps?: number | null
+      render?: number | null
+      verified?: boolean
+      image?: string | null
+      engine?: string | null
     }
+  | { type: "set_hidden"; repo: string; value: boolean }
+  | { type: "set_show_hidden"; value: boolean }
+  | { type: "replace_local_exe"; repo: string; file_path: string }
+  | { type: "export_profile"; repo: string; dest_zip: string }
+  | { type: "import_profile"; repo: string; src_zip: string }
+  | { type: "check_local_runtime"; repo: string }
+  | { type: "import_standalone_saves"; repo: string; source_path: string }
   | { type: "add_repo_link"; link: string }
   | { type: "add_download"; link: string; file?: string | null; name?: string | null }
   | { type: "scan_local_folder"; path: string }

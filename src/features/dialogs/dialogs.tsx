@@ -1,11 +1,14 @@
-import { AlertTriangle, Check, CheckCircle2, Download, FileArchive, FolderOpen, FolderSearch, Link2, Plus, Search, SlidersHorizontal, Star, Trash2 } from "lucide-react"
+import { convertFileSrc } from "@tauri-apps/api/core"
+import { AlertTriangle, Check, CheckCircle2, Download, FileArchive, FolderOpen, FolderSearch, Image as ImageIcon, Link2, Plus, RefreshCw, Search, SlidersHorizontal, Star, Trash2, X } from "lucide-react"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
 import { Input, Textarea } from "@/components/ui/input"
 import { Segmented } from "@/components/ui/segmented"
+import { Select } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
+import { Switch } from "@/components/ui/switch"
 import { startPlay } from "@/features/library/primary-action"
 import { ResponsibilityDialog } from "@/features/shared/responsibility"
 import { useT as useT221 } from "@/i18n"
@@ -882,6 +885,12 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
   const [gpu, setGpu] = useState<string[]>(project?.gpu ?? [])
   const [summary, setSummary] = useState(project?.summary ?? "")
   const [version, setVersion] = useState(project?.version ?? "")
+  const [image, setImage] = useState(project?.image ?? "")
+  const [engine, setEngine] = useState(project?.engine ?? "auto")
+  const [fpsVal, setFpsVal] = useState(project?.fps != null ? String(project.fps) : "")
+  const [renderVal, setRenderVal] = useState(project?.render != null ? String(project.render) : "")
+  const [verified, setVerified] = useState(project?.verified ?? false)
+  const [replacing, setReplacing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -893,6 +902,11 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
     setGpu(project.gpu)
     setSummary(project.summary)
     setVersion(project.version ?? "")
+    setImage(project.image ?? "")
+    setEngine(project.engine ?? "auto")
+    setFpsVal(project.fps != null ? String(project.fps) : "")
+    setRenderVal(project.render != null ? String(project.render) : "")
+    setVerified(project.verified)
     setError(null)
   }, [project?.repo])
 
@@ -909,6 +923,8 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
     setSaving(true)
     setError(null)
     try {
+      const parsedFps = fpsVal.trim() ? Number(fpsVal.trim()) : 0
+      const parsedRender = renderVal.trim() ? Number(renderVal.trim()) : 0
       await act({
         type: "update_custom",
         repo: project.repo,
@@ -918,6 +934,11 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
         gpu,
         summary: summary.trim(),
         ...(version.trim() !== (project.version ?? "") ? { version: version.trim() } : {}),
+        fps: Number.isFinite(parsedFps) ? parsedFps : 0,
+        render: Number.isFinite(parsedRender) ? parsedRender : 0,
+        verified,
+        image: image.trim(),
+        engine,
       })
       toast.success(t.savedToast)
       await useStore.getState().refresh()
@@ -1010,9 +1031,105 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
                   {t.chooseExeBtn}
                 </Button>
               )}
+              {(project.kind === "local" || project.installed) && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={replacing}
+                  onClick={async () => {
+                    const picked = await pickFile(t.replaceExeBtn, [{ name: "Executable / Archive", extensions: ["exe", "zip"] }])
+                    if (!picked) return
+                    setReplacing(true)
+                    setError(null)
+                    try {
+                      await act({ type: "replace_local_exe", repo: project.repo, file_path: picked })
+                      toast.success(t.replaceExeDone)
+                      await useStore.getState().refresh()
+                    } catch (e) {
+                      setError(String(e))
+                    } finally {
+                      setReplacing(false)
+                    }
+                  }}
+                >
+                  {replacing ? <Spinner /> : <RefreshCw />} {t.replaceExeBtn}
+                </Button>
+              )}
             </div>
           </div>
         )}
+
+        <div className="space-y-1.5">
+          <label className="text-caption font-medium text-fg-2">{t.editImageLabel}</label>
+          <div className="flex flex-wrap items-center gap-2">
+            {image && (
+              <img
+                src={convertFileSrc(image)}
+                alt=""
+                className="size-10 rounded-lg border border-line object-cover"
+              />
+            )}
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={async () => {
+                const picked = await pickFile(t.pickImageBtn, [{ name: "Image", extensions: ["png", "jpg", "jpeg", "webp"] }])
+                if (picked) {
+                  setImage(picked)
+                  setError(null)
+                }
+              }}
+            >
+              <ImageIcon /> {t.pickImageBtn}
+            </Button>
+            {image && (
+              <Button size="sm" variant="ghost" onClick={() => setImage("")}>
+                <X /> {t.clearImageBtn}
+              </Button>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="space-y-1.5">
+            <label className="text-caption font-medium text-fg-2">{t.editEngineLabel}</label>
+            <Select
+              label={t.editEngineLabel}
+              value={engine}
+              options={[
+                { value: "auto", label: t.engineAuto },
+                { value: "darner", label: "Darner" },
+                { value: "victory", label: "VIctory" },
+                { value: "leonida", label: "Leonida" },
+              ]}
+              onChange={setEngine}
+              className="h-9 w-full"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-caption font-medium text-fg-2">{t.editFpsLabel}</label>
+            <Input
+              value={fpsVal}
+              onChange={(e) => setFpsVal(e.target.value)}
+              placeholder="20"
+              className="font-mono text-secondary"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-caption font-medium text-fg-2">{t.editRenderLabel}</label>
+            <Input
+              value={renderVal}
+              onChange={(e) => setRenderVal(e.target.value)}
+              placeholder="0.75"
+              className="font-mono text-secondary"
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between rounded-lg border border-line bg-fill-1 px-3 py-2">
+          <span className="text-caption font-medium text-fg-2">{t.editVerifiedLabel}</span>
+          <Switch checked={verified} onCheckedChange={setVerified} aria-label={t.editVerifiedLabel} />
+        </div>
 
         <div className="space-y-1.5">
           <label className="text-caption font-medium text-fg-2">{t.githubUrlLabel}</label>

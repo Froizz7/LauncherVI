@@ -235,6 +235,9 @@ pub(crate) struct ProjectView {
     /// Runs on its own (a Rust program or a ZIP build), not through the game files.
     standalone: bool,
     is_darner: bool,
+    hidden: bool,
+    image: Option<String>,
+    engine: Option<String>,
     /// Has a program to start once installed.
     runnable: bool,
     activity: Option<ActivityView>,
@@ -306,6 +309,8 @@ struct SettingsView {
     mac_runner: MacRunnerView,
     gpu_filter: usize,
     show_nuked: bool,
+    show_hidden: bool,
+    hidden_count: usize,
     list_sort: usize,
     include_exact_60_fps: bool,
     list_tier: usize,
@@ -702,6 +707,8 @@ impl App {
                 graphics: self.saved.default_graphics(),
                 gpu_filter: self.saved.gpu_filter.min(2),
                 show_nuked: self.saved.show_nuked,
+                show_hidden: self.saved.show_hidden,
+                hidden_count: self.saved.hidden.len(),
                 list_sort: self.saved.list_sort.min(5),
                 include_exact_60_fps: self.saved.include_exact_60_fps,
                 list_tier: self.saved.list_tier.min(2),
@@ -963,6 +970,13 @@ impl App {
             .and_then(|system| system.commit_limit_gb)
             .zip(reported.commit_gb)
             .map(|(limit, peak)| crate::system::commit_short(limit, peak));
+        let meta = self.saved.custom_meta.get(&key);
+        let engine = meta.and_then(|m| m.engine.clone());
+        let is_darner = match engine.as_deref() {
+            Some("darner") => true,
+            Some("leonida") | Some("victory") => false,
+            _ => is_darner_project(p, None),
+        };
         ProjectView {
             name: p.name.clone(),
             repo: p.repo.clone(),
@@ -1008,7 +1022,13 @@ impl App {
             release: crate::release::read(&target_dir(&p.repo)),
             own_launcher: state.own_launcher.clone(),
             standalone,
-            is_darner: is_darner_project(p, None),
+            is_darner,
+            hidden: self.saved.hidden.contains(&key),
+            image: meta
+                .and_then(|m| m.image.as_deref())
+                .filter(|p| Path::new(p).is_file())
+                .map(str::to_owned),
+            engine,
             runnable,
             activity: state.activity.as_ref().map(|a| ActivityView {
                 updated_ago: localize(&a.updated_ago()),
