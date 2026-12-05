@@ -64,6 +64,8 @@ export function SettingsView() {
   const [args, setArgs] = useDraft(s.launch_args, (v) => void run({ type: "set_settings", patch: { launch_args: v } }))
   const [env, setEnv] = useDraft(s.extra_env, (v) => void run({ type: "set_settings", patch: { extra_env: v } }))
   const [proxy, setProxy] = useState(s.proxy_url)
+  const [ramSpec, setRamSpec] = useState(s.spec_ram_gb != null ? String(s.spec_ram_gb) : "")
+  const [vramSpec, setVramSpec] = useState(s.spec_vram_gb != null ? String(s.spec_vram_gb) : "")
   const busy = snap.job.running
   const u = snap.updater
 
@@ -122,6 +124,65 @@ export function SettingsView() {
               <Group title={t.privacy}>
                 <Row label={t.screenshotMode} hint={t.screenshotHint}>
                   <Switch checked={screenshot} onCheckedChange={setScreenshot} aria-label={t.screenshotMode} />
+                </Row>
+                <Row label={t.showNukedLabel} hint={t.showNukedHint}>
+                  <Switch
+                    checked={s.show_nuked}
+                    onCheckedChange={(v) => void run({ type: "set_list_options", show_nuked: v, sort: s.list_sort, tier: s.list_tier })}
+                    aria-label={t.showNukedLabel}
+                  />
+                </Row>
+                <Row label={t.showHiddenLabel} hint={t.showHiddenHint}>
+                  <Switch
+                    checked={Boolean(s.show_hidden)}
+                    onCheckedChange={(v) => void run({ type: "set_show_hidden", value: v })}
+                    aria-label={t.showHiddenLabel}
+                  />
+                </Row>
+                <Row label={t.includeExact60Label} hint={t.includeExact60Hint}>
+                  <Switch
+                    checked={s.include_exact_60_fps}
+                    onCheckedChange={(include) => void run({ type: "set_include_exact_60_fps", include })}
+                    aria-label={t.includeExact60Label}
+                  />
+                </Row>
+              </Group>
+
+              <Group title={t.pcSpecTitle} description={t.pcSpecHint}>
+                <Row label={t.specRamLabel}>
+                  <Input
+                    value={ramSpec}
+                    onChange={(e) => setRamSpec(e.target.value)}
+                    placeholder={snap.system?.ram_gb != null ? String(Math.round(snap.system.ram_gb)) : "32"}
+                    className="w-24 font-mono text-caption"
+                    aria-label={t.specRamLabel}
+                  />
+                </Row>
+                <Row label={t.specVramLabel}>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      value={vramSpec}
+                      onChange={(e) => setVramSpec(e.target.value)}
+                      placeholder={snap.system?.gpus[0]?.vram_gb != null ? String(snap.system.gpus[0].vram_gb) : "16"}
+                      className="w-24 font-mono text-caption"
+                      aria-label={t.specVramLabel}
+                    />
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        const r = ramSpec.trim() ? Number(ramSpec.trim()) : null
+                        const v = vramSpec.trim() ? Number(vramSpec.trim()) : null
+                        void run({
+                          type: "set_spec",
+                          ram_gb: r != null && Number.isFinite(r) && r > 0 ? r : null,
+                          vram_gb: v != null && Number.isFinite(v) && v > 0 ? v : null,
+                        })
+                      }}
+                    >
+                      {t.specSaveBtn}
+                    </Button>
+                  </div>
                 </Row>
               </Group>
 

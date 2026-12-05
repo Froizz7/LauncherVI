@@ -9,12 +9,12 @@
 <h1 align="center">🚀 LauncherVI</h1>
 
 <p align="center">
-  <strong>Launcher Windows complet &amp; Command Hub pour les projets communautaires Xbox Series / VIctory / Darner / Leonida.</strong><br/>
+  <strong>Launcher Windows complet &amp; Command Hub pour les projets communautaires Xbox Series / VIctory / Darner / CNF (Larp) / Leonida.</strong><br/>
   Propulsé par <strong>Tauri 2</strong>, <strong>React 19</strong>, <strong>TypeScript</strong> &amp; <strong>Rust</strong> · Basé sur <a href="https://github.com/dazacode/vilauncher">VILauncher 2.2.1</a> &amp; Mandyhub.
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/Version-2.2.1-06b6d4?style=for-the-badge" alt="Version 2.2.1"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/Version-2.2.2-06b6d4?style=for-the-badge" alt="Version 2.2.2"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licence-GPL--3.0--or--later-6366f1?style=for-the-badge" alt="Licence GPL-3.0-or-later"></a>
   <img src="https://img.shields.io/badge/Plateforme-Windows%2010%2F11%20x64-0284c7?style=for-the-badge" alt="Windows x64">
   <img src="https://img.shields.io/badge/Langues-12%20(%2B%20RTL)-22d3ee?style=for-the-badge" alt="12 Langues">

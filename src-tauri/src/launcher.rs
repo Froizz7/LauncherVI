@@ -5869,9 +5869,15 @@ fn victory_env(c: &mut Command, p: &Project, l: &Launch) {
     let shared_sdk = sdk::shared_status(&ws);
     let resolved_sdk = sdk::resolve_project_sdk(Some(&effective_project_root(p)), &shared_sdk);
     if let Some(dir) = resolved_sdk.dlss_dir {
+        if larp {
+            c.env("LARP_DLSS_PATH", &dir);
+        }
         c.env(format!("{prefix}STREAMLINE_DIR"), dir);
     }
     if let Some(dir) = resolved_sdk.fsr_dir {
+        if larp {
+            c.env("LARP_FSR_PATH", &dir);
+        }
         c.env(format!("{prefix}FIDELITYFX_DIR"), dir);
     }
     let data = project_data(&p.repo);

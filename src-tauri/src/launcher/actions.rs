@@ -1695,22 +1695,52 @@ impl App {
                 let dlss_ok = exe_dir
                     .is_some_and(|d| d.join("sl.interposer.dll").is_file() || d.join("nvngx_dlss.dll").is_file())
                     || crate::streamline::missing(&sl_dir, &crate::streamline::needed(true, true)).is_none();
-                let darner = self
+                let engine = self
                     .saved
                     .custom_meta
                     .get(&project_key(&p.repo))
-                    .and_then(|m| m.engine.as_deref())
-                    .map_or_else(
-                        || is_darner_project(&p, exe.as_deref()),
-                        |e| e == "darner",
-                    );
-                let cfg_ok = victory_menu_file_for(darner).is_some_and(|f| f.is_file());
-                let items = vec![
+                    .and_then(|m| m.engine.as_deref());
+                let darner = engine.map_or_else(
+                    || is_darner_project(&p, exe.as_deref()),
+                    |e| e == "darner",
+                );
+                let larp = engine.map_or_else(
+                    || is_larp_project(&p, exe.as_deref()),
+                    |e| e == "larp",
+                );
+                let d3d12_ok = d3d12_ok
+                    || (larp && exe_dir.is_some_and(|d| d.join("bin").join("D3D12").join("D3D12Core.dll").is_file()));
+                let dlss_ok = dlss_ok
+                    || (larp
+                        && exe_dir.is_some_and(|d| {
+                            d.join("dlss").join("nvngx_dlss.dll").is_file()
+                                || d.join("bin").join("dlss").join("nvngx_dlss.dll").is_file()
+                        }));
+                let cfg_name = if darner {
+                    "darner-settings.txt"
+                } else if larp {
+                    "settings.ini / options.ini"
+                } else {
+                    "victory-settings.txt"
+                };
+                let cfg_ok = if larp {
+                    self.active_build_home().join("settings.ini").is_file()
+                        || exe_dir.is_some_and(|d| d.join("options.ini").is_file() || d.join("..").join("options.ini").is_file())
+                } else {
+                    victory_menu_file_for(darner).is_some_and(|f| f.is_file())
+                };
+                let mut items = vec![
                     json!({ "name": "Game dump (game_scarlett_master.exe)", "ok": game_ok }),
                     json!({ "name": "Agility SDK (D3D12Core.dll)", "ok": d3d12_ok }),
                     json!({ "name": "NVIDIA Streamline / DLSS", "ok": dlss_ok }),
-                    json!({ "name": if darner { "darner-settings.txt" } else { "victory-settings.txt" }, "ok": cfg_ok }),
+                    json!({ "name": cfg_name, "ok": cfg_ok }),
                 ];
+                if larp {
+                    let sr_ok = exe_dir.is_some_and(|d| {
+                        d.join("shader-replace").is_dir() || d.join("bin").join("shader-replace").is_dir()
+                    });
+                    items.push(json!({ "name": "CNF shader-replace\\", "ok": sr_ok }));
+                }
                 let ok = game_ok && d3d12_ok;
                 json!({ "ok": ok, "items": items })
             }

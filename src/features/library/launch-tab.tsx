@@ -268,6 +268,50 @@ export function LaunchTab({ project: p }: { project: Project }) {
               aria-label={t.larpPsPrompts}
             />
           </Row>
+          <Row label={t.larpKbDriving} hint={t.larpKbDrivingHint}>
+            <Switch
+              checked={readSwitch(switches, "LARP_KEYBOARD_DRIVING") === "1"}
+              onCheckedChange={(on) => {
+                const next = patchSwitches(switches, [["LARP_KEYBOARD_DRIVING", on ? "1" : null]])
+                setSwitches(next)
+                void run({ type: "set_project_switches", repo: p.repo, value: next || null })
+              }}
+              aria-label={t.larpKbDriving}
+            />
+          </Row>
+          <Row label={t.larpMfgUnlocker} hint={t.larpMfgUnlockerHint}>
+            <Switch
+              checked={readSwitch(switches, "LARP_MFG_UNLOCKER") === "1"}
+              onCheckedChange={(on) => {
+                const next = patchSwitches(switches, [["LARP_MFG_UNLOCKER", on ? "1" : null]])
+                setSwitches(next)
+                void run({ type: "set_project_switches", repo: p.repo, value: next || null })
+              }}
+              aria-label={t.larpMfgUnlocker}
+            />
+          </Row>
+          <Row label={t.larpTrainer} hint={t.larpTrainerHint}>
+            <Switch
+              checked={readSwitch(switches, "LARP_TRAINER") === "1"}
+              onCheckedChange={(on) => {
+                const next = patchSwitches(switches, [["LARP_TRAINER", on ? "1" : null]])
+                setSwitches(next)
+                void run({ type: "set_project_switches", repo: p.repo, value: next || null })
+              }}
+              aria-label={t.larpTrainer}
+            />
+          </Row>
+          <Row label={t.larpNoAdvisor} hint={t.larpNoAdvisorHint}>
+            <Switch
+              checked={readSwitch(switches, "LARP_NO_ADVISOR") === "1"}
+              onCheckedChange={(on) => {
+                const next = patchSwitches(switches, [["LARP_NO_ADVISOR", on ? "1" : null]])
+                setSwitches(next)
+                void run({ type: "set_project_switches", repo: p.repo, value: next || null })
+              }}
+              aria-label={t.larpNoAdvisor}
+            />
+          </Row>
         </Group>
       )}
       {!p.standalone && (

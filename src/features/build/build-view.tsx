@@ -579,6 +579,68 @@ const LARP_ONLY_SPECS: Record<string, VictorySettingSpec> = {
     label: { en: "Silence Hardware Advisor", fr: "Masquer conseiller matériel" },
     options: YES_NO_UNSET,
   },
+  LARP_KEYBOARD_DRIVING: {
+    label: { en: "Keyboard Driving", fr: "Conduite au clavier" },
+    options: YES_NO_UNSET,
+  },
+  LARP_VEHICLE_AUTO_CENTER: {
+    label: { en: "Vehicle Camera Auto-Center", fr: "Recentrage caméra véhicule" },
+    options: [
+      { value: UNSET_TOKEN, label: "ON (Default)" },
+      { value: "0", label: "OFF" },
+    ],
+  },
+  LARP_MAP_MOUSE: {
+    label: { en: "Mouse on World Map", fr: "Souris sur la carte" },
+    options: [
+      { value: UNSET_TOKEN, label: "ON (Default)" },
+      { value: "0", label: "OFF" },
+    ],
+  },
+  LARP_FG_PACE_MADE: {
+    label: { en: "Frame Gen Pace Made", fr: "Cadencement Frame Gen" },
+    options: [
+      { value: UNSET_TOKEN, label: "ON (Default)" },
+      { value: "0", label: "OFF (Legacy)" },
+    ],
+  },
+  LARP_FG_BACKEND: {
+    label: { en: "DLSS FG Backend", fr: "Backend DLSS FG" },
+    options: [
+      { value: "ngx", label: "NGX (Default)" },
+      { value: "streamline", label: "Streamline" },
+    ],
+  },
+  LARP_PRELOAD: {
+    label: { en: "Preload Pipelines Run", fr: "Mode préchargement pipelines" },
+    options: YES_NO_UNSET,
+  },
+  LARP_WINE_NO_SPARSE: {
+    label: { en: "Disable Sparse Buffers (Wine)", fr: "Désactiver Sparse Buffers (Wine)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Auto (ON on Wine)" },
+      { value: "1", label: "ON" },
+      { value: "0", label: "OFF" },
+    ],
+  },
+  LARP_D3D12_DRED: {
+    label: { en: "D3D12 DRED Crash Data", fr: "Diagnostics D3D12 DRED" },
+    options: YES_NO_UNSET,
+  },
+  LARP_BYTE_VIEWS: {
+    label: { en: "Byte-Offset SRVs", fr: "Byte-Offset SRVs" },
+    options: [
+      { value: UNSET_TOKEN, label: "Auto (ON)" },
+      { value: "0", label: "0 (Force element views)" },
+    ],
+  },
+  LARP_SHADER_REPLACE: {
+    label: { en: "Replacement Shaders", fr: "Shaders de remplacement" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default (bin\\shader-replace)" },
+      { value: "0", label: "0 (Disable)" },
+    ],
+  },
 }
 
 function findSettingSpec(key: string): VictorySettingSpec | undefined {
@@ -625,8 +687,11 @@ const LARP_SUGGESTED_KEYS = [
   "LARP_CONTROLS",
   "LARP_PROMPTS",
   "LARP_DS_TRIGGERS",
+  "LARP_KEYBOARD_DRIVING",
   "LARP_DISPLAY_MODE",
   "LARP_HDR",
+  "LARP_FG_BACKEND",
+  "LARP_FG_PACE_MADE",
   "LARP_PIPELINE_WAIT_MS",
   "LARP_MOUSE_CAMERA",
   "LARP_FIRST_PERSON",

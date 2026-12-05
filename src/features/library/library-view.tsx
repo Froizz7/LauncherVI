@@ -61,7 +61,9 @@ export function LibraryView() {
   const [filterText, setFilterText] = useState("")
   const [gpuFilter, setGpuFilter] = useState<GpuFilter>("all")
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all")
-  const [sortIdx, setSortIdx] = useState(0)
+  const sortIdx = snap.settings.list_sort ?? 0
+  const setSortIdx = (next: number) =>
+    void run({ type: "set_list_options", show_nuked: snap.settings.show_nuked, sort: next, tier: snap.settings.list_tier ?? 0 })
   const [ctxMenu, setCtxMenu] = useState<{ repo: string; x: number; y: number } | null>(null)
   const [renamingRepo, setRenamingRepo] = useState<string | null>(null)
   const [renameDraft, setRenameDraft] = useState("")
@@ -315,6 +317,20 @@ export function LibraryView() {
                 {t.showHiddenFilter.replace("{count}", String(snap.settings.hidden_count ?? 0))}
               </Button>
             )}
+            <Button
+              size="sm"
+              variant={snap.settings.show_nuked ? "primary" : "secondary"}
+              onClick={() =>
+                void run({
+                  type: "set_list_options",
+                  show_nuked: !snap.settings.show_nuked,
+                  sort: snap.settings.list_sort ?? 0,
+                  tier: snap.settings.list_tier ?? 0,
+                })
+              }
+            >
+              {t.showNukedLabel}
+            </Button>
           </div>
         </div>
 

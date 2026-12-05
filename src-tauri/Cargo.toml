@@ -1,11 +1,11 @@
 [package]
 name = "launchervi"
-version = "2.2.1"
+version = "2.2.2"
 edition = "2021"
 rust-version = "1.82"
 description = "LauncherVI: enhanced community launcher for VIctory-based projects with Command Hub dashboard, submodule sync, and resilient tool setup. Forked from VILauncher and Mandyhub."
 license = "GPL-3.0-or-later"
-repository = "https://github.com/dazacode/vilauncher"
+repository = "https://github.com/Froizz7/LauncherVI"
 homepage = "https://viportlive.com"
 authors = ["LauncherVI contributors", "VIPortLive team", "Zettrox and the Mandyhub contributors"]
 
