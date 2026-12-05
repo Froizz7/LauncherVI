@@ -2008,25 +2008,58 @@ impl App {
             }
             Action::ApplyPreset { repo, name } => {
                 let p = self.project(&repo)?;
-                let preset = match name {
-                    Some(name) => self
-                        .saved
-                        .launch_presets
-                        .iter()
-                        .find(|x| x.name == name)
-                        .cloned(),
-                    None => presets::detected_preset(&p),
-                }
-                .ok_or(msg_str!("That preset is gone."))?;
                 let key = project_key(&repo);
-                let launch = self.saved.project_launch.entry(key.clone()).or_default();
-                let applied = presets::apply_to_profile(
-                    &mut self.saved.launch_presets,
-                    launch,
-                    &key,
-                    preset,
-                )?;
-                json!(applied)
+                if matches!(
+                    name.as_deref(),
+                    Some("__builtin_default" | "__builtin_darner" | "__builtin_victory_nvidia" | "__builtin_leonida")
+                ) {
+                    let tag = name.as_deref().unwrap();
+                    let (label, switches) = match tag {
+                        "__builtin_default" => ("Default", None),
+                        "__builtin_darner" => (
+                            "Darner (Pareto Residency)",
+                            Some(
+                                "DARNER_AMBIENT_AIR=1.5\nDARNER_TEXTURE_NO_WAIT=1\nDARNER_RELAY=2\nDARNER_WIDE_BACK=1\nDARNER_CARD_REHASH_RUNS=1\nDARNER_JOIN_COPIES=1\nDARNER_INDIRECT_WINDOW=1\nDARNER_RELAY_COPY=1\nDARNER_CARD_STEPS=2\nDARNER_INDIRECT_BATCH=2\nDARNER_MAP_THREADS=1\nDARNER_CARD_AWAKE=0\nDARNER_SHOW_AFTER=1\nDARNER_AMBIENT=0.8\nDARNER_THIN=1\nDARNER_JOIN_PARTS=8\nDARNER_UPLOAD_AHEAD=1\nDARNER_LEVELS_ON_DEMAND=1\nDARNER_CARD_BUFFERS_MIN_KB=64"
+                                    .to_owned(),
+                            ),
+                        ),
+                        "__builtin_victory_nvidia" => (
+                            "VIctory-NVIDIA",
+                            Some(
+                                "VICTORY_AMBIENT=0.8\nVICTORY_AMBIENT_AIR=1.5\nVICTORY_TEXTURE_NO_WAIT=1\nVICTORY_WIDE_BACK=1\nVICTORY_INDIRECT_BATCH=2\nVICTORY_INDIRECT_WINDOW=1\nVICTORY_CARD_STEPS=2\nVICTORY_THIN=1\nVICTORY_UPLOAD_AHEAD=1\nVICTORY_LEVELS_ON_DEMAND=auto"
+                                    .to_owned(),
+                            ),
+                        ),
+                        _ => (
+                            "Leonida",
+                            Some("LEONIDA_OWN_UPSCALER=1\nLEONIDA_RENDER_SCALE=0.75".to_owned()),
+                        ),
+                    };
+                    let launch = self.saved.project_launch.entry(key).or_default();
+                    launch.switches = switches;
+                    launch.args = None;
+                    launch.selected_preset = Some(label.to_owned());
+                    json!(label)
+                } else {
+                    let preset = match name {
+                        Some(name) => self
+                            .saved
+                            .launch_presets
+                            .iter()
+                            .find(|x| x.name == name)
+                            .cloned(),
+                        None => presets::detected_preset(&p),
+                    }
+                    .ok_or(msg_str!("That preset is gone."))?;
+                    let launch = self.saved.project_launch.entry(key.clone()).or_default();
+                    let applied = presets::apply_to_profile(
+                        &mut self.saved.launch_presets,
+                        launch,
+                        &key,
+                        preset,
+                    )?;
+                    json!(applied)
+                }
             }
             Action::DeletePreset { repo, name } => {
                 self.saved
@@ -2645,7 +2678,24 @@ impl App {
     fn active_build_home(&self) -> PathBuf {
         if let Some(repo) = self.saved.selected.as_deref() {
             if let Ok(p) = self.project(repo) {
-                if is_leonida_source(&p.source_dir()) {
+                let engine = self
+                    .saved
+                    .custom_meta
+                    .get(&project_key(&p.repo))
+                    .and_then(|m| m.engine.as_deref());
+                let is_darner = match engine {
+                    Some("darner") => true,
+                    Some("victory") | Some("leonida") => false,
+                    _ => is_darner_project(&p, None),
+                };
+                if is_darner {
+                    if let Some(custom) = std::env::var_os("DARNER_HOME").filter(|v| !v.is_empty()) {
+                        return PathBuf::from(custom);
+                    }
+                    return crate::brand::local_base().join("darner");
+                }
+                let is_leonida = engine == Some("leonida") || is_leonida_source(&p.source_dir());
+                if is_leonida {
                     let ws_data = workspace().join("data").join(slug(&p.repo));
                     if ws_data.exists() {
                         return ws_data;

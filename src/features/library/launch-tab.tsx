@@ -380,6 +380,10 @@ function Presets({ project: p }: { project: Project }) {
   const choices = [
     ...(detected ? [{ value: "__detected", label: `${detected} · detected` }] : []),
     ...compatible.map((x) => ({ value: x.name, label: x.name })),
+    { value: "__builtin_default", label: "Default (Auto)" },
+    { value: "__builtin_darner", label: "Darner (Pareto Residency)" },
+    { value: "__builtin_victory_nvidia", label: "VIctory-NVIDIA" },
+    { value: "__builtin_leonida", label: "Leonida" },
   ]
   const value = picked || (detected ? "__detected" : "")
   const selectedName = value === "__detected" ? null : value || null

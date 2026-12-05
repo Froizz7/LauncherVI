@@ -851,7 +851,7 @@ export function BuildView() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <span className="flex items-center gap-2 text-body font-semibold text-fg">
-                    <Settings className="size-4 text-accent-fg" /> victory-settings.txt
+                    <Settings className="size-4 text-accent-fg" /> {view?.settings_path.toLowerCase().endsWith("darner-settings.txt") ? "darner-settings.txt" : "victory-settings.txt"}
                   </span>
                   <p className="mt-0.5 font-mono text-caption text-fg-3" data-selectable>
                     {screenshot ? t.hiddenInScreenshot : view?.settings_path}

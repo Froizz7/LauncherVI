@@ -541,7 +541,16 @@ fn collect_logs_in(home: &Path) -> Vec<VictoryLogEntry> {
 
 pub(crate) fn victory_home_view_in(home: &Path) -> VictoryHomeView {
     let exists = home.is_dir();
-    let settings_file = home.join("victory-settings.txt");
+    let settings_name = if home
+        .file_name()
+        .is_some_and(|n| n.eq_ignore_ascii_case("darner"))
+        || home.join("darner-settings.txt").is_file()
+    {
+        "darner-settings.txt"
+    } else {
+        "victory-settings.txt"
+    };
+    let settings_file = home.join(settings_name);
     let settings_exists = settings_file.is_file();
     let settings_text = std::fs::read_to_string(&settings_file).unwrap_or_default();
 
@@ -623,12 +632,21 @@ pub(crate) fn victory_home_view() -> VictoryHomeView {
 }
 
 pub(crate) fn save_victory_settings_in(home: &Path, text: &str) -> Result<(), String> {
+    let settings_name = if home
+        .file_name()
+        .is_some_and(|n| n.eq_ignore_ascii_case("darner"))
+        || home.join("darner-settings.txt").is_file()
+    {
+        "darner-settings.txt"
+    } else {
+        "victory-settings.txt"
+    };
     if text.len() > 256 * 1024 {
-        return Err("victory-settings.txt exceeds 256 KB.".into());
+        return Err(format!("{settings_name} exceeds 256 KB."));
     }
     std::fs::create_dir_all(home)
         .map_err(|e| format!("Could not create {}: {e}", home.display()))?;
-    let path = home.join("victory-settings.txt");
+    let path = home.join(settings_name);
     let normalized = text.replace("\r\n", "\n");
     std::fs::write(&path, normalized)
         .map_err(|e| format!("Could not write {}: {e}", path.display()))
