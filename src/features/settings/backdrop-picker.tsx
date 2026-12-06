@@ -1,10 +1,12 @@
-import { Check, ChevronDown, Shuffle } from "lucide-react"
+import { Check, ChevronDown, Clock, Shuffle } from "lucide-react"
 import { useState } from "react"
 import { Row } from "@/components/ui/group"
+import { Select } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { useT } from "@/i18n"
 import { SHOTS } from "@/lib/backdrop-shots"
-import { type Backdrop, BACKDROPS, setBackdrop, useBackdropChoice } from "@/lib/backdrops"
+import { type Backdrop, BACKDROPS, setBackdrop, setBackdropRotateSec, useBackdropChoice, useBackdropRotateSec } from "@/lib/backdrops"
+import { useT as useLegacyT } from "@/lib/i18n"
 import { useStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
@@ -19,7 +21,9 @@ const SHOT_GROUPS = SHOTS.reduce<{ name: string; shots: Backdrop[] }[]>((groups,
 /** Which GTA VI picture sits behind the library, or a new one each launch: the artwork, then the screenshots. */
 export function BackdropPicker() {
   const t = useT()
+  const { lang } = useLegacyT()
   const choice = useBackdropChoice()
+  const rotateSec = useBackdropRotateSec()
   const own = useStore((s) => (s.snap?.backgrounds.length ?? 0) > 0)
   const shuffle = choice === "shuffle"
   // The screenshots open by themselves when one of them is the background.
@@ -40,35 +44,60 @@ export function BackdropPicker() {
               ))}
             </div>
           </section>
-          <section className="space-y-3">
-            <button
-              type="button"
-              aria-expanded={showShots}
-              onClick={() => setShowShots((v) => !v)}
-              className="flex w-full cursor-pointer items-center justify-between rounded-md text-caption font-semibold tracking-[0.08em] text-fg-3 uppercase hover:text-fg"
-            >
-              <span>{t("settings.appearance.screenshots")}</span>
-              <span className="inline-flex items-center gap-1 font-medium tracking-normal normal-case">
-                {showShots ? t("settings.appearance.hideShots") : t("settings.appearance.showShots", { count: SHOTS.length })}
-                <ChevronDown className={cn("size-4 transition-transform duration-150", showShots && "rotate-180")} />
-              </span>
-            </button>
-            {showShots &&
-              SHOT_GROUPS.map((g) => (
-                <div key={g.name} className="space-y-1.5">
-                  <p className="text-caption text-fg-2">{g.name}</p>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {g.shots.map((b) => (
-                      <Tile key={b.id} backdrop={b} on={!shuffle && choice === b.id} dim={shuffle} />
-                    ))}
+          {SHOTS.length > 0 && (
+            <section className="space-y-3">
+              <button
+                type="button"
+                aria-expanded={showShots}
+                onClick={() => setShowShots((v) => !v)}
+                className="flex w-full cursor-pointer items-center justify-between rounded-md text-caption font-semibold tracking-[0.08em] text-fg-3 uppercase hover:text-fg"
+              >
+                <span>{t("settings.appearance.screenshots")}</span>
+                <span className="inline-flex items-center gap-1 font-medium tracking-normal normal-case">
+                  {showShots ? t("settings.appearance.hideShots") : t("settings.appearance.showShots", { count: SHOTS.length })}
+                  <ChevronDown className={cn("size-4 transition-transform duration-150", showShots && "rotate-180")} />
+                </span>
+              </button>
+              {showShots &&
+                SHOT_GROUPS.map((g) => (
+                  <div key={g.name} className="space-y-1.5">
+                    <p className="text-caption text-fg-2">{g.name}</p>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {g.shots.map((b) => (
+                        <Tile key={b.id} backdrop={b} on={!shuffle && choice === b.id} dim={shuffle} />
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
-          </section>
+                ))}
+            </section>
+          )}
         </div>
       </Row>
       <Row label={<span className="inline-flex items-center gap-2"><Shuffle className="size-4 text-fg-3" /> {t("settings.appearance.shuffle")}</span>} hint={t("settings.appearance.shuffleHint")}>
-        <Switch checked={shuffle} onCheckedChange={(v) => setBackdrop(v ? "shuffle" : "robbery")} aria-label={t("settings.appearance.shuffleLabel")} />
+        <Switch checked={shuffle} onCheckedChange={(v) => setBackdrop(v ? "shuffle" : "neon-dusk")} aria-label={t("settings.appearance.shuffleLabel")} />
+      </Row>
+      <Row
+        label={
+          <span className="inline-flex items-center gap-2">
+            <Clock className="size-4 text-fg-3" />
+            {lang === "fr" ? "Changement automatique du fond" : "Auto-rotate background"}
+          </span>
+        }
+        hint={lang === "fr" ? "Fait défiler les fonds d'écran automatiquement à intervalle régulier." : "Automatically cycles backgrounds at a set interval."}
+      >
+        <Select
+          label={lang === "fr" ? "Intervalle" : "Interval"}
+          value={String(rotateSec)}
+          onChange={(v) => setBackdropRotateSec(Number(v))}
+          options={[
+            { value: "0", label: lang === "fr" ? "Désactivé (fixe)" : "Off (fixed)" },
+            { value: "15", label: "15 s" },
+            { value: "30", label: "30 s" },
+            { value: "60", label: "1 min" },
+            { value: "300", label: "5 min" },
+          ]}
+          className="h-8 w-40"
+        />
       </Row>
     </>
   )

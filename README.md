@@ -3,227 +3,228 @@
 </p>
 
 <p align="center">
-  <img src="public/logo.svg" alt="Logo LauncherVI" width="84">
+  <img src="public/logo.svg" alt="LauncherVI Logo" width="84">
 </p>
 
 <h1 align="center">🚀 LauncherVI</h1>
 
 <p align="center">
-  <strong>Launcher Windows complet &amp; Command Hub pour les projets communautaires Xbox Series / VIctory / Darner / CNF (Larp) / Leonida.</strong><br/>
-  Propulsé par <strong>Tauri 2</strong>, <strong>React 19</strong>, <strong>TypeScript</strong> &amp; <strong>Rust</strong> · Basé sur <a href="https://github.com/dazacode/vilauncher">VILauncher 2.2.1</a> &amp; Mandyhub.
+  <strong>A modern Windows launcher &amp; Command Hub for open-source community compatibility layers and builds.</strong><br/>
+  Built with <strong>Tauri 2</strong>, <strong>React 19</strong>, <strong>TypeScript</strong> &amp; <strong>Rust</strong> · Forked from <a href="https://github.com/dazacode/vilauncher">VILauncher</a> &amp; Mandyhub.
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/Version-2.2.2-06b6d4?style=for-the-badge" alt="Version 2.2.2"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/Licence-GPL--3.0--or--later-6366f1?style=for-the-badge" alt="Licence GPL-3.0-or-later"></a>
-  <img src="https://img.shields.io/badge/Plateforme-Windows%2010%2F11%20x64-0284c7?style=for-the-badge" alt="Windows x64">
-  <img src="https://img.shields.io/badge/Langues-12%20(%2B%20RTL)-22d3ee?style=for-the-badge" alt="12 Langues">
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/Version-2.3.3-06b6d4?style=for-the-badge" alt="Version 2.3.3"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--or--later-6366f1?style=for-the-badge" alt="License GPL-3.0-or-later"></a>
+  <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0284c7?style=for-the-badge" alt="Windows x64">
+  <img src="https://img.shields.io/badge/Languages-12%20(%2B%20RTL)-22d3ee?style=for-the-badge" alt="12 Languages">
 </p>
 
 <p align="center">
-  <a href="#-aper%C3%A7u">🖼️ Aperçu</a> ·
-  <a href="#-nouveaut%C3%A9s--exclusivit%C3%A9s">✨ Nouveautés</a> ·
-  <a href="#-t%C3%A9l%C3%A9chargement">⬇️ Téléchargement</a> ·
-  <a href="#%EF%B8%8F-fonctionnalit%C3%A9s-d%C3%A9taill%C3%A9es">🛠️ Fonctionnalités</a> ·
-  <a href="#-compiler-depuis-les-sources">🧱 Compiler</a> ·
-  <a href="#%EF%B8%8F-mention-l%C3%A9gale">⚖️ Légal</a>
+  <a href="#-preview">🖼️ Preview</a> ·
+  <a href="#-whats-new">✨ What's New</a> ·
+  <a href="#-download">⬇️ Download</a> ·
+  <a href="#%EF%B8%8F-features">🛠️ Features</a> ·
+  <a href="#-build-from-source">🧱 Build</a> ·
+  <a href="#%EF%B8%8F-legal-notice">⚖️ Legal</a>
 </p>
 
-> ⚠️ **Aucun jeu n'est inclus.** LauncherVI ne contient, ne télécharge et ne distribue aucun fichier de jeu, et n'est affilié ni à Rockstar Games, ni à Take-Two Interactive, ni à aucun autre éditeur. Voir [LEGAL.md](LEGAL.md).
+> ⚠️ **No game files are included.** LauncherVI does not contain, download, or distribute any proprietary executables, assets, or copyrighted data, and is not affiliated with or endorsed by any game publisher. You must provide your own legal copy. See [LEGAL.md](LEGAL.md).
 
 ---
 
-## 🧭 D'où vient LauncherVI ?
+## 🧭 About LauncherVI
 
-**LauncherVI** est un fork enrichi de [VILauncher](https://github.com/dazacode/vilauncher) (lui-même issu de [Mandyhub](https://github.com/TheGameOnAddict/mandyhub-sinkfinger) par Zettrox). Il réunit toute la base **VILauncher 2.2.1** (benchmark communautaire, rapports de session, 12 langues, protection des sauvegardes, actions groupées, mode développeur & agents) **et** des exclusivités propres à LauncherVI :
+**LauncherVI** is an enhanced fork of [VILauncher](https://github.com/dazacode/vilauncher) (itself derived from [Mandyhub](https://github.com/TheGameOnAddict/mandyhub-sinkfinger) by Zettrox). It brings together the core **VILauncher** feature set (community benchmarks, session reports, 12 languages, save protection, bulk actions, developer & agent tools) along with LauncherVI-exclusive additions:
 
-- 🎛️ **Double interface Simple & Avancé** : basculez instantanément entre une vue épurée sur fond d'écran dynamique et le tableau de bord complet.
-- ⚡ **Support natif Darner & Leonida** : détection des binaires `darner.exe`, profils `DARNER_*` / `LEONIDA_*`, et gestion de `darner-settings.txt`.
-- 🧰 **Command Hub & SDK (`Build`)** : édition directe de `victory-settings.txt` / `darner-settings.txt`, raccourcis `bindings.ini`, inspecteur de fichiers locaux, logs/crashs, sauvegardes, cache shaders et catalogue de mods.
-- 📂 **Détection locale intelligente** : scan de dossiers locaux pour importer vos propres dépôts Git, workspaces Cargo ou exécutables précompilés.
-- 🔄 **Migration automatique** : les réglages et builds existants de `VILauncher`, `Mandyhub` ou `VI Launcher` sont conservés au premier lancement.
-
----
-
-## ⚖️ Ce que vous pouvez et ne pouvez pas faire
-
-- ✅ **Vous pouvez le forker et le modifier** sous licence **GPL-3.0-or-later** : toute version redistribuée doit rester open-source sous la même licence, conserver les mentions de droits d'auteur et créditer Mandyhub, VILauncher et LauncherVI.
-- ❌ **Pas de version propriétaire / closed-source** : toute version modifiée distribuée doit inclure son code source complet.
-- 🔍 **Les projets listés appartiennent à leurs auteurs** : LauncherVI ne certifie ni ne garantit le code des projets tiers. Vérifiez toujours ce que vous exécutez.
-- 🎮 **Vous devez posséder vos propres fichiers de jeu** : aucune donnée protégée par droit d'auteur n'est fournie.
+- 🎛️ **Dual Simple & Advanced UI**: switch seamlessly between a clean hero-style view with dynamic royalty-free backgrounds and the full technical dashboard.
+- 🧰 **Command Hub & SDK (`Build`)**: structured & raw editors for community runtime settings (`settings.ini`, `victory-settings.txt`, etc.), keybindings (`bindings.ini`), local file inspector, logs/crash viewer, save manager, shader cache cleaner, and mod manager.
+- 🧩 **Mods & Frameworks**: 1-click installer for community modding frameworks (**VIper**, **ScriptHook VI**), DLL/ASI toggling, and `ViL-mods` catalog browsing.
+- 📂 **Smart Local Detection**: scan local folders to import your own Git repositories, Cargo workspaces, or precompiled community builds, with custom settings path overrides.
+- 🔄 **Automatic Migration**: existing settings and installed builds from `VILauncher`, `Mandyhub`, or `VI Launcher` are preserved on first launch.
 
 ---
 
-## 🖼️ Aperçu
+## ⚖️ Legal Notice
+
+- ✅ **Open-source under GPL-3.0-or-later**: any redistributed or modified version must remain open-source under the same license, preserve copyright notices, and credit Mandyhub, VILauncher, and LauncherVI.
+- ❌ **No closed-source redistribution**: any distributed binary must provide its full corresponding source code.
+- 🔍 **Third-party builds**: LauncherVI does not audit or guarantee third-party community repositories. Always verify what you run.
+- 🎮 **Bring your own legal copy**: no copyrighted assets or game binaries are bundled in this repository.
+
+---
+
+## 🖼️ Preview
 
 <p align="center">
-  <img src="assets/screenshots/simple-mode.jpg" alt="Mode Simple LauncherVI" width="100%">
+  <img src="assets/screenshots/simple-mode.jpg" alt="LauncherVI Simple Mode" width="100%">
 </p>
-<p align="center"><em>🎨 <strong>Mode Simple</strong> — vue épurée avec fonds d'écran dynamiques et lancement en un clic</em></p>
+<p align="center"><em>🎨 <strong>Simple Mode</strong> — clean view with dynamic abstract backgrounds and one-click launch</em></p>
 
 <p align="center">
-  <img src="assets/screenshots/launch-hub.jpg" alt="Hub de lancement" width="49%">
-  <img src="assets/screenshots/library-view.jpg" alt="Bibliothèque unifiée" width="49%">
+  <img src="assets/screenshots/launch-hub.jpg" alt="Launch Hub" width="49%">
+  <img src="assets/screenshots/library-view.jpg" alt="Unified Library" width="49%">
 </p>
-<p align="center"><em>🚀 <strong>Mode Avancé</strong> — Hub de lancement (gauche) &amp; 📚 Bibliothèque unifiée avec filtres GPU (droite)</em></p>
+<p align="center"><em>🚀 <strong>Advanced Mode</strong> — Launch Hub (left) &amp; 📚 Unified Library with GPU filters (right)</em></p>
 
 <p align="center">
-  <img src="assets/screenshots/mods-hub.jpg" alt="Command Hub et Catalogue de mods" width="49%">
-  <img src="assets/screenshots/storage-saves.jpg" alt="Gestionnaire de stockage et sauvegardes" width="49%">
+  <img src="assets/screenshots/mods-hub.jpg" alt="Command Hub and Mod Catalog" width="49%">
+  <img src="assets/screenshots/storage-saves.jpg" alt="Storage and Saves Manager" width="49%">
 </p>
-<p align="center"><em>🧩 <strong>Command Hub &amp; Catalogue de mods</strong> (gauche) · 💾 <strong>Stockage &amp; Sauvegardes</strong> (droite)</em></p>
+<p align="center"><em>🧩 <strong>Command Hub &amp; Mod Catalog</strong> (left) · 💾 <strong>Storage &amp; Saves</strong> (right)</em></p>
 
-> ℹ️ *Les captures ci-dessus utilisent le mode Capture d'écran intégré (données d'exemple). Les visuels GTA VI présents dans `public/gta6/` appartiennent à Rockstar Games et servent uniquement à identifier le jeu.*
-
----
-
-## ✨ Nouveautés & Exclusivités
-
-- 🎨 **Refonte UI Simple / Avancé & Apparence** : thèmes multiples, sélecteur de fond d'écran, galerie GTA VI intégrée ou images locales (`.jpg`, `.png`, `.webp`).
-- 📊 **Benchmark communautaire & Rapports de session** : FPS moyens, médiane, lows `5 %` et `1 %`, répartition par tranches, pic mémoire et comparaison *Ce build vs le précédent* après chaque session.
-- 🛡️ **Avis de confiance (Trust Notice) & Confidentialité** : avertissement avant la première installation d'un projet ; anonymisation automatique des noms, chemins Windows, adresses MAC et Steam ID dans les rapports.
-- 💾 **Protection des sauvegardes (Save Protection)** : point de contrôle vérifié en SHA-256 avant toute mise à jour ou rollback (optionnel dans les paramètres).
-- 📋 **File d'attente & Actions groupées (Bulk)** : sélectionnez plusieurs builds (`Ctrl+clic` ou clic droit) pour installer, mettre à jour, préchauffer les shaders ou désinstaller en lot.
-- 🕹️ **Manettes PS4 / PS5 en Xbox (`pad-bridge`)** : prise en charge native sous Windows (opt-in, sans Steam Input ni DS4Windows).
-- 🌐 **12 langues (+ RTL)** : `English`, `Deutsch`, `繁體中文`, `简体中文`, `Français`, `Magyar`, `Español`, `Русский`, `Português (Brasil)`, `Polski`, `Türkçe` et `فارسی` (RTL).
-- 🌍 **Proxy HTTP & Mode hors-ligne** : prise en charge d'un proxy HTTP pour GitHub et bandeau hors-ligne automatique.
+> ℹ️ *The screenshots above use the built-in Screenshot Mode with sample data. Built-in backgrounds in `public/backdrops/` are original royalty-free vector graphics; users may also add their own local images in `%LOCALAPPDATA%\LauncherVI\backgrounds`.*
 
 ---
 
-## ⬇️ Téléchargement
+## ✨ What's New
 
-Récupérez la dernière version dans les [Releases](../../releases/latest) :
-
-- **Windows (portable)** : `LauncherVI.exe`
-- **Windows (installateur)** : `LauncherVI_<version>_x64-setup.exe` *(si généré par la CI)*
-
-### 🛡️ Faux positifs antivirus
-
-Les exécutables non signés ou fraîchement compilés peuvent parfois déclencher un avertissement heuristique (ex. Trapmine). Comparez toujours le condensat **SHA-256** affiché sur la page de release. Plus de détails dans [docs/FALSE-POSITIVES.md](docs/FALSE-POSITIVES.md).
+- 🎨 **Simple / Advanced UI & Dynamic Backgrounds**: multiple themes, zero-blur abstract vector wallpapers with configurable auto-rotation interval, or custom local images (`.jpg`, `.png`, `.webp`).
+- 📊 **Community Benchmarks & Session Reports**: average FPS, median, `5%` & `1%` lows, frame-time distribution, peak memory, and *This build vs previous* comparison after every session.
+- 🛡️ **Trust Notice & Privacy**: warning before first install of a project; automatic anonymization of usernames, Windows paths, MAC addresses, and IDs in shared reports.
+- 💾 **Save Protection**: SHA-256 verified checkpoint before any build update or rollback (optional in Settings).
+- 📋 **Queue & Bulk Actions**: select multiple builds (`Ctrl+click` or right-click) to install, update, warm shaders, or uninstall in batch.
+- 🕹️ **PS4 / PS5 Controller Bridge (`pad-bridge`)**: native Windows support (opt-in, no Steam Input or DS4Windows required).
+- 🌐 **12 Languages (+ RTL)**: `English`, `Deutsch`, `繁體中文`, `简体中文`, `Français`, `Magyar`, `Español`, `Русский`, `Português (Brasil)`, `Polski`, `Türkçe`, and `فارسی` (RTL).
+- 🌍 **HTTP Proxy & Offline Mode**: GitHub HTTP proxy support and automatic offline banner.
 
 ---
 
-## 🛠️ Fonctionnalités détaillées
+## ⬇️ Download
+
+Download the latest release from [Releases](../../releases/latest):
+
+- **Windows (portable)**: `LauncherVI.exe`
+- **Windows (installer)**: `LauncherVI_<version>_x64-setup.exe`
+
+### 🛡️ Antivirus False Positives
+
+Unsigned or freshly compiled executables can occasionally trigger heuristic warnings. Always compare the **SHA-256** digest published on the release page. See [docs/FALSE-POSITIVES.md](docs/FALSE-POSITIVES.md).
+
+---
+
+## 🛠️ Features
 
 <details>
-<summary><strong>📚 Bibliothèque, Filtres &amp; Compatibilité PC</strong></summary>
+<summary><strong>📚 Library, Filters &amp; Hardware Compatibility</strong></summary>
 
-- **Catalogue unifié** : projets VIPortLive / PortWatch, dépôts Git personnels, archives ZIP précompilées et dossiers locaux détectés automatiquement.
-- **Avertissements de compatibilité (Fit)** : lecture de votre GPU, RAM et CPU pour signaler les builds adaptés à votre machine.
-- **Tri & Filtres** : recherche instantanée, filtrage par GPU (**NVIDIA / AMD / Intel**), compatibilité, favoris, suivis et builds personnalisés.
-- **Notes de version & Changements** : affichage des commits entre votre version installée et la mise à jour disponible, avec restauration du build précédent en un clic (`Rollback`).
+- **Unified Catalog**: community tracker feeds, personal Git repositories, precompiled ZIP archives, and auto-detected local folders.
+- **Hardware Fit Checks**: inspects your GPU, RAM, VRAM, and CPU capabilities to highlight compatible builds.
+- **Sort & Filters**: instant search, GPU filtering (**NVIDIA / AMD / Intel**), compatibility, favorites, watchlist, and custom builds.
+- **Release Notes & Changes**: commit diffs between installed version and available update, with one-click `Rollback`.
 
 </details>
 
 <details>
 <summary><strong>🎛️ Command Hub, SDK, Mods &amp; Addons</strong></summary>
 
-- **Éditeurs intégrés** : `victory-settings.txt` / `darner-settings.txt` et raccourcis `bindings.ini`.
-- **Inspecteur de fichiers & Scripts** : lecture directe des `README.md`, `Cargo.toml`, scripts et exécutables d'un projet.
-- **Mods & Addons** : activation/ajout de `.dll` de mods, catalogue communautaire `ViL-mods` et addons à la demande dans l'onglet Lancement.
-- **Chaîne d'outils & Runtime** : détection/installation de `Git`, `Rust`, `MSVC` (`winget` / fallback `rustup-init.exe`), synchronisation récursive des sous-modules Git, `NVIDIA Streamline` et DLL `FSR`.
+- **Built-in Editors**: structured and raw editors for runtime settings (`settings.ini`, `victory-settings.txt`, etc.) and `bindings.ini`.
+- **File & Script Inspector**: read `README.md`, `Cargo.toml`, scripts, and local executables directly.
+- **Mods & Frameworks**: DLL/ASI management, `ViL-mods` community catalog, and 1-click installer for **VIper** and **ScriptHook VI**.
+- **Toolchain & Runtime**: detection/installation of `Git`, `Rust`, `MSVC` (`winget` / `rustup-init.exe` fallback), recursive Git submodules, and optional runtime SDKs.
 
 </details>
 
 <details>
-<summary><strong>🔧 Correctifs automatiques, Shaders &amp; Sauvegardes</strong></summary>
+<summary><strong>🔧 Auto-Fixes, Shaders &amp; Saves</strong></summary>
 
-- **Préchauffage des shaders (Shader Warm-up)** : compilation du cache shaders et des pipelines avant le lancement sur les builds compatibles.
-- **Correctifs connus (`known-problems/` & `start_fixes`)** : téléchargement vérifié en SHA-256 de l'Agility SDK, recherche de fichiers manquants, nettoyage de caches et ajustement graphique après crash mémoire/GPU.
-- **Préréglages graphiques** : profils `Rapide`, `Équilibré` et `Qualité max` (console, échelle de rendu, mémoire).
-- **Stockage & Sauvegardes** : détail de l'espace disque par projet (sources, build, rollback, cache shaders, saves), import/export ZIP de sauvegardes et points de contrôle.
+- **Shader Warm-up**: pre-compile shader caches and pipelines before launching compatible builds.
+- **Known Fixes (`known-problems/` & `start_fixes`)**: SHA-256 verified runtime helpers, missing file detection, cache cleanup, and post-crash recovery presets.
+- **Graphics Presets**: `Fast`, `Balanced`, and `Max Quality` profiles (console target, render scale, memory).
+- **Storage & Saves**: per-project disk usage breakdown (source, build, rollback, shader cache, saves), ZIP save import/export, and checkpoints.
 
 </details>
 
 <details>
-<summary><strong>🤖 Mode Développeur, CLI &amp; Outils d'agents</strong></summary>
+<summary><strong>🤖 Developer Mode, CLI &amp; Agent Tools</strong></summary>
 
-- **Mode Développeur (`Paramètres › Développeur`)** : conservation complète des logs, builds verbeux/diagnostics, *Exécuter dans la console*, vérifications runtime et kit développeur.
-- **CLI intégrée** : `LauncherVI cli <commande>`.
-- **Outil d'agent (`scripts/vilauncher-agent.mjs`)** : lecture des projets/logs, lancement de *Fix & Verify* et génération de correctifs (accès en écriture opt-in + `--yes`).
-- Guide complet dans [docs/DEVELOPER.md](docs/DEVELOPER.md).
+- **Developer Mode (`Settings › Developer`)**: full log retention, verbose/diagnostic builds, *Run in Console*, runtime checks, and developer kit.
+- **Built-in CLI**: `LauncherVI cli <command>`.
+- **Agent Tool (`scripts/vilauncher-agent.mjs`)**: read projects/logs, run *Fix & Verify*, and apply patches (opt-in write access + `--yes`).
+- Full guide in [docs/DEVELOPER.md](docs/DEVELOPER.md).
 
 </details>
 
 ---
 
-## 📋 Prérequis
+## 📋 Requirements
 
-- **Windows 10 ou 11 (64 bits)** avec **WebView2** (inclus dans Windows 11, installé automatiquement sinon).
-- **Votre propre copie** des fichiers du jeu requis par les projets (`game_scarlett_master.exe`, etc.).
-- **Pour compiler les projets Rust** : `Git`, `Rust` et les outils de compilation C++ Visual Studio (installables depuis le launcher).
+- **Windows 10 or 11 (64-bit)** with **WebView2** (built into Windows 11, installed automatically otherwise).
+- **Your own legal copy** of the game files required by your chosen community runtime.
+- **To compile source builds**: `Git`, `Rust`, and Visual Studio C++ Build Tools (installable from the launcher).
 
 ---
 
-## 📁 Dossiers de données
+## 📁 Data Folders
 
-| Emplacement | Contenu |
+| Location | Contents |
 | --- | --- |
-| `%LOCALAPPDATA%\LauncherVI` | Dépôts, builds compilés, caches shaders, sauvegardes & profils (`data/`), rollbacks, patchs, logs et `backgrounds/` |
-| `%APPDATA%\LauncherVI\settings.json` | Paramètres utilisateur, projets personnalisés et profils de lancement |
+| `%LOCALAPPDATA%\LauncherVI` | Repositories, compiled builds, shader caches, saves & profiles (`data/`), rollbacks, patches, logs, and `backgrounds/` |
+| `%APPDATA%\LauncherVI\settings.json` | User settings, custom projects, and launch profiles |
 
-*(Les sauvegardes dans `data/` ne sont jamais supprimées lors des mises à jour, rollbacks ou nettoyages de cache.)*
+*(Saves in `data/` are never deleted during updates, rollbacks, or cache cleanups.)*
 
 ---
 
-## 🧱 Compiler depuis les sources
+## 🧱 Build from Source
 
-Prérequis : **Node.js 22+**, **pnpm 10+** et **Rust stable** (+ Visual Studio C++ Build Tools).
+Prerequisites: **Node.js 22+**, **pnpm 10+**, and **Rust stable** (+ Visual Studio C++ Build Tools).
 
 ```powershell
 pnpm install --frozen-lockfile
-pnpm tauri dev          # Lancement en développement (hot reload)
-pnpm tauri build        # Build release (.exe portable + installateur NSIS)
+pnpm tauri dev          # Development mode (hot reload)
+pnpm tauri build        # Release build (portable .exe + NSIS installer)
 ```
 
-Sorties générées :
-- Portable : `src-tauri\target\release\LauncherVI.exe`
-- Installateur : `src-tauri\target\release\bundle\nsis\LauncherVI_<version>_x64-setup.exe`
+Outputs:
+- Portable: `src-tauri\target\release\LauncherVI.exe`
+- Installer: `src-tauri\target\release\bundle\nsis\LauncherVI_<version>_x64-setup.exe`
 
-### ✅ Vérifier le build comme la CI
+### ✅ Run CI Checks Locally
 
 ```powershell
-pnpm ci:check                              # install, typecheck, traductions, vite build, cargo test
-node scripts/ci.mjs --only typecheck,test  # sous-ensemble rapide
-node scripts/ci.mjs --tauri --keep-going   # inclut le build Tauri complet
+pnpm ci:check                              # install, typecheck, translations, vite build, cargo test
+node scripts/ci.mjs --only typecheck,test  # fast subset
+node scripts/ci.mjs --tauri --keep-going   # includes full Tauri build
 ```
 
 ---
 
-## 🗂️ Structure du projet
+## 🗂️ Project Structure
 
-| Dossier / Fichier | Rôle |
+| Path | Role |
 | --- | --- |
-| [`src/`](src/) | Interface React (TypeScript, Tailwind CSS) |
-| [`src/dev/mock.ts`](src/dev/mock.ts) | Backend simulé pour le développement navigateur |
-| [`src-tauri/`](src-tauri/) | Cœur Rust (Tauri 2) : catalogue, jobs Git/Cargo, saves, presets, diagnostics |
-| [`src-tauri/src/sdk.rs`](src-tauri/src/sdk.rs) | Command Hub & gestion avancée des fichiers de build / mods / saves |
-| [`src-tauri/src/brand.rs`](src-tauri/src/brand.rs) | Identité, liens, dossiers et sources du catalogue |
-| [`src-tauri/src/platform/`](src-tauri/src/platform/) | Couches spécifiques Windows / macOS / Linux |
-| [`scripts/`](scripts/) | Vérifications CI (`ci.mjs`) et outil d'agent (`vilauncher-agent.mjs`) |
+| [`src/`](src/) | React UI (TypeScript, Tailwind CSS) |
+| [`src/dev/mock.ts`](src/dev/mock.ts) | Mock backend for browser development |
+| [`src-tauri/`](src-tauri/) | Rust core (Tauri 2): catalog, Git/Cargo jobs, saves, presets, diagnostics |
+| [`src-tauri/src/sdk.rs`](src-tauri/src/sdk.rs) | Command Hub & build settings / mods / saves management |
+| [`src-tauri/src/brand.rs`](src-tauri/src/brand.rs) | Identity, links, folders, and catalog sources |
+| [`src-tauri/src/platform/`](src-tauri/src/platform/) | Windows / macOS / Linux platform layers |
+| [`scripts/`](scripts/) | CI checks (`ci.mjs`) and agent tool (`vilauncher-agent.mjs`) |
 
 ---
 
-## 🙌 Crédits
+## 🙌 Contributors & Credits
 
-- **LauncherVI** (Mode Simple & Avancé, Command Hub / SDK, support Darner & Leonida, bannière & documentation FR) par **Froizz7**
-- Forké de **[VILauncher](https://github.com/dazacode/vilauncher)** (équipe VIPortLive) et **[Mandyhub](https://github.com/TheGameOnAddict/mandyhub-sinkfinger)** par **Zettrox** et les contributeurs de Mandyhub
-- Refonte graphique de VILauncher par **ellion369**
-- Portage macOS par **Dolo22**
-- Support Linux par **karrot0**
-- Sélecteur de sauvegardes, points de contrôle, préréglages et suivi des builds par **TheGameOnAddict**
-- Traduction portugais brésilien & renommage des programmes VIctory par **ySKELLETONX**
-- Traduction hongroise par **akosd127**
-- Notes *What's new* pour les mises à jour de projets par **neocromicon**
-- Onglet *Changes* & protection des sauvegardes par **Matartos**
-- Support des manettes PS4 et PS5 par **donpolloasd**
-- Retours de sécurité & avis de confiance avant première installation par **[GTA SIX Whispers](https://x.com/GTA6Whisper)**
-- **VIctory** par **Marvisak** et ses contributeurs
-- Liste des projets & tracker par **PortWatch**, via **VIPortLive**
-- Polices : **Inter** & **Schibsted Grotesk** (SIL Open Font License), **Yellowtail** (Apache License 2.0), via Fontsource
+- **Froizz7** — **LauncherVI** creator & maintainer (Simple & Advanced Mode, Command Hub / SDK, UI/UX, documentation)
+- **Antigravity** (Google Deepmind AI assistant) — AI co-developer (Simple Mode features, Quick Setup, Command Hub multi-runtime support, dynamic backgrounds, mods & updater improvements)
+- **dazacode & VIPortLive team** — **[VILauncher](https://github.com/dazacode/vilauncher)**
+- **Zettrox & contributors** — **[Mandyhub](https://github.com/TheGameOnAddict/mandyhub-sinkfinger)**
+- **ellion369** — VILauncher visual redesign
+- **Dolo22** — macOS port
+- **karrot0** — Linux support
+- **TheGameOnAddict** — Save selector, checkpoints, presets, and build tracking
+- **ySKELLETONX** — Brazilian Portuguese translation & executable renaming
+- **akosd127** — Hungarian translation
+- **neocromicon** — *What's new* project update notes
+- **Matartos** — *Changes* tab & save protection
+- **donpolloasd** — PS4 & PS5 controller support
+- **Marvisak & contributors** — **VIctory**
+- **PortWatch / VIPortLive** — Community project tracker
+- Fonts: **Inter** & **Schibsted Grotesk** (SIL Open Font License), **Yellowtail** (Apache License 2.0), via Fontsource
 
 ---
 
-## 📜 Licence
+## 📜 License
 
-**GPL-3.0-or-later** — voir [LICENSE](LICENSE), ainsi que [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md) et [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Les composants tiers conservent leurs licences respectives.
+**GPL-3.0-or-later** — see [LICENSE](LICENSE), as well as [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Third-party components retain their respective licenses.

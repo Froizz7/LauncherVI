@@ -954,6 +954,7 @@ export type Action =
   | { type: "mod_set_on"; entry: string; on: boolean; runtime?: string }
   | { type: "mod_remove"; entry: string; runtime?: string }
   | { type: "mod_sync"; runtime: string }
+  | { type: "install_mod_framework"; framework: "viper" | "scripthook-vi"; repo?: string }
   | { type: "mod_catalog"; refresh?: boolean }
   | { type: "get_nvidia_files" }
   | { type: "set_fsr_dll"; path: string | null }

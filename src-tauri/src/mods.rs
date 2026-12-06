@@ -227,6 +227,107 @@ pub(crate) fn remove(dir: &Path, entry: &str) -> Result<(), String> {
     std::fs::remove_file(&path).map_err(|e| msg!("Could not remove {file}: {e}"))
 }
 
+#[derive(Clone, Debug, serde::Serialize)]
+pub(crate) struct FrameworkInstall {
+    pub framework: String,
+    pub tag: String,
+    pub dest: String,
+    pub files: usize,
+}
+
+/// Downloads and extracts the latest GitHub release ZIP of a modding framework
+/// (`viper` or `scripthook-vi`) into `dest_dir`.
+pub(crate) fn install_framework(
+    framework: &str,
+    dest_dir: &Path,
+) -> Result<FrameworkInstall, String> {
+    let (repo, label) = match framework {
+        "viper" => ("viper-community/viper", "VIper"),
+        "scripthook-vi" => ("modpapi/scripthook-vi", "ScriptHook VI"),
+        _ => return Err(format!("Unsupported modding framework: {framework}")),
+    };
+    let api_url = format!("https://api.github.com/repos/{repo}/releases/latest");
+    let raw = crate::github::get(&api_url, 2 * 1024 * 1024).map_err(|e| match e {
+        crate::github::Error::Status(404) => format!(
+            "{label} n'a pas encore de release ZIP publiée sur github.com/{repo} (compilation manuelle requise)."
+        ),
+        other => format!("Impossible de vérifier la release de {label} : {other:?}"),
+    })?;
+    let json: serde_json::Value =
+        serde_json::from_slice(&raw).map_err(|e| format!("Invalid GitHub JSON: {e}"))?;
+    let tag = json["tag_name"].as_str().unwrap_or("latest").to_owned();
+    let assets = json["assets"]
+        .as_array()
+        .ok_or_else(|| format!("No release assets found for {label}."))?;
+    let is_win_zip = |name: &str| {
+        let low = name.to_ascii_lowercase();
+        low.ends_with(".zip")
+            && !low.contains("linux")
+            && !low.contains("macos")
+            && !low.contains("ps5")
+    };
+    let chosen = assets
+        .iter()
+        .filter_map(|a| Some((a["name"].as_str()?, a["browser_download_url"].as_str()?)))
+        .find(|(n, _)| {
+            let low = n.to_ascii_lowercase();
+            is_win_zip(n) && (low.contains("win") || low.contains("x64") || low.contains("pc"))
+        })
+        .or_else(|| {
+            assets
+                .iter()
+                .filter_map(|a| Some((a["name"].as_str()?, a["browser_download_url"].as_str()?)))
+                .find(|(n, _)| is_win_zip(n))
+        })
+        .ok_or_else(|| format!("No Windows .zip asset found in {label} {tag}."))?;
+
+    let resp = crate::download::agent()
+        .get(chosen.1)
+        .call()
+        .map_err(|e| format!("Download failed for {label}: {e}"))?;
+    let mut zip_bytes = Vec::new();
+    use std::io::Read as _;
+    resp.into_reader()
+        .take(256 * 1024 * 1024)
+        .read_to_end(&mut zip_bytes)
+        .map_err(|e| format!("Could not read {label} archive: {e}"))?;
+
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(zip_bytes))
+        .map_err(|e| format!("Invalid {label} ZIP archive: {e}"))?;
+    std::fs::create_dir_all(dest_dir)
+        .map_err(|e| format!("Could not create {}: {e}", dest_dir.display()))?;
+
+    let mut files = 0usize;
+    for i in 0..archive.len() {
+        let mut entry = archive
+            .by_index(i)
+            .map_err(|e| format!("ZIP entry error: {e}"))?;
+        let Some(rel) = entry.enclosed_name().map(|p| p.to_path_buf()) else {
+            continue;
+        };
+        let out = dest_dir.join(rel);
+        if entry.is_dir() {
+            let _ = std::fs::create_dir_all(&out);
+            continue;
+        }
+        if let Some(parent) = out.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let mut f = std::fs::File::create(&out)
+            .map_err(|e| format!("Could not write {}: {e}", out.display()))?;
+        std::io::copy(&mut entry, &mut f)
+            .map_err(|e| format!("Could not extract {}: {e}", out.display()))?;
+        files += 1;
+    }
+
+    Ok(FrameworkInstall {
+        framework: framework.to_owned(),
+        tag,
+        dest: dest_dir.display().to_string(),
+        files,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
