@@ -11,6 +11,13 @@ export interface Graphics {
   fullscreen: boolean
   output: OutputResolution
   memory: MemorySaver
+  runtime?: RuntimeOptions
+}
+
+export interface RuntimeOptions {
+  frame_rate: number | null
+  stream_budget: boolean
+  skip_intro: boolean
 }
 
 export interface ControllerControl {
@@ -66,6 +73,11 @@ export interface SystemInfo {
   hags?: boolean | null
   avx2?: boolean | null
   vc_redist?: boolean | null
+  translated?: boolean
+  commit_limit_gb?: number | null
+  commit_used_gb?: number | null
+  os_version?: string | null
+  graphics?: { mesh_shaders: boolean | null; upload_heaps: boolean | null; shader_model: string | null; windows_build: number | null } | null
 }
 
 export interface SdkStatus {
@@ -161,6 +173,7 @@ export interface Project {
   image?: string | null
   engine?: string | null
   runnable: boolean
+  launch_profile?: string | null
   activity: {
     updated_ago: string
     updated_when?: string
@@ -344,12 +357,13 @@ export interface BenchCommunityView {
   buckets: BenchBucket[]
 }
 
-export type RunnerKind = "none" | "crossover" | "wine"
+export type RunnerKind = "none" | "crossover" | "wine" | "proton"
 
 export interface MacRunnerChoice {
   kind: RunnerKind
   bottle: string
   wine: string
+  proton?: string
   prefix: string
   metalfx: boolean
   streamline_dir: string
@@ -360,6 +374,7 @@ export interface MacRunner extends MacRunnerChoice {
   crossover: boolean
   bottles: string[]
   found_wine: string | null
+  protons?: { path: string; name: string }[]
   streamline_ok: boolean
 }
 
@@ -386,6 +401,7 @@ export interface Snapshot {
     warm_before_play: boolean
     play_on_open: boolean
     auto_play: boolean
+    ingame_bar?: boolean
     warm_pipelines: boolean
     launch_args: string
     extra_env: string
@@ -441,6 +457,7 @@ export interface Snapshot {
     stage_kind: StageKind
     failed: boolean
     stoppable: boolean
+    progress?: JobProgress | null
     log_lines: number
     import_error: string | null
   }
@@ -474,6 +491,15 @@ export interface Snapshot {
 }
 
 export type BulkKind = "install" | "update" | "warm" | "uninstall"
+
+export interface JobProgress {
+  phase: ProgressPhase
+  done: number
+  total: number | null
+  failed: number
+}
+
+export type ProgressPhase = "receiving" | "resolving" | "checking_out" | "compiling" | "translating" | "pipelines" | "storing"
 
 export type StageKind =
   | "update_failed"
@@ -521,6 +547,39 @@ export interface SavesList {
   other_builds: SaveOption[]
   favorites: SaveOption[]
   slots: SaveSlot[]
+}
+
+export interface WgsSlot {
+  name: string
+  display: string
+  modified: number | null
+  bytes: number
+  replaces: boolean
+}
+
+export interface WgsScan {
+  folder: string
+  slots: WgsSlot[]
+  skipped: { name: string; reason: "missing" | "damaged" | "unsupported" }[]
+}
+
+export interface SaveBackup {
+  id: string
+  at: number
+  reason: "import" | "restore"
+  bytes: number
+}
+
+export interface ProjectVersions {
+  kind: "commits" | "releases"
+  versions: {
+    id: string
+    commit: string | null
+    tag: string | null
+    title: string
+    date: string | null
+    prerelease: boolean
+  }[]
 }
 
 export interface PlayChoice {
@@ -730,6 +789,7 @@ export type Action =
   | { type: "fix"; repo: string }
   | { type: "clear_shader_cache"; repo: string }
   | { type: "rollback"; repo: string }
+  | { type: "install_version"; repo: string; version: string }
   | { type: "set_update_warning"; show: boolean }
   | { type: "set_controller_keys"; on: boolean }
   | { type: "set_controller_key"; control: string; key: number | null }
@@ -808,7 +868,7 @@ export type Action =
   | { type: "find_game_files" }
   | {
       type: "set_settings"
-      patch: Partial<{ warm_before_play: boolean; play_on_open: boolean; warm_pipelines: boolean; auto_play: boolean; auto_update: boolean; launch_args: string; extra_env: string; proxy_url: string }>
+      patch: Partial<{ warm_before_play: boolean; play_on_open: boolean; ingame_bar: boolean; warm_pipelines: boolean; auto_play: boolean; auto_update: boolean; launch_args: string; extra_env: string; proxy_url: string }>
     }
   | { type: "set_default_graphics"; graphics: Graphics }
   | { type: "set_project_graphics"; repo: string; graphics: Graphics | null }
@@ -870,6 +930,10 @@ export type Action =
   | { type: "saves_list"; repo: string }
   | { type: "checkpoint"; name: string; source: string }
   | { type: "import_save_zip"; path: string }
+  | { type: "save_wgs_scan"; repo: string; folder: string }
+  | { type: "save_wgs_import"; repo: string; folder: string; names: string[]; at?: number }
+  | { type: "save_backups"; repo: string }
+  | { type: "save_restore"; repo: string; id: string; at?: number }
   | { type: "export_save"; source: string; path: string }
   | { type: "delete_save"; path: string }
   | { type: "accept_notice" }

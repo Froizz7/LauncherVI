@@ -330,7 +330,7 @@ function YourPc({ project: p }: { project: Project }) {
       ) : (
         <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-fill-1">
           <p className="px-4 py-3 text-body text-fg">{a.headline}</p>
-          {[a.gpu, a.ram, a.vram, cpu, ...extraChecks].map((c) => (
+          {[a.gpu, a.ram, a.vram, a.commit, ...(a.features ? [a.features] : []), cpu, ...extraChecks].map((c) => (
             <CheckRow key={c.label} check={c} />
           ))}
           {offerFilter && (
@@ -439,8 +439,8 @@ function CheckRow({ check: c }: { check: CompatCheck }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-4">
           <span className="shrink-0 text-body text-fg">{c.label}</span>
-          <span className={cn("min-w-0 truncate text-right text-body", c.value === "Unknown" ? "text-fg-4" : "text-fg-2")} title={c.value}>
-            {c.value}
+          <span className={cn("min-w-0 truncate text-right text-body", !c.value || c.value === "Unknown" ? "text-fg-4" : "text-fg-2")} title={c.value ?? undefined}>
+            {c.value ?? "Unknown"}
           </span>
         </div>
         <p className="mt-0.5 text-caption text-fg-3">{c.note}</p>

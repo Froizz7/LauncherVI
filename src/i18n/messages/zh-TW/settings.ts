@@ -152,6 +152,13 @@ export default {
     pickWine: "選擇 Wine 程式",
     pickPrefix: "選擇 Wine 前置資料夾",
   },
+  linuxRunner: {
+    title: "Windows 版本",
+    description: "VIctory 版本是 Windows 程式。在 Linux 上，啟動器會將其編譯為 Windows 程式，並透過 Proton 啟動，由 Proton 的 vkd3d-proton 將 DirectX 12 轉換為 Vulkan。",
+    runWith: "執行 Windows 版本所用",
+    ready: "就緒：Windows 版本將透過它啟動。",
+    wineHint: "一般 Wine 需要在其前置資料夾中安裝 vkd3d-proton 與 DXVK；Proton 已內建。",
+  },
   metalfx: {
     title: "透過 MetalFX 執行 DLSS",
     hint: "讓遊戲的 DLSS 升頻在 Apple 的 MetalFX 上執行。請在遊戲的 F1 選單中開啟 DLSS，並在 CrossOver 的容器設定中開啟 DLSS。影格生成會保持關閉。",
@@ -238,7 +245,7 @@ export default {
       copyJson: "MCP JSON",
       copied: "已複製",
       skill: "Claude Code 技能",
-      skillHint: "讓 Claude Code 了解啟動器的工具、安全規則，以及如何偵錯建置。安裝會把它複製到你主資料夾中的 .claude/skills/LauncherVI 資料夾，只取代這個資料夾。",
+      skillHint: "讓 Claude Code 了解啟動器的工具、安全規則，以及如何偵錯建置。安裝會把它複製到你主資料夾中的 .claude/skills/vilauncher 資料夾，只取代這個資料夾。",
       installSkill: "安裝技能",
       skillInstalled: "技能已安裝到 {path}。Claude Code 會從下一次工作階段開始使用它。",
     },

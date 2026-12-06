@@ -2,7 +2,7 @@
 // Never part of the app: api.ts loads it only outside the Tauri window.
 // ?state=fresh (nothing set up) · ready (set up, one installed) · job (a build running).
 
-import type { Action, Graphics, LogView, Project, ResponsibilityId, Snapshot, StorageView, UpdateNotes } from "@/lib/types"
+import type { Action, Graphics, LogView, Project, ProjectVersions, ResponsibilityId, Snapshot, StorageView, UpdateNotes } from "@/lib/types"
 
 const CONTROLLER_CONTROLS: { id: string; label: string; default_key: number }[] = [
   { id: "menu", label: "Menu", default_key: 0x1b }, { id: "view", label: "View", default_key: 0x09 },
@@ -26,7 +26,7 @@ const mode = params.get("state") ?? "ready"
 const listeners = new Set<() => void>()
 const changed = () => listeners.forEach((l) => l())
 
-const graphics: Graphics = { series_s: true, render_scale: 0.5, fix_8gb: true, bright_shadows: true, fullscreen: false, output: "Default", memory: "Normal" }
+const graphics: Graphics = { series_s: true, render_scale: 0.5, fix_8gb: true, bright_shadows: true, fullscreen: false, output: "Default", memory: "Normal", runtime: { frame_rate: null, stream_budget: true, skip_intro: true } }
 const state = {
   selected: (params.get("select") ?? SAMPLE[1]?.repo ?? null) as string | null,
   gpu: 0,
@@ -132,7 +132,7 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
 
 function snapshot(): Snapshot {
   return {
-    version: "2.2.1",
+    version: "2.3.0",
     locale: "en",
     notice_accepted: state.notice,
     mods: null,
@@ -154,13 +154,14 @@ function snapshot(): Snapshot {
       warm_pipelines: false,
       play_on_open: false,
       auto_play: false,
+      ingame_bar: true,
       launch_args: "",
       extra_env: "",
       graphics: state.graphics,
       nvidia: { busy: false, status: null, ready: false, got_mb: 0, total_mb: 0, dir: "C:\\Users\\you\\AppData\\Local\\LauncherVI\\streamline" },
       fsr_dll: null,
       fsr_ok: true,
-      mac_runner: { kind: "none", bottle: "", wine: "", prefix: "", metalfx: false, streamline_dir: "", problem: null, crossover: false, bottles: [], found_wine: null, streamline_ok: false },
+      mac_runner: { kind: "none", bottle: "", wine: "", proton: "", prefix: "", metalfx: false, streamline_dir: "", problem: null, crossover: false, bottles: [], found_wine: null, protons: [], streamline_ok: false },
       gpu_filter: state.gpu,
       show_nuked: state.showNuked ?? false,
       show_hidden: false,
@@ -210,6 +211,7 @@ function snapshot(): Snapshot {
       stage_kind: state.job ? "building" : "none",
       failed: false,
       stoppable: false,
+      progress: null,
       log_lines: state.log.length,
       import_error: null,
     },
@@ -497,6 +499,10 @@ export const mockBackend = {
     partial: false,
     category: "other",
     commits: [],
+  }),
+  projectVersions: async (_repo: string): Promise<ProjectVersions> => ({
+    kind: "commits",
+    versions: [],
   }),
   onChange: async (listener: () => void) => {
     listeners.add(listener)

@@ -747,6 +747,85 @@ const LARP_ONLY_SPECS: Record<string, VictorySettingSpec> = {
     label: { en: "Legacy BC7 Texture Decode (A/B)", fr: "Ancien décodage BC7 (A/B)" },
     options: YES_NO_UNSET,
   },
+  LARP_SKIP_BINK: {
+    label: { en: "Skip Intro Bink Videos (CNF)", fr: "Passer les vidéos d'intro Bink (CNF)" },
+    options: YES_NO_UNSET,
+  },
+  LARP_MVFG_OFF: {
+    label: { en: "Disable Multi-Frame Gen (CNF)", fr: "Désactiver Multi-Frame Gen (CNF)" },
+    options: YES_NO_UNSET,
+  },
+  LARP_LANGUAGE: {
+    label: { en: "Game Language (CNF)", fr: "Langue du jeu (CNF)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "english", label: "English" },
+      { value: "french", label: "Français" },
+      { value: "spanish", label: "Español" },
+      { value: "german", label: "Deutsch" },
+      { value: "italian", label: "Italiano" },
+      { value: "portuguese", label: "Português" },
+      { value: "polish", label: "Polski" },
+      { value: "russian", label: "Русский" },
+      { value: "japanese", label: "日本語" },
+      { value: "korean", label: "한국어" },
+      { value: "chinese", label: "中文" },
+    ],
+  },
+  LARP_EXPOSURE: {
+    label: { en: "Display Exposure EV (CNF)", fr: "Exposition affichage EV (CNF)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default (0)" },
+      { value: "-1.0", label: "-1.0" },
+      { value: "-0.5", label: "-0.5" },
+      { value: "+0.5", label: "+0.5" },
+      { value: "+1.0", label: "+1.0" },
+      { value: "+1.5", label: "+1.5" },
+      { value: "+2.0", label: "+2.0" },
+    ],
+  },
+  LARP_HUD_PLACEMENT: {
+    label: { en: "Ultrawide HUD Placement (CNF)", fr: "Placement HUD Ultrawide (CNF)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "edges", label: "Screen edges" },
+      { value: "16:9", label: "Centered 16:9" },
+    ],
+  },
+  LARP_HUD_SCALE: {
+    label: { en: "HUD Scale (CNF)", fr: "Échelle HUD (CNF)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default (1.0)" },
+      { value: "0.85", label: "0.85" },
+      { value: "0.9", label: "0.90" },
+      { value: "1.0", label: "1.0" },
+      { value: "1.1", label: "1.10" },
+    ],
+  },
+  LARP_DSTORAGE_STAGING_MB: {
+    label: { en: "DirectStorage Staging Buffer (MB)", fr: "Buffer staging DirectStorage (Mo)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "64", label: "64 MB" },
+      { value: "128", label: "128 MB" },
+      { value: "256", label: "256 MB" },
+      { value: "512", label: "512 MB" },
+    ],
+  },
+  LARP_DSTORAGE_WORKERS: {
+    label: { en: "DirectStorage Workers", fr: "Threads DirectStorage" },
+    options: [
+      { value: UNSET_TOKEN, label: "Auto" },
+      { value: "2", label: "2" },
+      { value: "4", label: "4" },
+      { value: "6", label: "6" },
+      { value: "8", label: "8" },
+    ],
+  },
+  LARP_PERF_OVERLAY: {
+    label: { en: "Performance Overlay (CNF)", fr: "Overlay performances (CNF)" },
+    options: YES_NO_UNSET,
+  },
 }
 
 function findSettingSpec(key: string): VictorySettingSpec | undefined {
@@ -813,6 +892,12 @@ const LARP_SUGGESTED_KEYS = [
   "LARP_PRELOAD_THREADS",
   "LARP_DLSS_PRESET",
   "LARP_BCPACK_OLD_BC7",
+  "LARP_SKIP_BINK",
+  "LARP_MVFG_OFF",
+  "LARP_LANGUAGE",
+  "LARP_HUD_PLACEMENT",
+  "LARP_PERF_OVERLAY",
+  "LARP_DSTORAGE_STAGING_MB",
 ]
 
 const DEFAULT_BINDINGS_INI = `# Edit while the game is closed, or save for your next launch.

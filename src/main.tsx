@@ -1,29 +1,27 @@
-import { StrictMode, useEffect, useState } from "react"
+import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { App } from "./App"
+import { IngameBar } from "./features/overlay/ingame-bar"
 import { UpdateScreen } from "./features/updater/update-screen"
-import { inTauri } from "./lib/api"
+import { inTauri, platformName } from "./lib/api"
 import "./styles.css"
 
-function Root() {
-  const [isUpdater, setIsUpdater] = useState(false)
-  useEffect(() => {
-    if (!inTauri) return
-    void import("@tauri-apps/api/window").then(({ getCurrentWindow }) => {
-      setIsUpdater(getCurrentWindow().label === "updater")
-    })
-  }, [])
-  return isUpdater ? <UpdateScreen /> : <App />
-}
-
-// Inside the window the system's glass (Mica) shows through; elsewhere, a solid ground.
-if (inTauri && navigator.userAgent.includes("Windows")) document.body.classList.add("has-glass")
+const platform = platformName()
+const label = inTauri
+  ? (window as { __TAURI_INTERNALS__?: { metadata?: { currentWindow?: { label?: string } } } }).__TAURI_INTERNALS__?.metadata
+      ?.currentWindow?.label
+  : new URLSearchParams(location.search).get("view")
+const updater = label === "updater"
+const bar = label === "ingame-bar"
+if (inTauri && platform !== "other" && !updater && !bar) document.body.classList.add("has-glass")
+if (bar && inTauri) document.body.style.background = "transparent"
+document.body.classList.add(platform === "macos" ? "is-mac" : "is-windows")
 document.addEventListener("contextmenu", (e) => {
   if (!(e.target as HTMLElement).closest("input, textarea, [data-selectable]")) e.preventDefault()
 })
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Root />
+    {bar ? <IngameBar /> : updater ? <UpdateScreen /> : <App />}
   </StrictMode>,
 )

@@ -153,6 +153,13 @@ export default {
     "pickWine": "انتخاب برنامهٔ Wine",
     "pickPrefix": "انتخاب پوشهٔ پیشوند Wine"
   },
+  "linuxRunner": {
+    "title": "بیلدهای ویندوز",
+    "description": "بیلدهای VIctory برنامه‌های ویندوزی هستند. در لینوکس، لانچر آن‌ها را برای ویندوز می‌سازد و با Proton اجرا می‌کند که vkd3d-proton آن، DirectX 12 را به Vulkan تبدیل می‌کند.",
+    "runWith": "اجرای بیلدهای ویندوز با",
+    "ready": "آماده: بیلدهای ویندوز با آن اجرا می‌شوند.",
+    "wineHint": "Wine ساده به vkd3d-proton و DXVK در پیشوند خود نیاز دارد؛ Proton این‌ها را دارد."
+  },
   "metalfx": {
     "title": "DLSS از طریق MetalFX",
     "hint": "آپ‌اسکیلینگ DLSS بازی را روی MetalFX اپل اجرا می‌کند. DLSS را در منوی F1 بازی روشن کنید و در CrossOver هم DLSS را در تنظیمات بطری فعال کنید. تولید فریم خاموش می‌ماند.",
@@ -239,7 +246,7 @@ export default {
       "copyJson": "MCP JSON",
       "copied": "کپی شد",
       "skill": "مهارت Claude Code",
-      "skillHint": "ابزارهای لانچر، قواعد ایمنی آن و روش اشکال‌زدایی بیلدها را به Claude Code یاد می‌دهد. نصب، آن را در پوشهٔ .claude/skills/LauncherVI در پوشهٔ کاربری شما کپی می‌کند و فقط همان پوشه را جایگزین می‌کند.",
+      "skillHint": "ابزارهای لانچر، قواعد ایمنی آن و روش اشکال‌زدایی بیلدها را به Claude Code یاد می‌دهد. نصب، آن را در پوشهٔ .claude/skills/vilauncher در پوشهٔ کاربری شما کپی می‌کند و فقط همان پوشه را جایگزین می‌کند.",
       "installSkill": "نصب مهارت",
       "skillInstalled": "مهارت در {path} نصب شد. Claude Code از جلسهٔ بعدی از آن استفاده می‌کند."
     },

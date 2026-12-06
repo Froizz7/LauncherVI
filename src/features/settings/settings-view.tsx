@@ -6,12 +6,13 @@ import { Group, Row } from "@/components/ui/group"
 import { Input, Textarea } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
-import { GraphicsGroups } from "@/features/library/graphics-tab"
+import { GraphicsGroups, RuntimeGroup } from "@/features/library/graphics-tab"
 import { NeverAskShareRow } from "@/features/bench/never-ask-row"
+import { IngameBarRow } from "@/features/overlay/settings-row"
 import { BackdropPicker } from "@/features/settings/backdrop-picker"
 import { ControllerKeysGroup } from "@/features/settings/controller-keys"
 import { DeveloperGroups } from "@/features/settings/developer"
-import { MacRunnerGroup } from "@/features/settings/mac-runner"
+import { LinuxRunnerGroup, MacRunnerGroup } from "@/features/settings/mac-runner"
 import { ModsGroups } from "@/features/settings/mods"
 import { useSettingsSection } from "@/features/settings/sections"
 import { LanguageSelect } from "@/features/shared/language-select"
@@ -300,6 +301,9 @@ export function SettingsView() {
                 <p className="mt-0.5 text-secondary text-fg-3">{t.defaultGraphicsDesc}</p>
               </div>
               <GraphicsGroups graphics={s.graphics} onChange={(graphics) => void run({ type: "set_default_graphics", graphics })} />
+              {[...snap.custom, ...snap.list.items].some((p) => p.launch_profile) && (
+                <RuntimeGroup graphics={s.graphics} onChange={(graphics) => void run({ type: "set_default_graphics", graphics })} />
+              )}
             </div>
           )}
 
@@ -315,6 +319,7 @@ export function SettingsView() {
                 <Row label={t.autoPlayLabel} hint={t.autoPlayHint}>
                   <Switch checked={s.play_on_open || s.auto_play} onCheckedChange={(v) => void run({ type: "set_settings", patch: { play_on_open: v } })} aria-label={t.autoPlayLabel} />
                 </Row>
+                <IngameBarRow />
                 <Row label={t221("settings.nvidia.title")} hint={s.nvidia.status ?? (s.nvidia.ready ? t221("settings.nvidia.ready") : s.nvidia.dir)}>
                   <Button size="sm" variant="secondary" disabled={s.nvidia.busy} onClick={() => void run({ type: "get_nvidia_files" })}>
                     {s.nvidia.busy ? <Spinner /> : null} {t221("settings.nvidia.get")}
@@ -347,6 +352,7 @@ export function SettingsView() {
           )}
 
           {section === "launch" && snap.brand.platform === "macos" && <MacRunnerGroup runner={s.mac_runner} />}
+          {section === "launch" && snap.brand.platform === "linux" && <LinuxRunnerGroup runner={s.mac_runner} />}
 
           {section === "network" && (
             screenshot ? <p className="text-body text-fg-3">{t.hiddenInScreenshot}</p> : (

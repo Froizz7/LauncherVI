@@ -1,6 +1,6 @@
 [package]
 name = "launchervi"
-version = "2.2.7"
+version = "2.3.0"
 edition = "2021"
 rust-version = "1.82"
 description = "LauncherVI: enhanced community launcher for VIctory-based projects with Command Hub dashboard, submodule sync, and resilient tool setup. Forked from VILauncher and Mandyhub."
@@ -22,7 +22,6 @@ tauri-plugin-dialog = "2"
 tauri-plugin-clipboard-manager = "2"
 tauri-plugin-window-state = "2"
 tauri-plugin-opener = "2"
-window-vibrancy = "0.6"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 ron = "0.8"
@@ -34,6 +33,12 @@ regex = { version = "1", default-features = false, features = ["std", "unicode-p
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_System_ProcessStatus", "Win32_System_Performance", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Time", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging", "Win32_UI_Shell", "Win32_System_Com", "Win32_System_Registry", "Win32_Graphics_Gdi", "Win32_System_Console", "Win32_Storage_FileSystem", "Win32_Security"] }
+
+# Direct3D 12 feature queries (platform/d3d12.rs): windows-sys has no COM interfaces.
+windows = { version = "0.62", features = ["Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D12", "Win32_Graphics_Dxgi"] }
+
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+window-vibrancy = "0.6"
 
 [profile.release]
 opt-level = 3

@@ -150,6 +150,13 @@ export default {
     pickWine: "Choose the Wine program",
     pickPrefix: "Choose the Wine prefix folder",
   },
+  linuxRunner: {
+    title: "Windows builds",
+    description: "VIctory builds are Windows programs. On Linux the launcher builds them for Windows and starts them through Proton, whose vkd3d-proton turns their DirectX 12 into Vulkan.",
+    runWith: "Run Windows builds with",
+    ready: "Ready: Windows builds start through it.",
+    wineHint: "Plain Wine needs vkd3d-proton and DXVK installed in its prefix; Proton has them.",
+  },
   metalfx: {
     title: "DLSS through MetalFX",
     hint: "Runs the game's DLSS upscaling on Apple's MetalFX. Turn on DLSS in the game's F1 menu and, in CrossOver, DLSS in the bottle's settings. Frame generation stays off.",
@@ -236,7 +243,7 @@ export default {
       copyJson: "MCP JSON",
       copied: "Copied",
       skill: "Claude Code skill",
-      skillHint: "Teaches Claude Code the launcher's tools, its safety rules and how to debug builds. Install copies it to the .claude/skills/LauncherVI folder in your home folder and replaces only that folder.",
+      skillHint: "Teaches Claude Code the launcher's tools, its safety rules and how to debug builds. Install copies it to the .claude/skills/vilauncher folder in your home folder and replaces only that folder.",
       installSkill: "Install skill",
       skillInstalled: "Skill installed in {path}. Claude Code uses it from its next session.",
     },

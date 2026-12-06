@@ -13,6 +13,8 @@ pub const REPOSITORY: &str = "Froizz7/LauncherVI";
 pub const SOURCE_URL: &str = "https://github.com/Froizz7/LauncherVI";
 /// The release download the updater looks for.
 pub const RELEASE_ASSET: &str = "LauncherVI.exe";
+#[cfg(target_os = "macos")]
+pub const RELEASE_ASSET_MAC: &str = "LauncherVI-macos.app.tar.gz";
 
 /// Where the list of projects comes from, tried in order: VIPortLive's
 /// launcher feed (PortWatch's tracker with VIPortLive's corrections and
@@ -40,16 +42,30 @@ pub const LEGACY_FOLDERS: &[&str] = &["VILauncher", "Mandyhub", "VI Launcher"];
 /// %LOCALAPPDATA% (projects, pictures): on other systems, while developing,
 /// the platform's own data folder.
 pub fn local_base() -> std::path::PathBuf {
-    std::env::var_os("LOCALAPPDATA")
-        .map(Into::into)
-        .unwrap_or_else(data_base)
+    #[cfg(windows)]
+    {
+        std::env::var_os("LOCALAPPDATA")
+            .map(Into::into)
+            .unwrap_or_else(data_base)
+    }
+    #[cfg(not(windows))]
+    {
+        data_base()
+    }
 }
 
 /// %APPDATA% (settings): on other systems, the platform's own data folder.
 pub fn roaming_base() -> std::path::PathBuf {
-    std::env::var_os("APPDATA")
-        .map(Into::into)
-        .unwrap_or_else(data_base)
+    #[cfg(windows)]
+    {
+        std::env::var_os("APPDATA")
+            .map(Into::into)
+            .unwrap_or_else(data_base)
+    }
+    #[cfg(not(windows))]
+    {
+        data_base()
+    }
 }
 
 fn data_base() -> std::path::PathBuf {

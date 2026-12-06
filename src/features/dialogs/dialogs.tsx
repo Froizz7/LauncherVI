@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
 import { Input, Textarea } from "@/components/ui/input"
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu"
 import { Segmented } from "@/components/ui/segmented"
 import { Select } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
@@ -20,6 +21,7 @@ import type { DetectedLocalProject, DownloadFile, LinkProbe, PlayChoice, PlayNex
 import { cn } from "@/lib/utils"
 import { BulkDialog } from "./bulk-dialog"
 import { NoticeDialog } from "./notice-dialog"
+import { chooseXboxFolder, SaveBackupsDialog, SaveImportDialog } from "./save-import"
 import { TrustDialog } from "./trust-dialog"
 
 export function Dialogs() {
@@ -685,12 +687,14 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
   const screenshot = useStore((s) => s.screenshot)
   const alias = useAlias()
   const { lang, t } = useT()
+  const t221 = useT221()
   const p = allProjects(snap).find((q) => q.repo === repo)
   const [list, setList] = useState<SavesList | null>(null)
   const [tab, setTab] = useState<SaveTab>("this_build")
   const [index, setIndex] = useState(0)
   const [naming, setNaming] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [sub, setSub] = useState<null | { folder: string } | "backups">(null)
   const load = async (keep?: { tab: SaveTab; title?: string }) => {
     const l = await run<SavesList>({ type: "saves_list", repo })
     if (!l) return
@@ -710,6 +714,12 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
   const exportable = option?.path ?? option?.source ?? null
   const label = option?.kind === "continue" ? t.continueBtn : t.play
   const empty = tab === "other_builds" ? "Saves from your other builds show here once you've saved in them." : "To keep a checkpoint, pick a save and choose Add to favourites."
+  const back = () => {
+    setSub(null)
+    void load({ tab: "this_build" })
+  }
+  if (sub === "backups") return <SaveBackupsDialog repo={repo} eyebrow={p ? alias(p).name : undefined} onBack={back} onClose={onClose} />
+  if (sub) return <SaveImportDialog repo={repo} folder={sub.folder} hasSave={list?.has_current ?? false} eyebrow={p ? alias(p).name : undefined} onBack={back} onClose={onClose} />
   return (
     <Dialog
       open
@@ -768,22 +778,39 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
             <Button variant="ghost" onClick={onClose}>{t.cancelBtn}</Button>
             <div className="mr-auto flex gap-1">
               {!screenshot && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={async () => {
-                    const path = await pickFile("Import a save ZIP", [{ name: "Save ZIP", extensions: ["zip"] }])
-                    if (path) {
-                      const name = await run<string>({ type: "import_save_zip", path })
-                      if (name) {
-                        toast.success(name)
-                        void load({ tab: "favorites", title: name })
-                      }
-                    }
-                  }}
-                >
-                  <Download /> {t.importBtn}
-                </Button>
+                <Menu>
+                  <MenuTrigger asChild>
+                    <Button size="sm" variant="ghost">
+                      <Download /> {t.importBtn}
+                    </Button>
+                  </MenuTrigger>
+                  <MenuContent side="top">
+                    <MenuItem
+                      onSelect={async () => {
+                        const path = await pickFile("Import a save ZIP", [{ name: "Save ZIP", extensions: ["zip"] }])
+                        if (path) {
+                          const name = await run<string>({ type: "import_save_zip", path })
+                          if (name) {
+                            toast.success(name)
+                            void load({ tab: "favorites", title: name })
+                          }
+                        }
+                      }}
+                    >
+                      {t221("saveImport.menu.zip")}
+                    </MenuItem>
+                    <MenuItem
+                      onSelect={async () => {
+                        const folder = await chooseXboxFolder()
+                        if (folder) setSub({ folder })
+                      }}
+                    >
+                      {t221("saveImport.menu.folder")}
+                    </MenuItem>
+                    <MenuSeparator />
+                    <MenuItem onSelect={() => setSub("backups")}>{t221("saveImport.menu.backups")}</MenuItem>
+                  </MenuContent>
+                </Menu>
               )}
             </div>
           </>

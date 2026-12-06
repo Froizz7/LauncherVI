@@ -1,3 +1,5 @@
+import { t } from "@/i18n"
+import { featuresCheck } from "./hardware"
 import type { Project, SystemInfo } from "./types"
 
 /**
@@ -15,7 +17,7 @@ export type Level = "good" | "close" | "concern" | "unknown"
 export interface Check {
   level: Level
   label: string
-  value: string
+  value: string | null
   note: string
 }
 
@@ -27,6 +29,8 @@ export interface Assessment {
   gpu: Check
   ram: Check
   vram: Check
+  commit: Check
+  features: Check | null
 }
 
 type Gpu = SystemInfo["gpus"][number]
@@ -266,7 +270,22 @@ export function assess(p: Project, system: SystemInfo | null): Assessment {
   }
   const ram = memory("System memory", system?.ram_gb, p.reported.ram_gb)
   const vram = memory("Video memory", gpu?.vram_gb, p.reported.vram_gb)
-  const checks = [gpuCheck, ram, vram]
+  const commitPeak = p.reported.commit_gb ?? null
+  const commit: Check = {
+    label: t("format.compat.commit"),
+    value: system?.commit_limit_gb ? gb(system.commit_limit_gb) : null,
+    level: p.commit_short == null ? "unknown" : p.commit_short ? "concern" : "good",
+    note:
+      commitPeak == null
+        ? t("format.compat.noCommitUsage")
+        : p.commit_short == null
+          ? t("format.compat.commitUnknown")
+          : p.commit_short
+            ? t("format.compat.commitBelow", { amount: gb(commitPeak) })
+            : t("format.compat.commitAbove", { amount: gb(commitPeak) }),
+  }
+  const features = featuresCheck(p, system)
+  const checks = [gpuCheck, ram, vram, commit, ...(features ? [features] : [])]
   const level: Level = checks.some((c) => c.level === "concern")
     ? "concern"
     : checks.some((c) => c.level === "close")
@@ -278,7 +297,9 @@ export function assess(p: Project, system: SystemInfo | null): Assessment {
     level === "concern"
       ? gpuCheck.level === "concern"
         ? `Made for ${p.gpu.join(" and ")}: it may not start, or run slowly, on your card.`
-        : "It may run slowly on your PC: it used more memory on the author's."
+        : features?.level === "concern"
+          ? t("hardware.headline")
+          : "It may run slowly on your PC: it used more memory on the author's."
       : level === "close"
         ? "Close to what your PC has: it may run a little slower than the author's."
         : level === "good"
@@ -287,12 +308,18 @@ export function assess(p: Project, system: SystemInfo | null): Assessment {
   const warning =
     gpuCheck.level === "concern"
       ? `Made for ${p.gpu.join(" and ")} cards, not ${gpu!.vendor}`
-      : ram.level === "concern"
-        ? `Used ${gb(p.reported.ram_gb!)} of memory on the author's PC; yours has ${gb(system!.ram_gb!)}`
-        : vram.level === "concern"
-          ? `Used ${gb(p.reported.vram_gb!)} of video memory on the author's PC; yours has ${gb(gpu!.vram_gb!)}`
-          : level === "close"
-            ? "Close to your PC's limits: it may run a little slower"
-            : null
-  return { level, headline, warning, gpu: gpuCheck, ram, vram }
+      : features?.level === "concern"
+        ? features.note
+        : ram.level === "concern"
+          ? `Used ${gb(p.reported.ram_gb!)} of memory on the author's PC; yours has ${gb(system!.ram_gb!)}`
+          : vram.level === "concern"
+            ? `Used ${gb(p.reported.vram_gb!)} of video memory on the author's PC; yours has ${gb(gpu!.vram_gb!)}`
+            : commit.level === "concern"
+              ? t("format.compat.warning.commit", { used: gb(commitPeak!), have: gb(system!.commit_limit_gb!) })
+              : features?.level === "close"
+                ? features.note
+                : level === "close"
+                  ? "Close to your PC's limits: it may run a little slower"
+                  : null
+  return { level, headline, warning, gpu: gpuCheck, ram, vram, commit, features }
 }

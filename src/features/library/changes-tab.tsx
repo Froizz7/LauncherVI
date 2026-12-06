@@ -8,6 +8,7 @@ import { shortCommit } from "@/lib/format"
 import { useT } from "@/lib/i18n"
 import { run, useStore } from "@/lib/store"
 import type { Project, UpdateNotes } from "@/lib/types"
+import { VersionsList } from "./versions-list"
 
 export function ChangesTab({ project: p }: { project: Project }) {
   const busy = useStore((s) => s.snap?.job.running)
@@ -66,6 +67,8 @@ export function ChangesTab({ project: p }: { project: Project }) {
           ))}
         </Group>
       )}
+
+      <VersionsList project={p} />
 
       <Dialog open={confirm} onOpenChange={setConfirm} title={t.restorePreviousBtn}>
         <div className="space-y-4">

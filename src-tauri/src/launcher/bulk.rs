@@ -330,7 +330,7 @@ impl App {
                 return Err(msg_str!("It is already installed.").into());
             }
             BulkKind::Install if !p.is_git() => {
-                return Err(msg_str!("It is not installed by VILauncher.").into());
+                return Err(msg_str!("It is not installed by LauncherVI.").into());
             }
             // Asked once per project before its first install (the confirmation lists them).
             BulkKind::Install if !p.custom && !self.saved.trusted.contains(&p.repo) => {
@@ -338,7 +338,7 @@ impl App {
             }
             BulkKind::Install => return self.start_install(p),
             _ if !installed => {
-                return Err(msg_str!("It is not installed by VILauncher.").into());
+                return Err(msg_str!("It is not installed by LauncherVI.").into());
             }
             BulkKind::Update if self.update_for(&p).is_none() => {
                 return Err(msg_str!("There is no update for it.").into());

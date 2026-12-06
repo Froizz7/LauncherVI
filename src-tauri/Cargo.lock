@@ -2175,7 +2175,7 @@ dependencies = [
 
 [[package]]
 name = "launchervi"
-version = "2.2.7"
+version = "2.3.0"
 dependencies = [
  "regex",
  "ring",
@@ -2191,6 +2191,7 @@ dependencies = [
  "ureq",
  "url",
  "window-vibrancy 0.6.0",
+ "windows",
  "windows-sys 0.59.0",
  "zip",
 ]

@@ -4,6 +4,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
+import { progressLabel, progressShare } from "@/components/shell/job-progress"
 import { useT as useT221 } from "@/i18n"
 import { shortCommit } from "@/lib/format"
 import { shortStageT, useT } from "@/lib/i18n"
@@ -12,7 +13,7 @@ import type { PlayNext, Project, Snapshot } from "@/lib/types"
 import { UpdateButton } from "./update-button"
 
 export type ActionState =
-  | { kind: "busy"; label: string }
+  | { kind: "busy"; label: string; share: number | null; rawStage: string }
   | { kind: "queued" }
   | { kind: "waiting"; other: string }
   | { kind: "setup"; reason: string }
@@ -22,12 +23,21 @@ export type ActionState =
   | { kind: "stop" }
   | { kind: "nothing" }
 
+function busy(job: NonNullable<Project["build_job"]> | Snapshot["job"]): ActionState {
+  return {
+    kind: "busy",
+    label: progressLabel(job.progress) ?? "",
+    share: progressShare(job.progress),
+    rawStage: job.stage,
+  }
+}
+
 export function actionState(p: Project, snap: Snapshot, name: (p: Project) => string): ActionState {
   const job = snap.job
-  if (p.build_job?.running) return { kind: "busy", label: p.build_job.stage }
+  if (p.build_job?.running) return busy(p.build_job)
   if (snap.bulk?.waiting.includes(p.repo)) return { kind: "queued" }
   if (job.running && job.repo === p.repo && job.stoppable && job.stage === "Playing") return { kind: "stop" }
-  if (job.running && job.repo === p.repo) return { kind: "busy", label: job.stage }
+  if (job.running && job.repo === p.repo) return busy(job)
   const needsTools = !p.installed && (p.kind === "git" || p.kind === "local_src") && !!snap.tools && !snap.tools.ready
   const needsFiles = !p.standalone && !snap.files.ok
   if (!p.installed) {
@@ -110,8 +120,15 @@ export function PrimaryAction({ project: p }: { project: Project }) {
     case "busy":
       return (
         <Button variant="primary" size="lg" aria-busy aria-disabled tabIndex={-1} className="pointer-events-none relative overflow-hidden">
-          <span className="absolute inset-0 animate-[busy_1.6s_linear_infinite] bg-[linear-gradient(110deg,transparent_30%,rgb(255_255_255/0.18)_50%,transparent_70%)] bg-[length:200%_100%]" />
-          <Spinner className="relative text-white" /> <span className="relative">{shortStageT(state.label, lang)}</span>
+          {state.share === null ? (
+            <span className="absolute inset-0 animate-[busy_1.6s_linear_infinite] bg-[linear-gradient(110deg,transparent_30%,rgb(255_255_255/0.18)_50%,transparent_70%)] bg-[length:200%_100%]" />
+          ) : (
+            <span className="absolute inset-x-0 bottom-0 h-0.5 bg-white/15">
+              <span className="block h-full bg-white/75 transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: `${state.share * 100}%` }} />
+            </span>
+          )}
+          <Spinner className="relative text-white" />{" "}
+          <span className="relative tabular-nums">{state.label || shortStageT(state.rawStage, lang)}</span>
         </Button>
       )
     case "queued":
