@@ -16,6 +16,7 @@ mod bench;
 mod brand;
 mod build_activity;
 mod build_zip;
+mod bundled_saves;
 mod cli;
 mod controller_keys;
 mod dev_kit;

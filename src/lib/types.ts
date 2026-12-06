@@ -941,6 +941,8 @@ export type Action =
   | { type: "saves_list"; repo: string }
   | { type: "checkpoint"; name: string; source: string }
   | { type: "import_save_zip"; path: string }
+  | { type: "bundled_saves_list" }
+  | { type: "import_bundled_save"; id: string }
   | { type: "save_wgs_scan"; repo: string; folder: string }
   | { type: "save_wgs_import"; repo: string; folder: string; names: string[]; at?: number }
   | { type: "save_backups"; repo: string }

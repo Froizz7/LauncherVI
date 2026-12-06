@@ -59,7 +59,7 @@ function patchSwitches(text: string, updates: [string, string | null][]): string
 
 export function LaunchTab({ project: p }: { project: Project }) {
   const snap = useStore((s) => s.snap)!
-  const { t } = useT()
+  const { lang, t } = useT()
   const global = snap.settings
   const l = p.launch
   const [args, setArgs] = useDraft(l.args ?? (p.standalone ? "" : global.launch_args), (v) => void run({ type: "set_project_args", repo: p.repo, value: v }))
@@ -310,6 +310,62 @@ export function LaunchTab({ project: p }: { project: Project }) {
                 void run({ type: "set_project_switches", repo: p.repo, value: next || null })
               }}
               aria-label={t.larpNoAdvisor}
+            />
+          </Row>
+          <Row
+            label={lang === "fr" ? "Frame Gen sans HUD (larp / larp-amd)" : "HUD-less Frame Gen"}
+            hint={lang === "fr" ? "Évite les artefacts d'interface en Frame Generation (LARP_FG_HUDLESS)." : "Excludes HUD from generated frames (LARP_FG_HUDLESS)."}
+          >
+            <Switch
+              checked={readSwitch(switches, "LARP_FG_HUDLESS") !== "0"}
+              onCheckedChange={(on) => {
+                const next = patchSwitches(switches, [["LARP_FG_HUDLESS", on ? null : "0"]])
+                setSwitches(next)
+                void run({ type: "set_project_switches", repo: p.repo, value: next || null })
+              }}
+              aria-label="LARP_FG_HUDLESS"
+            />
+          </Row>
+          <Row
+            label={lang === "fr" ? "Heap AMD non-uniforme (RX 6000)" : "AMD RX 6000 Non-Uniform Heap"}
+            hint="LARP_HEAP_NONUNIFORM=default,3e7c51f5a390d0f0"
+          >
+            <Switch
+              checked={Boolean(readSwitch(switches, "LARP_HEAP_NONUNIFORM"))}
+              onCheckedChange={(on) => {
+                const next = patchSwitches(switches, [["LARP_HEAP_NONUNIFORM", on ? "default,3e7c51f5a390d0f0" : null]])
+                setSwitches(next)
+                void run({ type: "set_project_switches", repo: p.repo, value: next || null })
+              }}
+              aria-label="LARP_HEAP_NONUNIFORM"
+            />
+          </Row>
+          <Row
+            label={lang === "fr" ? "View Heap AMD étendu (2M)" : "AMD Uncapped View Heap (2M)"}
+            hint="LARP_VIEW_HEAP=uncapped"
+          >
+            <Switch
+              checked={readSwitch(switches, "LARP_VIEW_HEAP") === "uncapped"}
+              onCheckedChange={(on) => {
+                const next = patchSwitches(switches, [["LARP_VIEW_HEAP", on ? "uncapped" : null]])
+                setSwitches(next)
+                void run({ type: "set_project_switches", repo: p.repo, value: next || null })
+              }}
+              aria-label="LARP_VIEW_HEAP"
+            />
+          </Row>
+          <Row
+            label={lang === "fr" ? "Compilation shaders Max Threads" : "Max Shader Compile Threads"}
+            hint="LARP_COMPILE_THREADS=max"
+          >
+            <Switch
+              checked={readSwitch(switches, "LARP_COMPILE_THREADS") === "max"}
+              onCheckedChange={(on) => {
+                const next = patchSwitches(switches, [["LARP_COMPILE_THREADS", on ? "max" : null]])
+                setSwitches(next)
+                void run({ type: "set_project_switches", repo: p.repo, value: next || null })
+              }}
+              aria-label="LARP_COMPILE_THREADS"
             />
           </Row>
         </Group>

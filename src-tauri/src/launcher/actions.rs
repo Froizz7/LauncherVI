@@ -535,6 +535,10 @@ pub(crate) enum Action {
     ImportSaveZip {
         path: String,
     },
+    BundledSavesList,
+    ImportBundledSave {
+        id: String,
+    },
     /// Lists the slots of an Xbox connected-storage folder the player chose (save_wgs.rs).
     SaveWgsScan {
         repo: String,
@@ -2459,6 +2463,12 @@ impl App {
                 let root = workspace().join("checkpoints");
                 let (name, _) = save_zip::import(&root, Path::new(&path))
                     .map_err(|error| msg!("Could not import the save: {error}"))?;
+                json!(name)
+            }
+            Action::BundledSavesList => json!(crate::bundled_saves::list()),
+            Action::ImportBundledSave { id } => {
+                let root = workspace().join("checkpoints");
+                let name = crate::bundled_saves::import(&id, &root)?;
                 json!(name)
             }
             Action::SaveWgsScan { repo, folder } => {

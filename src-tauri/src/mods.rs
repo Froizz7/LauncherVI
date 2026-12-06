@@ -38,13 +38,13 @@ pub(crate) struct RuntimeMods {
 /// The runtime's home: `VICTORY_HOME`, else `%LOCALAPPDATA%\victory`. None off Windows, in
 /// tests (they never touch the player's own), and with neither variable.
 pub(crate) fn victory_home() -> Option<PathBuf> {
-    if cfg!(test) || !cfg!(windows) {
+    if cfg!(test) || !(cfg!(windows) || cfg!(target_os = "linux")) {
         return None;
     }
     std::env::var_os("VICTORY_HOME")
         .filter(|home| !home.is_empty())
         .map(PathBuf::from)
-        .or_else(|| std::env::var_os("LOCALAPPDATA").map(|dir| PathBuf::from(dir).join("victory")))
+        .or_else(|| Some(crate::brand::local_base().join("victory")))
 }
 
 /// The mods folder (it may not exist yet).
@@ -53,13 +53,21 @@ pub(crate) fn folder() -> Option<PathBuf> {
 }
 
 pub(crate) fn runtime_folder(runtime: Option<&str>) -> Option<PathBuf> {
-    if cfg!(test) || !cfg!(windows) {
+    if cfg!(test) || !(cfg!(windows) || cfg!(target_os = "linux")) {
         return None;
     }
     match runtime.unwrap_or("victory") {
         "victory" => folder(),
-        "darner" => std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("darner").join("mods")),
-        "larp" => std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("larp").join("mods")),
+        "darner" => std::env::var_os("DARNER_HOME")
+            .filter(|h| !h.is_empty())
+            .map(PathBuf::from)
+            .or_else(|| Some(crate::brand::local_base().join("darner")))
+            .map(|h| h.join("mods")),
+        "larp" => std::env::var_os("LARP_HOME")
+            .filter(|h| !h.is_empty())
+            .map(PathBuf::from)
+            .or_else(|| Some(crate::brand::local_base().join("larp")))
+            .map(|h| h.join("mods")),
         _ => None,
     }
 }

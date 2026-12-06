@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="do_bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#050914"/>
+      <stop offset="50%" stop-color="#0b192c"/>
+      <stop offset="100%" stop-color="#0f2942"/>
+    </linearGradient>
+    <radialGradient id="do_glow1" cx="76%" cy="28%" r="48%">
+      <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.38"/>
+      <stop offset="65%" stop-color="#0369a1" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#050914" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="do_glow2" cx="22%" cy="80%" r="45%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#050914" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#do_bg)"/>
+  <rect width="1920" height="1080" fill="url(#do_glow1)"/>
+  <rect width="1920" height="1080" fill="url(#do_glow2)"/>
+  <path d="M0 760 C 480 680, 1280 860, 1920 720 L 1920 1080 L 0 1080 Z" fill="#060b16" opacity="0.72"/>
+  <path d="M0 890 C 640 820, 1340 940, 1920 850 L 1920 1080 L 0 1080 Z" fill="#04070f" opacity="0.88"/>
+</svg>

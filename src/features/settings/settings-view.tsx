@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useState } from "react"
-import { ExternalLink, FolderOpen, RefreshCw, Search, Sparkles } from "lucide-react"
+import { CheckCircle2, ExternalLink, FolderOpen, RefreshCw, Search, Sparkles, Star, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Select } from "@/components/ui/select"
 import { Segmented } from "@/components/ui/segmented"
 import { Group, Row } from "@/components/ui/group"
 import { Input, Textarea } from "@/components/ui/input"
@@ -33,6 +34,10 @@ export function SettingsView() {
   const setScreenshot = useStore((s) => s.setScreenshot)
   const uiMode = useStore((s) => s.uiMode)
   const setUiMode = useStore((s) => s.setUiMode)
+  const uiScale = useStore((s) => s.uiScale)
+  const setUiScale = useStore((s) => s.setUiScale)
+  const wideLayout = useStore((s) => s.wideLayout)
+  const setWideLayout = useStore((s) => s.setWideLayout)
   const { lang, t } = useT()
   const t221 = useT221()
   const activeSection = useSettingsSection((x) => x.active)
@@ -230,6 +235,34 @@ export function SettingsView() {
                 <Row label={t221("settings.language.label")} hint={t.languageHint}>
                   <LanguageSelect />
                 </Row>
+                <Row
+                  label={lang === "fr" ? "Échelle de l'interface" : "Interface scale"}
+                  hint={lang === "fr" ? "Agrandit ou réduit la taille globale de l'interface." : "Scales the overall UI size up or down."}
+                >
+                  <Select
+                    label={lang === "fr" ? "Échelle de l'interface" : "Interface scale"}
+                    value={String(uiScale)}
+                    onChange={(v) => setUiScale(Number(v))}
+                    options={[
+                      { value: "0.85", label: "85%" },
+                      { value: "0.9", label: "90%" },
+                      { value: "1", label: lang === "fr" ? "100% (Défaut)" : "100% (Default)" },
+                      { value: "1.1", label: "110%" },
+                      { value: "1.25", label: "125%" },
+                    ]}
+                    className="h-8 w-40"
+                  />
+                </Row>
+                <Row
+                  label={lang === "fr" ? "Mode grand écran (Ultrawide / 4K)" : "Wide display mode (Ultrawide / 4K)"}
+                  hint={lang === "fr" ? "Élargit les vues sur les écrans larges (21:9, 32:9, 4K)." : "Expands page containers on wide and high-resolution displays."}
+                >
+                  <Switch
+                    checked={wideLayout}
+                    onCheckedChange={setWideLayout}
+                    aria-label={lang === "fr" ? "Mode grand écran" : "Wide display mode"}
+                  />
+                </Row>
               </Group>
               <Group title={t221("settings.appearance.background")}>
                 <BackdropPicker />
@@ -331,23 +364,65 @@ export function SettingsView() {
                 </Row>
                 <IngameBarRow />
                 <Row label={t221("settings.nvidia.title")} hint={s.nvidia.status ?? (s.nvidia.ready ? t221("settings.nvidia.ready") : s.nvidia.dir)}>
-                  <Button size="sm" variant="secondary" disabled={s.nvidia.busy} onClick={() => void run({ type: "get_nvidia_files" })}>
-                    {s.nvidia.busy ? <Spinner /> : null} {t221("settings.nvidia.get")}
-                  </Button>
+                  {s.nvidia.ready ? (
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-ok/15 px-2.5 py-1 text-caption font-medium text-ok">
+                        <CheckCircle2 className="size-3.5" /> {lang === "fr" ? "Installé" : "Installed"}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={s.nvidia.busy}
+                        title={lang === "fr" ? "Retélécharger les fichiers NVIDIA" : "Re-download NVIDIA files"}
+                        aria-label={lang === "fr" ? "Retélécharger les fichiers NVIDIA" : "Re-download NVIDIA files"}
+                        onClick={() => void run({ type: "get_nvidia_files" })}
+                      >
+                        {s.nvidia.busy ? <Spinner /> : <RefreshCw />}
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button size="sm" variant="secondary" disabled={s.nvidia.busy} onClick={() => void run({ type: "get_nvidia_files" })}>
+                      {s.nvidia.busy ? <Spinner /> : null} {t221("settings.nvidia.get")}
+                    </Button>
+                  )}
                 </Row>
                 <Row label={t221("settings.fsr.title")} hint={s.fsr_dll ?? t221("settings.fsr.none")}>
-                  <Button
-                    size="sm"
-                    onClick={async () => {
-                      const path = await pickFile(t221("settings.fsr.pickTitle"), [{ name: "DLL", extensions: ["dll"] }])
-                      if (path) void run({ type: "set_fsr_dll", path })
-                    }}
-                  >
-                    {t221("settings.fsr.choose")}
-                  </Button>
-                  {s.fsr_dll && (
-                    <Button size="sm" variant="ghost" onClick={() => void run({ type: "set_fsr_dll", path: null })}>
-                      {t221("settings.fsr.clear")}
+                  {s.fsr_dll ? (
+                    <div className="flex items-center gap-1.5">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-ok/15 px-2.5 py-1 text-caption font-medium text-ok">
+                        <CheckCircle2 className="size-3.5" /> {lang === "fr" ? "Installé" : "Installed"}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        title={lang === "fr" ? "Changer la DLL FSR" : "Change FSR DLL"}
+                        aria-label={lang === "fr" ? "Changer la DLL FSR" : "Change FSR DLL"}
+                        onClick={async () => {
+                          const path = await pickFile(t221("settings.fsr.pickTitle"), [{ name: "DLL", extensions: ["dll"] }])
+                          if (path) void run({ type: "set_fsr_dll", path })
+                        }}
+                      >
+                        <RefreshCw />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        title={t221("settings.fsr.clear")}
+                        aria-label={t221("settings.fsr.clear")}
+                        onClick={() => void run({ type: "set_fsr_dll", path: null })}
+                      >
+                        <X />
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      size="sm"
+                      onClick={async () => {
+                        const path = await pickFile(t221("settings.fsr.pickTitle"), [{ name: "DLL", extensions: ["dll"] }])
+                        if (path) void run({ type: "set_fsr_dll", path })
+                      }}
+                    >
+                      {t221("settings.fsr.choose")}
                     </Button>
                   )}
                 </Row>
@@ -439,6 +514,11 @@ export function SettingsView() {
                 </Row>
                 <Row label={lang === "fr" ? "Basé sur VILauncher" : "Based on VILauncher"}>
                   <Button size="sm" variant="ghost" onClick={() => void openUrl(snap.brand.site)}><ExternalLink /> {snap.brand.site_label}</Button>
+                </Row>
+                <Row label={lang === "fr" ? "Soutenir le projet" : "Support the project"} hint={lang === "fr" ? "Ajoute une étoile au dépôt GitHub si LauncherVI t'est utile." : "Star the repository on GitHub if you enjoy LauncherVI."}>
+                  <Button size="sm" variant="secondary" onClick={() => void openUrl(snap.brand.source)}>
+                    <Star /> {lang === "fr" ? "Star le projet sur GitHub" : "Star on GitHub"}
+                  </Button>
                 </Row>
                 <Row label={t.legalNotice}>
                   <Button size="sm" variant="ghost" onClick={() => useStore.getState().open({ kind: "notice" })}>{t.readBtn}</Button>

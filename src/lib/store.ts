@@ -11,17 +11,45 @@ export type ProjectTab = "overview" | "files" | "graphics" | "launch" | "notes" 
 export type UiMode = "simple" | "advanced"
 
 const UI_MODE_KEY = "launchervi.uiMode"
+const UI_SCALE_KEY = "launchervi.uiScale"
+const WIDE_LAYOUT_KEY = "launchervi.wideLayout"
 const SIMPLE_BG_KEY = "launchervi.simpleBg"
 const SIMPLE_BG_SHUFFLE_KEY = "launchervi.simpleBgShuffle"
 
 export const SIMPLE_BACKGROUNDS = [
-  { label: "Neon Dusk", url: "/backdrops/neon-dusk.svg" },
+  { label: "Deep Ocean", url: "/backdrops/deep-ocean.svg" },
   { label: "Cyber Coast", url: "/backdrops/cyber-coast.svg" },
   { label: "Midnight Peaks", url: "/backdrops/midnight-peaks.svg" },
   { label: "Amber Horizon", url: "/backdrops/amber-horizon.svg" },
   { label: "Violet Bay", url: "/backdrops/violet-bay.svg" },
   { label: "Emerald Grid", url: "/backdrops/emerald-grid.svg" },
 ]
+
+function loadUiScale(): number {
+  try {
+    const n = Number(localStorage.getItem(UI_SCALE_KEY))
+    return Number.isFinite(n) && n >= 0.75 && n <= 1.5 ? n : 1
+  } catch {
+    return 1
+  }
+}
+
+function loadWideLayout(): boolean {
+  try {
+    return localStorage.getItem(WIDE_LAYOUT_KEY) === "1"
+  } catch {
+    return false
+  }
+}
+
+function applyDisplayPrefs(scale: number, wide: boolean) {
+  if (typeof document === "undefined") return
+  document.documentElement.style.zoom = scale === 1 ? "" : String(scale)
+  if (wide) document.documentElement.setAttribute("data-wide", "1")
+  else document.documentElement.removeAttribute("data-wide")
+}
+
+applyDisplayPrefs(loadUiScale(), loadWideLayout())
 
 function loadUiMode(): UiMode {
   try {
@@ -44,11 +72,11 @@ function loadSimpleBg(): string {
   try {
     if (loadSimpleBgShuffle()) {
       const idx = Math.floor(Math.random() * SIMPLE_BACKGROUNDS.length)
-      return SIMPLE_BACKGROUNDS[idx]?.url ?? "/backdrops/neon-dusk.svg"
+      return SIMPLE_BACKGROUNDS[idx]?.url ?? "/backdrops/deep-ocean.svg"
     }
-    return localStorage.getItem(SIMPLE_BG_KEY) || "/backdrops/neon-dusk.svg"
+    return localStorage.getItem(SIMPLE_BG_KEY) || "/backdrops/deep-ocean.svg"
   } catch {
-    return "/backdrops/neon-dusk.svg"
+    return "/backdrops/deep-ocean.svg"
   }
 }
 
@@ -106,6 +134,8 @@ interface State {
   libraryMode: LibraryMode
   lang: Lang
   uiMode: UiMode
+  uiScale: number
+  wideLayout: boolean
   simpleBg: string
   simpleBgShuffle: boolean
   search: string
@@ -127,6 +157,8 @@ interface State {
   goForward(): boolean
   setLang(lang: Lang): void
   setUiMode(mode: UiMode): void
+  setUiScale(scale: number): void
+  setWideLayout(wide: boolean): void
   setSimpleBg(bg: string): void
   setSimpleBgShuffle(on: boolean): void
   setSearch(search: string): void
@@ -143,6 +175,8 @@ export const useStore = create<State>((set, get) => ({
   libraryMode: "browse",
   lang: loadLang(),
   uiMode: loadUiMode(),
+  uiScale: loadUiScale(),
+  wideLayout: loadWideLayout(),
   simpleBg: loadSimpleBg(),
   simpleBgShuffle: loadSimpleBgShuffle(),
   search: "",
@@ -230,6 +264,24 @@ export const useStore = create<State>((set, get) => ({
     }
     set({ uiMode })
   },
+  setUiScale: (uiScale) => {
+    try {
+      localStorage.setItem(UI_SCALE_KEY, String(uiScale))
+    } catch {
+      // ignore
+    }
+    applyDisplayPrefs(uiScale, get().wideLayout)
+    set({ uiScale })
+  },
+  setWideLayout: (wideLayout) => {
+    try {
+      localStorage.setItem(WIDE_LAYOUT_KEY, wideLayout ? "1" : "0")
+    } catch {
+      // ignore
+    }
+    applyDisplayPrefs(get().uiScale, wideLayout)
+    set({ wideLayout })
+  },
   setSimpleBg: (simpleBg) => {
     try {
       localStorage.setItem(SIMPLE_BG_KEY, simpleBg)
@@ -246,7 +298,7 @@ export const useStore = create<State>((set, get) => ({
     }
     if (simpleBgShuffle) {
       const idx = Math.floor(Math.random() * SIMPLE_BACKGROUNDS.length)
-      const bg = SIMPLE_BACKGROUNDS[idx]?.url ?? "/backdrops/neon-dusk.svg"
+      const bg = SIMPLE_BACKGROUNDS[idx]?.url ?? "/backdrops/deep-ocean.svg"
       set({ simpleBgShuffle, simpleBg: bg })
     } else {
       set({ simpleBgShuffle })

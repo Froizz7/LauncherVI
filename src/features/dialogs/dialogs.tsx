@@ -696,7 +696,8 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
   const [index, setIndex] = useState(0)
   const [naming, setNaming] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
-  const [sub, setSub] = useState<null | { folder: string } | "backups">(null)
+  const [sub, setSub] = useState<null | { folder: string } | "backups" | "chapters">(null)
+  const [bundledSaves, setBundledSaves] = useState<{ id: string; label: string; bytes: number }[]>([])
   const load = async (keep?: { tab: SaveTab; title?: string }) => {
     const l = await run<SavesList>({ type: "saves_list", repo })
     if (!l) return
@@ -721,6 +722,44 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
     void load({ tab: "this_build" })
   }
   if (sub === "backups") return <SaveBackupsDialog repo={repo} eyebrow={p ? alias(p).name : undefined} onBack={back} onClose={onClose} />
+  if (sub === "chapters") {
+    return (
+      <Dialog
+        open
+        onOpenChange={(o) => !o && onClose()}
+        eyebrow={p ? alias(p).name : undefined}
+        title={lang === "fr" ? "Sauvegardes de chapitres (AmericasLauncher)" : "Chapter Saves (AmericasLauncher)"}
+        description={lang === "fr" ? "Importe une sauvegarde prête à l'emploi dans tes favoris/checkpoints." : "Import a ready-to-play chapter save into your checkpoints."}
+        className="w-[min(540px,calc(100vw-48px))]"
+        footer={<Button variant="ghost" onClick={back}>{t.cancelBtn}</Button>}
+      >
+        <div className="max-h-72 space-y-1.5 overflow-y-auto">
+          {bundledSaves.map((bs) => (
+            <div key={bs.id} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-fill-1 px-3 py-2">
+              <div className="min-w-0">
+                <p className="truncate text-body font-medium text-fg">{bs.label}</p>
+                <p className="text-caption text-fg-3">{(bs.bytes / (1024 * 1024)).toFixed(1)} MB</p>
+              </div>
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={async () => {
+                  const name = await run<string>({ type: "import_bundled_save", id: bs.id })
+                  if (name) {
+                    toast.success(name)
+                    setSub(null)
+                    void load({ tab: "favorites", title: name })
+                  }
+                }}
+              >
+                <Download /> {lang === "fr" ? "Importer" : "Import"}
+              </Button>
+            </div>
+          ))}
+        </div>
+      </Dialog>
+    )
+  }
   if (sub) return <SaveImportDialog repo={repo} folder={sub.folder} hasSave={list?.has_current ?? false} eyebrow={p ? alias(p).name : undefined} onBack={back} onClose={onClose} />
   return (
     <Dialog
@@ -808,6 +847,17 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
                       }}
                     >
                       {t221("saveImport.menu.folder")}
+                    </MenuItem>
+                    <MenuItem
+                      onSelect={async () => {
+                        const list = await run<{ id: string; label: string; bytes: number }[]>({ type: "bundled_saves_list" })
+                        if (list) {
+                          setBundledSaves(list)
+                          setSub("chapters")
+                        }
+                      }}
+                    >
+                      {lang === "fr" ? "Chapitres (AmericasLauncher)…" : "Chapter saves (AmericasLauncher)…"}
                     </MenuItem>
                     <MenuSeparator />
                     <MenuItem onSelect={() => setSub("backups")}>{t221("saveImport.menu.backups")}</MenuItem>

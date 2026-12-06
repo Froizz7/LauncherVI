@@ -25,7 +25,7 @@ const svg = (id: string, name: string): Backdrop => ({
 })
 
 export const BACKDROPS: Backdrop[] = [
-  svg("neon-dusk", "Neon Dusk"),
+  svg("deep-ocean", "Deep Ocean"),
   svg("cyber-coast", "Cyber Coast"),
   svg("midnight-peaks", "Midnight Peaks"),
   svg("amber-horizon", "Amber Horizon"),
@@ -41,8 +41,8 @@ const KEY = "vilauncher.backdrop"
 const ROTATE_KEY = "launchervi.backdropRotateSec"
 const listeners = new Set<() => void>()
 
-let choice: BackdropChoice = localStorage.getItem(KEY) ?? "neon-dusk"
-if (choice !== "shuffle" && !ALL_BACKDROPS.some((b) => b.id === choice)) choice = "neon-dusk"
+let choice: BackdropChoice = localStorage.getItem(KEY) ?? "deep-ocean"
+if (choice !== "shuffle" && !ALL_BACKDROPS.some((b) => b.id === choice)) choice = "deep-ocean"
 
 let rotateSec: number = (() => {
   const raw = Number(localStorage.getItem(ROTATE_KEY))
@@ -69,7 +69,7 @@ function subscribe(listener: () => void) {
 }
 
 export function useBackdropChoice(): BackdropChoice {
-  return useSyncExternalStore(subscribe, () => choice, () => "neon-dusk")
+  return useSyncExternalStore(subscribe, () => choice, () => "deep-ocean")
 }
 
 export function useBackdropRotateSec(): number {

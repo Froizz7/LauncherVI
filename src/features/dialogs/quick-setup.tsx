@@ -1,10 +1,11 @@
-import { Check, CheckCircle2, Download, FileArchive, FolderOpen, FolderSearch, Link2, Plus, Search, Sparkles, Upload } from "lucide-react"
-import { useMemo, useRef, useState } from "react"
+import { Check, CheckCircle2, Download, FileArchive, FolderOpen, FolderSearch, Link2, Plus, RefreshCw, Search, Sparkles, Upload } from "lucide-react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Segmented } from "@/components/ui/segmented"
+import { Select } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { LinuxRunnerGroup } from "@/features/settings/mac-runner"
@@ -25,6 +26,10 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
   const lang = useStore((s) => s.lang)
   const uiMode = useStore((s) => s.uiMode)
   const setUiMode = useStore((s) => s.setUiMode)
+  const uiScale = useStore((s) => s.uiScale)
+  const setUiScale = useStore((s) => s.setUiScale)
+  const wideLayout = useStore((s) => s.wideLayout)
+  const setWideLayout = useStore((s) => s.setWideLayout)
   const setView = useStore((s) => s.setView)
   const openProject = useStore((s) => s.openProject)
   const { t } = useT()
@@ -54,21 +59,38 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
   const [detected, setDetected] = useState<DetectedLocalProject[] | null>(null)
   const [selectedPaths, setSelectedPaths] = useState<Set<string>>(new Set())
   const [xboxFolder, setXboxFolder] = useState<string | null>(null)
+  const [bundledSaves, setBundledSaves] = useState<{ id: string; label: string; bytes: number }[]>([])
+  const [pickedBundled, setPickedBundled] = useState("")
   const fileInputRef = useRef<HTMLInputElement>(null)
 
+  useEffect(() => {
+    void run<{ id: string; label: string; bytes: number }[]>({ type: "bundled_saves_list" }).then((l) => {
+      if (l?.length) {
+        setBundledSaves(l)
+        setPickedBundled(l[0].id)
+      }
+    })
+  }, [])
+
+  const isAmd = gpu?.vendor === "AMD"
   const suggestedCatalog = useMemo(() => {
     const candidates = all.filter((p) => !p.listing.nuked && matchesCard(p, system) !== false)
     return [...candidates]
       .sort((a, b) => {
-        const larpA = a.is_larp || a.launch_profile === "larp" || a.repo.toLowerCase().includes("gamingwithhomie/larp") ? 1 : 0
-        const larpB = b.is_larp || b.launch_profile === "larp" || b.repo.toLowerCase().includes("gamingwithhomie/larp") ? 1 : 0
+        const repoA = a.repo.toLowerCase()
+        const repoB = b.repo.toLowerCase()
+        const amdBoostA = isAmd && (repoA.includes("larp-amd") || a.gpu.some((g) => g.toLowerCase().includes("amd"))) ? 1 : 0
+        const amdBoostB = isAmd && (repoB.includes("larp-amd") || b.gpu.some((g) => g.toLowerCase().includes("amd"))) ? 1 : 0
+        if (amdBoostA !== amdBoostB) return amdBoostB - amdBoostA
+        const larpA = a.is_larp || a.launch_profile === "larp" || repoA.includes("larp") ? 1 : 0
+        const larpB = b.is_larp || b.launch_profile === "larp" || repoB.includes("larp") ? 1 : 0
         if (larpA !== larpB) return larpB - larpA
         if (a.installed !== b.installed) return Number(b.installed) - Number(a.installed)
         if (a.verified !== b.verified) return Number(b.verified) - Number(a.verified)
         return (b.fps ?? 0) - (a.fps ?? 0)
       })
       .slice(0, 6)
-  }, [all, system])
+  }, [all, isAmd, system])
 
   if (xboxFolder && targetSaveRepo) {
     return (
@@ -277,7 +299,31 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                 </div>
                 {snap.files.ok && <CheckCircle2 className="size-5 shrink-0 text-ok" />}
               </div>
-              <div className="flex flex-wrap gap-2">
+              {bundledSaves.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-fill-1 p-3">
+                <span className="text-caption font-medium text-fg-2">{fr ? "Sauvegarde de chapitre :" : "Chapter save:"}</span>
+                <Select
+                  label="Chapter save"
+                  value={pickedBundled}
+                  onChange={setPickedBundled}
+                  options={bundledSaves.map((bs) => ({ value: bs.id, label: bs.label }))}
+                  className="h-8 min-w-[200px] flex-1"
+                />
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={!pickedBundled}
+                  onClick={async () => {
+                    const name = await run<string>({ type: "import_bundled_save", id: pickedBundled })
+                    if (name) toast.success(name)
+                  }}
+                >
+                  <Download /> {fr ? "Importer" : "Import"}
+                </Button>
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="secondary" disabled={snap.files.searching} onClick={() => void run({ type: "find_game_files" })}>
                   {snap.files.searching ? <Spinner /> : <Search />} {fr ? "Rechercher automatiquement" : "Auto-detect"}
                 </Button>
@@ -333,6 +379,28 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                   onChange={(v) => setUiMode(v as UiMode)}
                 />
               </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-caption text-fg-2">{fr ? "Échelle :" : "Scale:"}</span>
+                  <Select
+                    label="UI Scale"
+                    value={String(uiScale)}
+                    onChange={(v) => setUiScale(Number(v))}
+                    options={[
+                      { value: "0.85", label: "85%" },
+                      { value: "0.9", label: "90%" },
+                      { value: "1", label: "100%" },
+                      { value: "1.1", label: "110%" },
+                      { value: "1.25", label: "125%" },
+                    ]}
+                    className="h-8 w-24"
+                  />
+                </div>
+                <label className="flex cursor-pointer items-center gap-2 text-caption text-fg-2">
+                  <span>{fr ? "Grand écran (Ultrawide)" : "Wide display"}</span>
+                  <Switch checked={wideLayout} onCheckedChange={setWideLayout} aria-label="Wide display" />
+                </label>
+              </div>
             </div>
           </div>
         )}
@@ -352,7 +420,23 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
             />
 
             {buildTab === "catalog" && (
-              <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
+              <div className="space-y-2">
+                {isAmd && !all.some((p) => p.repo.toLowerCase().includes("larp-amd")) && (
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent-soft/40 px-3.5 py-2.5">
+                    <div className="min-w-0">
+                      <p className="text-body font-medium text-fg">larp-amd (iceboerg00/larp-amd)</p>
+                      <p className="text-caption text-fg-3">{fr ? "Recommandé pour GPU AMD Radeon (RX 6000/7000/9000)" : "Recommended for AMD Radeon GPUs"}</p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => void run({ type: "add_repo_link", link: "https://github.com/iceboerg00/larp-amd" })}
+                    >
+                      <Plus /> {fr ? "Ajouter" : "Add"}
+                    </Button>
+                  </div>
+                )}
+                <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
                 {suggestedCatalog.map((p) => (
                   <div key={p.repo} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-fill-1 px-3.5 py-2.5">
                     <div className="min-w-0 flex-1">
@@ -372,12 +456,37 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                     )}
                   </div>
                 ))}
+                </div>
               </div>
             )}
 
             {buildTab === "link" && (
               <div className="space-y-3 rounded-lg border border-line bg-fill-1 p-4">
-                <div className="flex flex-wrap gap-2">
+                {bundledSaves.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-fill-1 p-3">
+                <span className="text-caption font-medium text-fg-2">{fr ? "Sauvegarde de chapitre :" : "Chapter save:"}</span>
+                <Select
+                  label="Chapter save"
+                  value={pickedBundled}
+                  onChange={setPickedBundled}
+                  options={bundledSaves.map((bs) => ({ value: bs.id, label: bs.label }))}
+                  className="h-8 min-w-[200px] flex-1"
+                />
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={!pickedBundled}
+                  onClick={async () => {
+                    const name = await run<string>({ type: "import_bundled_save", id: pickedBundled })
+                    if (name) toast.success(name)
+                  }}
+                >
+                  <Download /> {fr ? "Importer" : "Import"}
+                </Button>
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2">
                   <Input
                     value={link}
                     onChange={(e) => {
@@ -535,10 +644,60 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                   <p className="text-caption text-fg-3">{s.nvidia.status ?? (s.nvidia.ready ? (fr ? "Prêt" : "Ready") : s.nvidia.dir)}</p>
                 </div>
                 {s.nvidia.ready ? (
-                  <CheckCircle2 className="size-5 shrink-0 text-ok" />
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-ok/15 px-2.5 py-1 text-caption font-medium text-ok">
+                      <CheckCircle2 className="size-3.5" /> {fr ? "Installé" : "Installed"}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={s.nvidia.busy}
+                      title={fr ? "Retélécharger" : "Re-download"}
+                      onClick={() => void run({ type: "get_nvidia_files" })}
+                    >
+                      {s.nvidia.busy ? <Spinner /> : <RefreshCw />}
+                    </Button>
+                  </div>
                 ) : (
                   <Button size="sm" variant="primary" disabled={s.nvidia.busy} onClick={() => void run({ type: "get_nvidia_files" })}>
                     {s.nvidia.busy ? <Spinner /> : <Download />} {fr ? "Télécharger DLSS" : "Download DLSS"}
+                  </Button>
+                )}
+              </div>
+            )}
+
+            {(isAmd || !gpu) && (
+              <div className="rounded-lg border border-line bg-fill-1 p-4 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-body font-medium text-fg">AMD FidelityFX / FSR DLL</p>
+                  <p className="truncate text-caption text-fg-3">{s.fsr_dll ?? (fr ? "Optionnel — choisir amd_fidelityfx_dx12.dll si besoin" : "Optional — pick amd_fidelityfx_dx12.dll if needed")}</p>
+                </div>
+                {s.fsr_dll ? (
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-ok/15 px-2.5 py-1 text-caption font-medium text-ok">
+                      <CheckCircle2 className="size-3.5" /> {fr ? "Installé" : "Installed"}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={async () => {
+                        const path = await pickFile("FSR DLL", [{ name: "DLL", extensions: ["dll"] }])
+                        if (path) void run({ type: "set_fsr_dll", path })
+                      }}
+                    >
+                      <RefreshCw />
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={async () => {
+                      const path = await pickFile("FSR DLL", [{ name: "DLL", extensions: ["dll"] }])
+                      if (path) void run({ type: "set_fsr_dll", path })
+                    }}
+                  >
+                    <FolderOpen /> {fr ? "Choisir DLL" : "Pick DLL"}
                   </Button>
                 )}
               </div>
@@ -574,6 +733,30 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                 />
               </div>
             </div>
+
+            {bundledSaves.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-fill-1 p-3">
+                <span className="text-caption font-medium text-fg-2">{fr ? "Sauvegarde de chapitre :" : "Chapter save:"}</span>
+                <Select
+                  label="Chapter save"
+                  value={pickedBundled}
+                  onChange={setPickedBundled}
+                  options={bundledSaves.map((bs) => ({ value: bs.id, label: bs.label }))}
+                  className="h-8 min-w-[200px] flex-1"
+                />
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={!pickedBundled}
+                  onClick={async () => {
+                    const name = await run<string>({ type: "import_bundled_save", id: pickedBundled })
+                    if (name) toast.success(name)
+                  }}
+                >
+                  <Download /> {fr ? "Importer" : "Import"}
+                </Button>
+              </div>
+            )}
 
             <div className="flex flex-wrap gap-2">
               {targetSaveRepo && (

@@ -307,6 +307,14 @@
   -webkit-app-region: no-drag;
 }
 
+/* Ultrawide / large display mode: expand centered page containers so 21:9/4K screens use full width. */
+html[data-wide="1"] .max-w-\[1360px\],
+html[data-wide="1"] .max-w-\[1680px\],
+html[data-wide="1"] .max-w-5xl,
+html[data-wide="1"] .max-w-6xl {
+  max-width: min(96vw, 2200px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

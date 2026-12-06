@@ -553,7 +553,14 @@ pub(crate) fn rank(name: &str, pc: &Pc) -> Option<((u8, u8, u8), Kind)> {
         Kind::Zip => 4,
         Kind::Program | Kind::Repo | Kind::Source => 5,
     };
-    Some(((variant_rank, arch_rank, kind_rank), kind))
+    let package_rank = if words.iter().any(|w| w == "full") {
+        0
+    } else if words.iter().any(|w| w == "update") {
+        2
+    } else {
+        1
+    };
+    Some(((variant_rank, arch_rank, kind_rank * 4 + package_rank), kind))
 }
 
 /// Why the checkout at `repo` cannot be built by Cargo alone, or None when it can be tried.

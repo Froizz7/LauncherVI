@@ -641,6 +641,104 @@ const LARP_ONLY_SPECS: Record<string, VictorySettingSpec> = {
       { value: "3e28ebd6128bd351", label: "3e28ebd6128bd351 (Cutscene)" },
     ],
   },
+  LARP_NVIDIA_SHADOW_REPLACE: {
+    label: { en: "NVIDIA 616+ Shadow Fix (v1.1.12)", fr: "Fix ombres NVIDIA 616+ (v1.1.12)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Auto" },
+      { value: "od", label: "Blackwell (-Od sidecar)" },
+      { value: "o3", label: "Ada / Ampere (-O3)" },
+      { value: "1", label: "Force ON" },
+      { value: "0", label: "OFF" },
+    ],
+  },
+  LARP_KEEP_DRAWN_PIPELINES: {
+    label: { en: "Hot Drawn-Pipeline Residency (v1.1.11+)", fr: "Résidence pipelines actifs (v1.1.11+)" },
+    options: [
+      { value: UNSET_TOKEN, label: "ON (Default)" },
+      { value: "0", label: "OFF" },
+    ],
+  },
+  LARP_KEEP_GAME_TAA: {
+    label: { en: "Keep Game TAA (with DLSS/FSR)", fr: "Garder le TAA du jeu" },
+    options: [
+      { value: UNSET_TOKEN, label: "Auto Bypass (Recommended)" },
+      { value: "1", label: "Keep Game TAA" },
+    ],
+  },
+  LARP_ANTILAG2: {
+    label: { en: "AMD Radeon Anti-Lag 2", fr: "AMD Radeon Anti-Lag 2" },
+    options: YES_NO_UNSET,
+  },
+  LARP_HEAP_FIRST_LANE: {
+    label: { en: "AMD Pixel-Shader Heap Scalarization", fr: "Scalarisation Heap AMD (WaveReadLaneFirst)" },
+    options: YES_NO_UNSET,
+  },
+  LARP_COMPILER_GUARD: {
+    label: { en: "AMD Compiler Crash Guard (amdxc64)", fr: "Protection crash compilateur AMD (amdxc64)" },
+    options: YES_NO_UNSET,
+  },
+  LARP_NO_LIVE_QUADS: {
+    label: { en: "AMD Live-Quads Kill Fix", fr: "Fix Live-Quads AMD (0x887A0006)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Auto" },
+      { value: "all", label: "Force All" },
+      { value: "0", label: "OFF" },
+    ],
+  },
+  LARP_FSR_AUTO_EXPOSURE: {
+    label: { en: "FSR Auto Exposure (v1.1.12)", fr: "Exposition auto FSR (v1.1.12)" },
+    options: [
+      { value: UNSET_TOKEN, label: "ON (Default)" },
+      { value: "0", label: "OFF" },
+    ],
+  },
+  LARP_FSR_PRE_EXPOSURE: {
+    label: { en: "FSR Pre-Exposure (v1.1.12)", fr: "Pré-exposition FSR (v1.1.12)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "0.5", label: "0.5" },
+      { value: "1.0", label: "1.0" },
+      { value: "1.5", label: "1.5" },
+    ],
+  },
+  LARP_KEPT_MIPS_MB: {
+    label: { en: "Kept Texture Mips Cap (8-12 GB VRAM)", fr: "Limite Mips textures (8-12 Go VRAM)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Auto" },
+      { value: "512", label: "512 MB" },
+      { value: "1024", label: "1024 MB" },
+    ],
+  },
+  LARP_REFLEX_SLEEP: {
+    label: { en: "Reflex Pre-Tick CPU Sleep", fr: "Veille CPU Reflex pré-tick" },
+    options: [
+      { value: UNSET_TOKEN, label: "ON (Default)" },
+      { value: "0", label: "OFF (0)" },
+    ],
+  },
+  LARP_AUDIO_LOCK: {
+    label: { en: "Lock APU Audio Heap (Crackle Fix)", fr: "Verrouiller Heap Audio APU (anti-grésillement)" },
+    options: YES_NO_UNSET,
+  },
+  LARP_CORES: {
+    label: { en: "Dual-CCD Ryzen Placement (v1.1.12)", fr: "Placement CPU Ryzen Dual-CCD (v1.1.12)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "fast", label: "Fast (1 L3 domain)" },
+      { value: "free", label: "Free" },
+    ],
+  },
+  LARP_RADV_TRANSFER_QUEUE: {
+    label: { en: "Linux AMD RADV Transfer Queue", fr: "Linux AMD RADV Transfer Queue" },
+    options: YES_NO_UNSET,
+  },
+  LARP_PIPELINE_BLOBS: {
+    label: { en: "Linux RADV Pipeline Blobs", fr: "Linux RADV Pipeline Blobs" },
+    options: [
+      { value: UNSET_TOKEN, label: "ON (Default)" },
+      { value: "0", label: "OFF (0)" },
+    ],
+  },
   LARP_VEHICLE_AUTO_CENTER: {
     label: { en: "Vehicle Camera Auto-Center", fr: "Recentrage caméra véhicule" },
     options: [
@@ -1073,6 +1171,21 @@ const LARP_SUGGESTED_KEYS = [
   "LARP_PERF_OVERLAY",
   "LARP_DSTORAGE_STAGING_MB",
   "LARP_HOST_NAME",
+  "LARP_HEAP_NONUNIFORM",
+  "LARP_VIEW_HEAP",
+  "LARP_HOST_MAX_WAVE",
+  "LARP_CPU_CORES",
+  "LARP_COMPILE_THREADS",
+  "LARP_NVIDIA_SHADOW_REPLACE",
+  "LARP_KEEP_DRAWN_PIPELINES",
+  "LARP_ANTILAG2",
+  "LARP_HEAP_FIRST_LANE",
+  "LARP_NO_LIVE_QUADS",
+  "LARP_FSR_AUTO_EXPOSURE",
+  "LARP_KEPT_MIPS_MB",
+  "LARP_AUDIO_LOCK",
+  "LARP_CORES",
+  "LARP_RADV_TRANSFER_QUEUE",
 ]
 
 const DEFAULT_BINDINGS_INI = `# Edit while the game is closed, or save for your next launch.
