@@ -452,6 +452,7 @@ struct JobView {
     stage_kind: &'static str,
     failed: bool,
     stoppable: bool,
+    can_send_input: bool,
     /// How far the stage is, while the job runs, when its tools say (progress.rs).
     progress: Option<crate::progress::Progress>,
     log_lines: usize,
@@ -472,6 +473,7 @@ impl From<&Job> for JobView {
             },
             failed: job.failed,
             stoppable: job.running && job.stoppable,
+            can_send_input: job.running && job.stdin.is_some(),
             progress: job.running.then(|| job.progress.view()).flatten(),
             log_lines: job.omitted_log_lines + job.log.len(),
             import_error: localize_opt(job.import_error.as_deref()),

@@ -435,7 +435,7 @@ pub fn restart_with(update: &DownloadedUpdate) -> Result<(), String> {
         .create_new(true)
         .open(&staged)
         .map_err(|error| msg!("Could not stage the update beside VILauncher: {error}"))?;
-    let write_result = file.write_all(&bytes).and_then(|_| file.sync_all());
+    let write_result = file.write_all(&bytes);
     drop(file);
     let result = (|| -> Result<(), String> {
         write_result.map_err(|error| msg!("Could not save the staged update: {error}"))?;

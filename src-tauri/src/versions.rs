@@ -150,7 +150,17 @@ fn fetch(source: &Source) -> Result<Versions, String> {
                 versions: parse_releases(&body, &pc)?,
             })
         }
-        (None, Some(_)) => Err("unavailable".into()),
+        (None, Some(pc)) => {
+            let Some(api_base) = forgejo_api_base(&source.clone_url) else {
+                return Err("unavailable".into());
+            };
+            let url = format!("{api_base}/releases?limit={RELEASES}");
+            let body = fetch_plain(&url)?;
+            Ok(Versions {
+                kind: "releases",
+                versions: parse_releases(&body, &pc)?,
+            })
+        }
         (Some(repo), None) => {
             let branch = source
                 .branch
@@ -187,6 +197,43 @@ fn api(url: &str) -> Result<Vec<u8>, String> {
         }
         .to_owned()
     })
+}
+
+pub(crate) fn forgejo_api_base(clone_url: &str) -> Option<String> {
+    let url = clone_url.trim().trim_end_matches('/').trim_end_matches(".git");
+    let rest = url.strip_prefix("https://")?;
+    let mut parts = rest.splitn(3, '/');
+    let host = parts.next()?.trim();
+    let owner = parts.next()?.trim();
+    let repo = parts.next()?.trim();
+    if host.is_empty()
+        || owner.is_empty()
+        || repo.is_empty()
+        || repo.contains('/')
+        || host.eq_ignore_ascii_case("github.com")
+    {
+        return None;
+    }
+    Some(format!("https://{host}/api/v1/repos/{owner}/{repo}"))
+}
+
+fn fetch_plain(url: &str) -> Result<Vec<u8>, String> {
+    use std::io::Read as _;
+    let resp = crate::download::agent()
+        .get(url)
+        .set("Accept", "application/json")
+        .call()
+        .map_err(|e| match e {
+            ureq::Error::Status(404 | 451, _) => "unavailable".to_owned(),
+            ureq::Error::Status(403 | 429, _) => "rateLimit".to_owned(),
+            _ => "error".to_owned(),
+        })?;
+    let mut buf = Vec::new();
+    resp.into_reader()
+        .take(4 * 1024 * 1024)
+        .read_to_end(&mut buf)
+        .map_err(|_| "error".to_owned())?;
+    Ok(buf)
 }
 
 /// `git ls-remote` of the branch's head and the tags, for a project on another host.
@@ -450,6 +497,24 @@ pub(crate) fn release_wanted(
             Err("GitHub limits requests from this network; try again in a few minutes".into())
         }
         Err(error) => Err(format!("Could not read the release {tag}: {error:?}")),
+    }
+}
+
+pub(crate) fn release_wanted_forgejo(
+    repo: &str,
+    clone_url: &str,
+) -> Result<Option<crate::release::Release>, String> {
+    let Some(api_base) = forgejo_api_base(clone_url) else {
+        return Ok(None);
+    };
+    let url = match pinned(repo) {
+        Some(Wanted::Release(tag)) => format!("{api_base}/releases/tags/{tag}"),
+        _ => format!("{api_base}/releases/latest"),
+    };
+    match fetch_plain(&url) {
+        Ok(body) => crate::release::parse(&body).map(Some),
+        Err(e) if e == "unavailable" => Ok(None),
+        Err(e) => Err(format!("Could not read release: {e}")),
     }
 }
 

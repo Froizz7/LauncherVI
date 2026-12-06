@@ -466,6 +466,7 @@ export interface Snapshot {
     stage_kind: StageKind
     failed: boolean
     stoppable: boolean
+    can_send_input?: boolean
     progress?: JobProgress | null
     log_lines: number
     import_error: string | null
@@ -955,6 +956,7 @@ export type Action =
   | { type: "mod_remove"; entry: string; runtime?: string }
   | { type: "mod_sync"; runtime: string }
   | { type: "install_mod_framework"; framework: "viper" | "scripthook-vi"; repo?: string }
+  | { type: "send_job_input"; text: string }
   | { type: "mod_catalog"; refresh?: boolean }
   | { type: "get_nvidia_files" }
   | { type: "set_fsr_dll"; path: string | null }

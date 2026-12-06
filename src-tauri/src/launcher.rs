@@ -971,6 +971,8 @@ pub(crate) struct Job {
     failed: bool,
     /// The process running now, while the player may stop it (a warm-up).
     pid: Option<u32>,
+    /// Piped stdin of the currently running foreground child process, if any.
+    stdin: Option<Arc<Mutex<std::process::ChildStdin>>>,
     stoppable: bool,
     /// The player pressed Stop.
     stopped: bool,
@@ -4350,11 +4352,18 @@ fn release_for(
     p: &Project,
     l: &Launch,
 ) -> Result<Option<(release::Release, release::Asset, release::Kind)>, String> {
-    let Some(repo) = release::github_repo(&p.repo) else {
+    let say = |line: String| job.lock().unwrap().log.push(line);
+    let (repo_label, latest) = if let Some(repo) = release::github_repo(&p.repo) {
+        (repo.clone(), crate::versions::release_wanted(&p.repo, &repo))
+    } else if crate::versions::forgejo_api_base(&p.clone_url()).is_some() {
+        (
+            p.repo.clone(),
+            crate::versions::release_wanted_forgejo(&p.repo, &p.clone_url()),
+        )
+    } else {
         return Ok(None);
     };
-    let say = |line: String| job.lock().unwrap().log.push(line);
-    let latest = crate::versions::release_wanted(&p.repo, &repo);
+    let repo = repo_label;
     if latest
         .as_ref()
         .is_err_and(|error| error == release::TAKEN_DOWN)
@@ -11289,7 +11298,7 @@ fn run_with_output(
             "External console enabled: opening the build in its own console window (output is shown there).".to_owned(),
         );
     } else {
-        c.stdout(Stdio::piped()).stderr(Stdio::piped());
+        c.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
         hide_window(c);
     }
     // A git run is noted while it works, so a Stop or the launcher's exit can end it with the
@@ -11367,6 +11376,9 @@ fn run_with_output(
         }
     }
     let (out, err) = (child.stdout.take(), child.stderr.take());
+    if let Some(stdin) = child.stdin.take() {
+        job.lock().unwrap().stdin = Some(Arc::new(Mutex::new(stdin)));
+    }
     let filter = Arc::new(filter);
     let live = job.lock().unwrap().dev_live.clone();
     let pipe = |r: Box<dyn std::io::Read + Send>, filter_stdout: bool| {
@@ -11450,6 +11462,7 @@ fn run_with_output(
         })
     };
     let status = child.wait().map_err(|e| e.to_string());
+    job.lock().unwrap().stdin = None;
     let peak = sampler
         .and_then(|(done, thread)| {
             done.store(true, std::sync::atomic::Ordering::Relaxed);

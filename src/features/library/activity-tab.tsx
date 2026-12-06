@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { copyText, getBackend, openUrl, saveFile } from "@/lib/api"
 import { useT } from "@/lib/i18n"
@@ -68,9 +69,10 @@ export function ActivityTab({ project }: { project: Project }) {
   const snapJob = useStore((s) => s.snap!.job)
   const job = project.build_job ?? (snapJob.repo === project.repo ? snapJob : snapJob)
   const logRepo = project.build_job ? project.repo : null
-  const { t } = useT()
+  const { lang, t } = useT()
   const [lines, setLines] = useState<string[]>([])
   const [omitted, setOmitted] = useState(0)
+  const [cmdInput, setCmdInput] = useState("")
   const box = useRef<HTMLPreElement>(null)
   const stick = useRef(true)
   const have = useRef(0)
@@ -139,6 +141,28 @@ export function ActivityTab({ project }: { project: Project }) {
       >
         {lines.length ? lines.join("\n") : <span className="text-fg-4">{t.noActivityLog}</span>}
       </pre>
+      {job.running && job.can_send_input && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault()
+            const text = cmdInput.trim()
+            if (!text) return
+            setCmdInput("")
+            await run({ type: "send_job_input", text })
+          }}
+          className="flex items-center gap-2"
+        >
+          <Input
+            value={cmdInput}
+            onChange={(e) => setCmdInput(e.target.value)}
+            placeholder={lang === "fr" ? "Envoyer une commande au processus…" : "Send input to running process…"}
+            className="h-8 flex-1 font-mono text-caption"
+          />
+          <Button type="submit" size="sm" variant="secondary" disabled={!cmdInput.trim()}>
+            {lang === "fr" ? "Envoyer" : "Send"}
+          </Button>
+        </form>
+      )}
       <SessionReports project={project} />
     </div>
   )

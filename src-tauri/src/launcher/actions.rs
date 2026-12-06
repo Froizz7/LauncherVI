@@ -584,6 +584,10 @@ pub(crate) enum Action {
         #[serde(default)]
         repo: Option<String>,
     },
+    /// Sends a line of text to the running foreground process's stdin.
+    SendJobInput {
+        text: String,
+    },
     /// The Mods page: the mod catalog (mod_catalog.rs), asked for again when `refresh`.
     ModCatalog {
         #[serde(default)]
@@ -2514,6 +2518,23 @@ impl App {
                 let res = crate::mods::install_framework(&framework, &dest)?;
                 let _ = open_folder(&dest);
                 json!(res)
+            }
+            Action::SendJobInput { text } => {
+                let stdin = {
+                    let job = self.job.lock().unwrap();
+                    if !job.running {
+                        return Err("No running process.".into());
+                    }
+                    job.stdin.clone()
+                }
+                .ok_or_else(|| "This process does not accept console input.".to_owned())?;
+                use std::io::Write as _;
+                let mut guard = stdin.lock().unwrap();
+                writeln!(guard, "{text}")
+                    .and_then(|()| guard.flush())
+                    .map_err(|e| format!("Failed to send input: {e}"))?;
+                self.job.lock().unwrap().log.push(format!("> {text}"));
+                Value::Null
             }
             Action::ModCatalog { refresh } => {
                 // The DLLs in VIctory-NVIDIA's mods folder, on or off, to mark what is there.

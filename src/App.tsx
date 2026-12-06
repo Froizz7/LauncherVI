@@ -13,7 +13,6 @@ import { Dialogs } from "@/features/dialogs/dialogs"
 import { LibrarySkeleton, LibraryView } from "@/features/library/library-view"
 import { startPlay } from "@/features/library/primary-action"
 import { SettingsView } from "@/features/settings/settings-view"
-import { LauncherUpdateToast } from "@/features/shared/launcher-update"
 import { SimpleShell } from "@/features/simple/simple-shell"
 import { StorageView } from "@/features/storage/storage-view"
 import { ToolsView } from "@/features/tools/tools-view"
@@ -175,7 +174,6 @@ export function App() {
         </div>
       )}
       <Dialogs />
-      <LauncherUpdateToast />
       <Toaster
         position="bottom-right"
         theme="dark"

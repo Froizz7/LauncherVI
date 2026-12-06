@@ -2,10 +2,6 @@
   <img src="assets/banner.png" alt="LauncherVI" width="100%">
 </p>
 
-<p align="center">
-  <img src="assets/logo.png" alt="LauncherVI Logo" width="84">
-</p>
-
 <h1 align="center">LauncherVI</h1>
 
 <p align="center">
@@ -14,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/Version-2.4.1-06b6d4?style=for-the-badge" alt="Version 2.4.1"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/Version-2.4.2-06b6d4?style=for-the-badge" alt="Version 2.4.2"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--or--later-6366f1?style=for-the-badge" alt="License GPL-3.0-or-later"></a>
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0284c7?style=for-the-badge" alt="Windows x64">
 </p>
@@ -25,12 +21,11 @@
 
 ## ✨ Highlights
 
-- **Simple & Advanced UI**: switch between a clean hero view with dynamic royalty-free backgrounds and the full dashboard.
-- **Unified Library & Quick Setup**: community catalog feeds, Git repositories, ZIP archives, local folder scanning, and hardware compatibility checks.
-- **Command Hub (`Build`)**: structured & raw editors for runtime settings, keybindings (`bindings.ini`), logs, saves, and shader cache cleanup.
-- **Mods & Frameworks**: DLL/ASI management, community mod catalog, and 1-click installer for **VIper** and **ScriptHook VI**.
-- **Save Protection & Controller Bridge**: SHA-256 save checkpoints before updates/rollbacks and native PS4/PS5 controller support on Windows.
-- **12 Languages (+ RTL)** & **Auto-Update**: built-in updater with release notifications and proxy/offline support.
+- **Dual Simple & Advanced UI**: switch between a clean hero view with crisp, zero-blur dynamic backgrounds (configurable auto-rotation interval or your own local images) and the full technical dashboard.
+- **Quick Setup Wizard**: guided first-run setup for your folder, hardware preset, starter build, toolchain dependencies, and save import.
+- **Command Hub (`Build`)**: structured & raw editors for `settings.ini`, `darner-settings.txt`, `victory-settings.txt`, and `bindings.ini`, plus custom per-build `settings_path` overrides.
+- **Multi-Runtime Mods & Frameworks**: sync mods across runtimes and 1-click installer for **VIper** and **ScriptHook VI**.
+- **Extended Runtime & Local Support**: smart local folder scanner, custom build icons/engines, and `larp-amd` compatibility.
 
 ---
 
