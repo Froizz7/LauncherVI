@@ -132,7 +132,7 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
 
 function snapshot(): Snapshot {
   return {
-    version: "2.3.0",
+    version: "2.3.1",
     locale: "en",
     notice_accepted: state.notice,
     mods: null,

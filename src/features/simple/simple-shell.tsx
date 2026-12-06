@@ -1,5 +1,5 @@
 import { convertFileSrc } from "@tauri-apps/api/core"
-import { Check, CheckCircle2, Eye, FolderOpen, PanelLeftClose, PanelLeftOpen, Plus, Radiation, RefreshCw, Search, SlidersHorizontal, Star, Trash2 } from "lucide-react"
+import { Check, CheckCircle2, Eye, FolderOpen, PanelLeftClose, PanelLeftOpen, Plus, Radiation, RefreshCw, Search, SlidersHorizontal, Sparkles, Star, Trash2 } from "lucide-react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import { ProjectAvatar } from "@/components/art/project-avatar"
@@ -342,10 +342,16 @@ export function SimpleShell() {
                   <div className="mt-6 flex flex-wrap items-center gap-3">
                     <PrimaryAction project={active} />
                     <MoreMenu project={active} />
+                    {!snap.files.chosen && !all.some((p) => p.installed) && !screenshot && (
+                      <Button size="md" variant="secondary" onClick={() => open({ kind: "quickSetup" })}>
+                        <Sparkles /> {useStore.getState().lang === "fr" ? "Lancer la configuration rapide" : "Run quick setup"}
+                      </Button>
+                    )}
                     {active.launch_profile && (
-                      <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-white/12 bg-black/45 px-2.5 py-1.5 text-[12px] text-white/90">
+                      <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-white/15 bg-black/55 px-2.5 py-1.5 text-[12px] text-white/90">
                         <button
                           type="button"
+                          title="Cliquer pour basculer entre Xbox Series S (6–12 Go VRAM) et Series X (16 Go+ VRAM)"
                           onClick={() =>
                             void run({
                               type: "set_project_graphics",
@@ -353,12 +359,14 @@ export function SimpleShell() {
                               graphics: { ...active.launch.graphics, series_s: !active.launch.graphics.series_s },
                             })
                           }
-                          className="cursor-pointer rounded bg-white/10 px-2 py-0.5 font-medium hover:bg-white/20"
+                          className="cursor-pointer rounded border border-white/10 bg-white/10 px-2.5 py-1 transition-colors hover:bg-white/20"
                         >
-                          {active.launch.graphics.series_s ? "Series S" : "Series X"}
+                          <span className="text-white/60">Console : </span>
+                          <span className="font-semibold text-white">{active.launch.graphics.series_s ? "Series S" : "Series X"}</span>
                         </button>
                         <button
                           type="button"
+                          title="Cliquer pour changer le plafond de FPS (Auto 60 / 30 / 40 / 60)"
                           onClick={() => {
                             const rates: (number | null)[] = [null, 30, 40, 60]
                             const rt = active.launch.graphics.runtime ?? { frame_rate: null, stream_budget: false, skip_intro: true }
@@ -369,12 +377,14 @@ export function SimpleShell() {
                               graphics: { ...active.launch.graphics, runtime: { ...rt, frame_rate: next } },
                             })
                           }}
-                          className="cursor-pointer rounded bg-white/10 px-2 py-0.5 font-medium tabular-nums hover:bg-white/20"
+                          className="cursor-pointer rounded border border-white/10 bg-white/10 px-2.5 py-1 tabular-nums transition-colors hover:bg-white/20"
                         >
-                          {active.launch.graphics.runtime?.frame_rate ?? 60} FPS
+                          <span className="text-white/60">FPS : </span>
+                          <span className="font-semibold text-white">{active.launch.graphics.runtime?.frame_rate ?? 60}</span>
                         </button>
                         <button
                           type="button"
+                          title="Cliquer pour passer ou garder les vidéos d'intro au lancement"
                           onClick={() => {
                             const rt = active.launch.graphics.runtime ?? { frame_rate: null, stream_budget: false, skip_intro: true }
                             void run({
@@ -384,11 +394,14 @@ export function SimpleShell() {
                             })
                           }}
                           className={cn(
-                            "cursor-pointer rounded px-2 py-0.5 font-medium transition-colors",
-                            (active.launch.graphics.runtime?.skip_intro ?? true) ? "bg-accent/30 text-accent-fg" : "bg-white/10 text-white/60 hover:bg-white/20",
+                            "cursor-pointer rounded border px-2.5 py-1 transition-colors",
+                            (active.launch.graphics.runtime?.skip_intro ?? true)
+                              ? "border-ok/35 bg-ok/15 text-ok hover:bg-ok/25"
+                              : "border-white/10 bg-white/10 text-white/70 hover:bg-white/20",
                           )}
                         >
-                          Skip intro
+                          <span>Skip intro : </span>
+                          <span className="font-semibold">{(active.launch.graphics.runtime?.skip_intro ?? true) ? "ON" : "OFF"}</span>
                         </button>
                       </div>
                     )}

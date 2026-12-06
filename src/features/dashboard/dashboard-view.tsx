@@ -246,9 +246,16 @@ export function DashboardView() {
                   </h1>
                   <p className="mt-1.5 text-body text-white/80">{t.noInstalledHint}</p>
                 </div>
-                <Button size="lg" variant="primary" onClick={() => openLibrary("browse")}>
-                  <Play className="fill-current" /> {t.browseLibrary}
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  {!snap.files.chosen && installed.length === 0 && !screenshot && (
+                    <Button size="lg" variant="secondary" onClick={() => open({ kind: "quickSetup" })}>
+                      <Sparkles /> {lang === "fr" ? "Lancer la configuration rapide" : "Run quick setup"}
+                    </Button>
+                  )}
+                  <Button size="lg" variant="primary" onClick={() => openLibrary("browse")}>
+                    <Play className="fill-current" /> {t.browseLibrary}
+                  </Button>
+                </div>
               </div>
             )}
           </div>

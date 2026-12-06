@@ -21,6 +21,7 @@ import type { DetectedLocalProject, DownloadFile, LinkProbe, PlayChoice, PlayNex
 import { cn } from "@/lib/utils"
 import { BulkDialog } from "./bulk-dialog"
 import { NoticeDialog } from "./notice-dialog"
+import { QuickSetupDialog } from "./quick-setup"
 import { chooseXboxFolder, SaveBackupsDialog, SaveImportDialog } from "./save-import"
 import { TrustDialog } from "./trust-dialog"
 
@@ -40,6 +41,7 @@ export function Dialogs() {
       {dialog?.kind === "trust" && <TrustDialog repo={dialog.repo} onClose={close} />}
       {dialog?.kind === "saves" && <SavesDialog repo={dialog.repo} onClose={close} />}
       {dialog?.kind === "presets" && <PresetsDialog repo={dialog.repo} choice={dialog.choice} onClose={close} />}
+      {dialog?.kind === "quickSetup" && <QuickSetupDialog onClose={close} />}
       <MoveDialog />
       <ImportErrorDialog />
       <NoticeDialog />

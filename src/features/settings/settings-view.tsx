@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from "react"
-import { ExternalLink, FolderOpen, RefreshCw, Search } from "lucide-react"
+import { ExternalLink, FolderOpen, RefreshCw, Search, Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Segmented } from "@/components/ui/segmented"
 import { Group, Row } from "@/components/ui/group"
@@ -33,7 +33,7 @@ export function SettingsView() {
   const setScreenshot = useStore((s) => s.setScreenshot)
   const uiMode = useStore((s) => s.uiMode)
   const setUiMode = useStore((s) => s.setUiMode)
-  const { t } = useT()
+  const { lang, t } = useT()
   const t221 = useT221()
   const activeSection = useSettingsSection((x) => x.active)
   const setActiveSection = useSettingsSection((x) => x.setActive)
@@ -108,6 +108,18 @@ export function SettingsView() {
           {section === "general" && (
             <>
               <Group title={t.settingsGeneral}>
+                <Row
+                  label={lang === "fr" ? "Configuration rapide" : "Quick setup"}
+                  hint={
+                    lang === "fr"
+                      ? "Assistant guidé : dossier du jeu, profil PC, build de départ, dépendances et sauvegardes."
+                      : "Guided wizard: game folder, PC preset, starter build, dependencies and saves."
+                  }
+                >
+                  <Button size="sm" variant="primary" onClick={() => useStore.getState().open({ kind: "quickSetup" })}>
+                    <Sparkles /> {lang === "fr" ? "Lancer l'assistant" : "Open wizard"}
+                  </Button>
+                </Row>
                 <Row label={t.uiModeLabel} hint={t.uiModeHint}>
                   <Segmented
                     label={t.uiModeLabel}
@@ -187,8 +199,6 @@ export function SettingsView() {
                   </div>
                 </Row>
               </Group>
-
-              <UpdatesGroup />
             </>
           )}
 

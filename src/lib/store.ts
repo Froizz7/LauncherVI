@@ -73,6 +73,7 @@ export type Dialog =
   | { kind: "trust"; repo: string }
   | { kind: "saves"; repo: string }
   | { kind: "presets"; repo: string; choice: PlayChoice }
+  | { kind: "quickSetup" }
   | { kind: "notice" }
   | null
 
