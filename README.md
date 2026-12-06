@@ -39,12 +39,14 @@ Get the latest release from [Releases](../../releases/latest):
 
 ## 🧱 Build from Source
 
+*(Only needed if you want to compile LauncherVI yourself instead of downloading the prebuilt `.exe` from Releases.)*
+
 Requires **Node.js 22+**, **pnpm 10+**, **Rust stable**, and Visual Studio C++ Build Tools:
 
 ```powershell
-pnpm install --frozen-lockfile
-pnpm tauri dev      # Development
-pnpm tauri build    # Release (.exe + NSIS installer)
+pnpm install --frozen-lockfile   # Install UI dependencies
+pnpm tauri dev                   # Run in development mode (hot reload)
+pnpm tauri build                 # Build release (.exe + NSIS installer)
 ```
 
 ---
@@ -52,7 +54,7 @@ pnpm tauri build    # Release (.exe + NSIS installer)
 ## 🙌 Credits
 
 - **Froizz7** — LauncherVI
-- **Gemini** — AI co-developer
+- **Gemini** — AI Developer
 - **[VILauncher](https://github.com/dazacode/vilauncher)** & all its contributors (and **[Mandyhub](https://github.com/TheGameOnAddict/mandyhub-sinkfinger)**)
 - **VIctory**, **PortWatch**, and **VIPortLive**
 
