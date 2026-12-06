@@ -2175,7 +2175,7 @@ dependencies = [
 
 [[package]]
 name = "launchervi"
-version = "2.3.3"
+version = "2.4.0"
 dependencies = [
  "regex",
  "ring",
