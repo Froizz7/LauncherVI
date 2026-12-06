@@ -578,6 +578,12 @@ pub(crate) enum Action {
     ModSync {
         runtime: String,
     },
+    /// Downloads and installs a modding framework (`viper` or `scripthook-vi`).
+    InstallModFramework {
+        framework: String,
+        #[serde(default)]
+        repo: Option<String>,
+    },
     /// The Mods page: the mod catalog (mod_catalog.rs), asked for again when `refresh`.
     ModCatalog {
         #[serde(default)]
@@ -2490,6 +2496,24 @@ impl App {
             }
             Action::ModSync { runtime } => {
                 json!(crate::mods::sync_to(&runtime)?)
+            }
+            Action::InstallModFramework { framework, repo } => {
+                let dest = repo
+                    .as_deref()
+                    .and_then(|r| self.project(r).ok())
+                    .and_then(|p| {
+                        p.local_exe
+                            .as_deref()
+                            .and_then(|exe| Path::new(exe).parent().map(Path::to_path_buf))
+                            .or_else(|| {
+                                let t = target_dir(&p.repo);
+                                t.is_dir().then_some(t)
+                            })
+                    })
+                    .unwrap_or_else(|| workspace().join("tools").join(&framework));
+                let res = crate::mods::install_framework(&framework, &dest)?;
+                let _ = open_folder(&dest);
+                json!(res)
             }
             Action::ModCatalog { refresh } => {
                 // The DLLs in VIctory-NVIDIA's mods folder, on or off, to mark what is there.

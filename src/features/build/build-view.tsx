@@ -1207,6 +1207,7 @@ export function BuildView() {
   const [catalog, setCatalog] = useState<CatalogView | null>(null)
   const [modQuery, setModQuery] = useState("")
   const [modFilter, setModFilter] = useState<"all" | "gradeA" | "tool" | "menu">("all")
+  const [installingFw, setInstallingFw] = useState<string | null>(null)
   const modsView = snap.settings.mods
   const activeRuntime =
     selected?.is_larp || selected?.engine === "larp"
@@ -2123,6 +2124,59 @@ export function BuildView() {
                   ))}
                 </div>
               )}
+            </section>
+            <section className="space-y-3 rounded-2xl border border-line bg-fill-1 p-5">
+              <span className="text-body font-semibold text-fg">Frameworks de mods (ScriptHook VI & VIper)</span>
+              <div className="grid gap-3 md:grid-cols-2">
+                {[
+                  {
+                    id: "viper" as const,
+                    name: "VIper",
+                    desc: "Framework Rust pour mods & hot-reload (viper.exe + mods/*.dll)",
+                    url: "https://github.com/viper-community/viper",
+                  },
+                  {
+                    id: "scripthook-vi" as const,
+                    name: "ScriptHook VI",
+                    desc: "Hook C/C++ & SDK .asi avec NativeDB & overlay D3D12 (F4)",
+                    url: "https://github.com/modpapi/scripthook-vi",
+                  },
+                ].map((fw) => (
+                  <div key={fw.id} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-bg-1 p-4">
+                    <div className="min-w-0">
+                      <p className="text-body font-semibold text-fg">{fw.name}</p>
+                      <p className="mt-0.5 text-caption text-fg-3">{fw.desc}</p>
+                    </div>
+                    <div className="flex shrink-0 gap-2">
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        disabled={installingFw === fw.id}
+                        onClick={async () => {
+                          setInstallingFw(fw.id)
+                          try {
+                            const res = await act<{ tag: string; files: number }>({
+                              type: "install_mod_framework",
+                              framework: fw.id,
+                              repo: selected?.repo,
+                            })
+                            toast.success(`${fw.name} ${res.tag} installé (${res.files} fichiers)`)
+                          } catch (e) {
+                            toast.error(String(e))
+                          } finally {
+                            setInstallingFw(null)
+                          }
+                        }}
+                      >
+                        {installingFw === fw.id ? <Spinner /> : "Installer"}
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => void openUrl(fw.url)}>
+                        GitHub ↗
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </section>
             <section className="space-y-3 rounded-2xl border border-line bg-fill-1 p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">

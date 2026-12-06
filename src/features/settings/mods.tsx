@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { toast } from "sonner"
-import { Copy, FileText, FolderOpen, Plus, Trash2 } from "lucide-react"
+import { FileText, FolderOpen, Plus, RefreshCw, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Group, Row } from "@/components/ui/group"
 import { Segmented } from "@/components/ui/segmented"
@@ -50,16 +50,6 @@ export function ModsGroups() {
       <Group
         title={t("settings.mods.title")}
         description={t("settings.mods.description")}
-        action={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="secondary" onClick={() => void sync()}>
-              <Copy /> {lang === "fr" ? "Sync ScriptHook / Mods" : "Sync mods"}
-            </Button>
-            <Button size="sm" onClick={() => void add()}>
-              <Plus /> {t("settings.mods.add")}
-            </Button>
-          </div>
-        }
       >
         {runtimes.length > 1 && (
           <Row label="Runtime">
@@ -76,9 +66,17 @@ export function ModsGroups() {
           </Row>
         )}
         <Row label={t("settings.mods.folder")} hint={screenshot ? undefined : <span className="font-mono">{active.folder}</span>}>
-          <Button size="sm" variant="ghost" onClick={() => void run({ type: "open", what: "mods", repo: active.id })}>
-            <FolderOpen /> {t("common.openFolder")}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="secondary" onClick={() => void sync()}>
+              <RefreshCw /> {lang === "fr" ? "Actualiser" : "Refresh"}
+            </Button>
+            <Button size="sm" onClick={() => void add()}>
+              <Plus /> {t("settings.mods.add")}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => void run({ type: "open", what: "mods", repo: active.id })}>
+              <FolderOpen /> {t("common.openFolder")}
+            </Button>
+          </div>
         </Row>
         {active.items.length === 0 && <Row label={<span className="text-fg-3">{t("settings.mods.empty")}</span>} />}
         {active.items.map((mod) => (

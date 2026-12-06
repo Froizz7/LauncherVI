@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1026"/>
+      <stop offset="45%" stop-color="#2b124c"/>
+      <stop offset="80%" stop-color="#852968"/>
+      <stop offset="100%" stop-color="#ff6b6b"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffd166"/>
+      <stop offset="55%" stop-color="#f72585"/>
+      <stop offset="100%" stop-color="#7209b7"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <circle cx="1320" cy="430" r="240" fill="url(#sun)" opacity="0.9"/>
+  <rect x="0" y="640" width="1920" height="440" fill="#090b16" opacity="0.88"/>
+  <g stroke="#22d3ee" stroke-width="1.5" opacity="0.28">
+    <line x1="0" y1="680" x2="1920" y2="680"/>
+    <line x1="0" y1="730" x2="1920" y2="730"/>
+    <line x1="0" y1="800" x2="1920" y2="800"/>
+    <line x1="0" y1="900" x2="1920" y2="900"/>
+    <line x1="960" y1="640" x2="120" y2="1080"/>
+    <line x1="1120" y1="640" x2="640" y2="1080"/>
+    <line x1="1280" y1="640" x2="1280" y2="1080"/>
+    <line x1="1440" y1="640" x2="1880" y2="1080"/>
+  </g>
+</svg>

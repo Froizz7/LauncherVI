@@ -120,18 +120,6 @@ export function SettingsView() {
                     <Sparkles /> {lang === "fr" ? "Lancer l'assistant" : "Open wizard"}
                   </Button>
                 </Row>
-                <Row label={t.uiModeLabel} hint={t.uiModeHint}>
-                  <Segmented
-                    label={t.uiModeLabel}
-                    size="sm"
-                    value={uiMode}
-                    options={[
-                      { value: "simple", label: t.uiModeSimple },
-                      { value: "advanced", label: t.uiModeAdvanced },
-                    ]}
-                    onChange={(v) => setUiMode(v as UiMode)}
-                  />
-                </Row>
               </Group>
 
               <Group title={t.privacy}>
@@ -205,6 +193,18 @@ export function SettingsView() {
           {section === "appearance" && (
             <>
               <Group title={t.appearance} description={t.appearanceDesc}>
+                <Row label={t.uiModeLabel} hint={t.uiModeHint}>
+                  <Segmented
+                    label={t.uiModeLabel}
+                    size="sm"
+                    value={uiMode}
+                    options={[
+                      { value: "simple", label: t.uiModeSimple },
+                      { value: "advanced", label: t.uiModeAdvanced },
+                    ]}
+                    onChange={(v) => setUiMode(v as UiMode)}
+                  />
+                </Row>
                 <Row stacked label={t.look} hint={t.lookHint}>
                   <div className="flex flex-wrap gap-1.5">
                     {looks.map((look) => {

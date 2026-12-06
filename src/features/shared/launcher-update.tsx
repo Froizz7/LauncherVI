@@ -9,29 +9,50 @@ import { run, useStore } from "@/lib/store"
 
 /** The release the player put off with "Later". Only that release is hidden; the next one shows. */
 const LATER = "vilauncher.launcher-update-later"
-/** The release announced with a notice, so the notice shows once per release. */
+/** The release announced with a notice, so the notice shows once per state+tag. */
 const ANNOUNCED = "vilauncher.launcher-update-announced"
 
 /**
+ * Headless update toast notifier mounted at app root so notifications fire in both
+ * Simple and Advanced modes, even when the sidebar is folded or Settings is open.
+ */
+export function LauncherUpdateToast() {
+  const u = useStore((s) => s.snap?.updater)
+  const t = useT()
+  const { t: lt } = useLegacyT()
+
+  useEffect(() => {
+    if (!u || !u.tag) return
+    if (u.state !== "available" && u.state !== "downloaded") return
+    const key = `${u.state}:${u.tag}`
+    if (localStorage.getItem(ANNOUNCED) === key) return
+    localStorage.setItem(ANNOUNCED, key)
+    if (u.state === "downloaded") {
+      toast(t("shell.update.ready", { tag: u.tag }), {
+        duration: 15000,
+        action: { label: t("shell.update.restart"), onClick: () => void run({ type: "restart_to_update" }) },
+      })
+    } else {
+      toast(t("shell.update.out", { tag: u.tag }), {
+        description: t("shell.update.outHint"),
+        duration: 12000,
+        action: { label: lt.updateRestartBtn, onClick: () => void run({ type: "download_update" }) },
+      })
+    }
+  }, [u?.state, u?.tag, t, lt.updateRestartBtn])
+
+  return null
+}
+
+/**
  * A new release of LauncherVI itself: a card in the sidebar while it is available, downloading or
- * ready, and one notice when it first appears. Nothing installs until the player presses Update.
+ * ready. Nothing installs until the player presses Update.
  */
 export function LauncherUpdate() {
   const u = useStore((s) => s.snap?.updater)
   const t = useT()
   const { t: lt } = useLegacyT()
   const [, rerender] = useState(0)
-
-  useEffect(() => {
-    if (!u || u.state !== "available" || !u.tag) return
-    if (localStorage.getItem(ANNOUNCED) === u.tag) return
-    localStorage.setItem(ANNOUNCED, u.tag)
-    toast(t("shell.update.out", { tag: u.tag }), {
-      description: t("shell.update.outHint"),
-      duration: 12000,
-      action: { label: lt.updateRestartBtn, onClick: () => void run({ type: "download_update" }) },
-    })
-  }, [u?.state, u?.tag, t, lt.updateRestartBtn])
 
   if (!u || !u.tag) return null
   const tag = u.tag

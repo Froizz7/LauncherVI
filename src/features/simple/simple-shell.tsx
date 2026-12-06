@@ -39,7 +39,8 @@ export function SimpleShell() {
   const { t } = useT()
   const t221 = useT221()
   const alias = useAlias()
-  const backdrop = useBackdrop()
+  const customBgUrls = useMemo(() => snap.backgrounds.map((p) => convertFileSrc(p)), [snap.backgrounds])
+  const backdrop = useBackdrop(customBgUrls)
   const [page, setPage] = useState<SimplePage>("builds")
   const [query, setQuery] = useState("")
   const [filterMode, setFilterMode] = useState<SimpleFilter>("all")
@@ -85,9 +86,9 @@ export function SimpleShell() {
   }, [all, alias, filterMode, gpuFilter, query, sortIdx, system])
 
   const active = selected ?? filtered[0] ?? null
-  const customBg = snap.backgrounds[0] ? convertFileSrc(snap.backgrounds[0]) : null
-  const bgSrc = customBg ?? backdrop.src
-  const bgPos = customBg ? "50% 50%" : `${backdrop.anchor * 100}% ${backdrop.ty * 100}%`
+  const bgSrc = backdrop.src
+  const bgPos = customBgUrls.length > 0 ? "50% 50%" : `${backdrop.anchor * 100}% ${backdrop.ty * 100}%`
+  const hasUpdateNotice = snap.updater.state === "available" || snap.updater.state === "downloaded"
   const filterActive = filterMode !== "all" || gpuFilter !== "all" || sortIdx !== 0
   const stage = active ? stageLabel(active.listing.stage, t) : null
 
@@ -196,43 +197,46 @@ export function SimpleShell() {
           )}
 
           <div className="flex-1 space-y-1 overflow-y-auto px-2 py-1">
-            {filtered.map((p) => {
+            {filtered.map((p, idx) => {
               const isSel = active?.repo === p.repo && page === "builds"
               const f = fps(p)
+              const showCatalogDivider = idx > 0 && filtered[idx - 1].installed && !p.installed
               return (
-                <button
-                  key={p.repo}
-                  type="button"
-                  title={alias(p).name}
-                  onClick={() => {
-                    void run({ type: "select", repo: p.repo })
-                    setPage("builds")
-                  }}
-                  className={cn(
-                    "flex w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors",
-                    folded && "justify-center px-0",
-                    isSel ? "bg-white/12 text-white" : "text-fg-2 hover:bg-white/[0.06] hover:text-white",
-                  )}
-                >
-                  <ProjectAvatar project={p} owner={alias(p).owner} size={32} />
-                  {!folded && (
-                    <>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[14px] font-medium leading-tight">{alias(p).name}</p>
-                        <p className="mt-0.5 truncate text-[12px] text-fg-3">
-                          {f != null ? `${f} fps` : "—"}
-                          {p.gpu.length ? ` · ${p.gpu.join("/")}` : ""}
-                          {p.listing.mirror ? " · Miroir" : ""}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        {p.favorite && <Star className="size-3.5 fill-amber-400 text-amber-400" />}
-                        {!p.favorite && p.watched && <Eye className="size-3.5 text-fg-3" />}
-                        {p.installed && <span className="size-2 rounded-full bg-ok" />}
-                      </div>
-                    </>
-                  )}
-                </button>
+                <div key={p.repo}>
+                  {showCatalogDivider && <div className="mx-2 my-2 border-t border-white/12" />}
+                  <button
+                    type="button"
+                    title={alias(p).name}
+                    onClick={() => {
+                      void run({ type: "select", repo: p.repo })
+                      setPage("builds")
+                    }}
+                    className={cn(
+                      "flex w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors",
+                      folded && "justify-center px-0",
+                      isSel ? "bg-white/12 text-white" : "text-fg-2 hover:bg-white/[0.06] hover:text-white",
+                    )}
+                  >
+                    <ProjectAvatar project={p} owner={alias(p).owner} size={32} />
+                    {!folded && (
+                      <>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[14px] font-medium leading-tight">{alias(p).name}</p>
+                          <p className="mt-0.5 truncate text-[12px] text-fg-3">
+                            {f != null ? `${f} fps` : "—"}
+                            {p.gpu.length ? ` · ${p.gpu.join("/")}` : ""}
+                            {p.listing.mirror ? " · Miroir" : ""}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          {p.favorite && <Star className="size-3.5 fill-amber-400 text-amber-400" />}
+                          {!p.favorite && p.watched && <Eye className="size-3.5 text-fg-3" />}
+                          {p.installed && <span className="size-2 rounded-full bg-ok" />}
+                        </div>
+                      </>
+                    )}
+                  </button>
+                </div>
               )
             })}
           </div>
@@ -296,9 +300,10 @@ export function SimpleShell() {
             <button
               type="button"
               onClick={() => setPage("settings")}
-              className={cn("cursor-pointer transition-colors", page === "settings" ? "text-white" : "text-white/55 hover:text-white/85")}
+              className={cn("relative cursor-pointer transition-colors", page === "settings" ? "text-white" : "text-white/55 hover:text-white/85")}
             >
               {t.settingsTitle}
+              {hasUpdateNotice && <span className="absolute -top-0.5 -right-2.5 size-2 rounded-full bg-accent" />}
             </button>
           </nav>
         </header>
@@ -322,7 +327,6 @@ export function SimpleShell() {
 
               {active && (
                 <div className="relative z-10 max-w-2xl px-11 pt-28 pb-12">
-                  <img src="/gta6/logo.svg" alt="GTA VI" className="mb-5 h-12 w-fit drop-shadow" />
                   <div className="flex items-center gap-4">
                     <ProjectAvatar project={active} owner={alias(active).owner} size={52} />
                     <div className="min-w-0">
@@ -347,64 +351,6 @@ export function SimpleShell() {
                         <Sparkles /> {useStore.getState().lang === "fr" ? "Lancer la configuration rapide" : "Run quick setup"}
                       </Button>
                     )}
-                    {active.launch_profile && (
-                      <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-white/15 bg-black/55 px-2.5 py-1.5 text-[12px] text-white/90">
-                        <button
-                          type="button"
-                          title="Cliquer pour basculer entre Xbox Series S (6–12 Go VRAM) et Series X (16 Go+ VRAM)"
-                          onClick={() =>
-                            void run({
-                              type: "set_project_graphics",
-                              repo: active.repo,
-                              graphics: { ...active.launch.graphics, series_s: !active.launch.graphics.series_s },
-                            })
-                          }
-                          className="cursor-pointer rounded border border-white/10 bg-white/10 px-2.5 py-1 transition-colors hover:bg-white/20"
-                        >
-                          <span className="text-white/60">Console : </span>
-                          <span className="font-semibold text-white">{active.launch.graphics.series_s ? "Series S" : "Series X"}</span>
-                        </button>
-                        <button
-                          type="button"
-                          title="Cliquer pour changer le plafond de FPS (Auto 60 / 30 / 40 / 60)"
-                          onClick={() => {
-                            const rates: (number | null)[] = [null, 30, 40, 60]
-                            const rt = active.launch.graphics.runtime ?? { frame_rate: null, stream_budget: false, skip_intro: true }
-                            const next = rates[(rates.indexOf(rt.frame_rate) + 1) % rates.length]
-                            void run({
-                              type: "set_project_graphics",
-                              repo: active.repo,
-                              graphics: { ...active.launch.graphics, runtime: { ...rt, frame_rate: next } },
-                            })
-                          }}
-                          className="cursor-pointer rounded border border-white/10 bg-white/10 px-2.5 py-1 tabular-nums transition-colors hover:bg-white/20"
-                        >
-                          <span className="text-white/60">FPS : </span>
-                          <span className="font-semibold text-white">{active.launch.graphics.runtime?.frame_rate ?? 60}</span>
-                        </button>
-                        <button
-                          type="button"
-                          title="Cliquer pour passer ou garder les vidéos d'intro au lancement"
-                          onClick={() => {
-                            const rt = active.launch.graphics.runtime ?? { frame_rate: null, stream_budget: false, skip_intro: true }
-                            void run({
-                              type: "set_project_graphics",
-                              repo: active.repo,
-                              graphics: { ...active.launch.graphics, runtime: { ...rt, skip_intro: !rt.skip_intro } },
-                            })
-                          }}
-                          className={cn(
-                            "cursor-pointer rounded border px-2.5 py-1 transition-colors",
-                            (active.launch.graphics.runtime?.skip_intro ?? true)
-                              ? "border-ok/35 bg-ok/15 text-ok hover:bg-ok/25"
-                              : "border-white/10 bg-white/10 text-white/70 hover:bg-white/20",
-                          )}
-                        >
-                          <span>Skip intro : </span>
-                          <span className="font-semibold">{(active.launch.graphics.runtime?.skip_intro ?? true) ? "ON" : "OFF"}</span>
-                        </button>
-                      </div>
-                    )}
                     {hasVersions(active) && (
                       <Button
                         size="md"
@@ -418,6 +364,64 @@ export function SimpleShell() {
                       </Button>
                     )}
                   </div>
+                  {active.launch_profile && (
+                    <div className="mt-3 flex w-fit flex-wrap items-center gap-1.5 rounded-lg border border-white/15 bg-black/55 px-2.5 py-1.5 text-[12px] text-white/90">
+                      <button
+                        type="button"
+                        title="Cliquer pour basculer entre Xbox Series S (6–12 Go VRAM) et Series X (16 Go+ VRAM)"
+                        onClick={() =>
+                          void run({
+                            type: "set_project_graphics",
+                            repo: active.repo,
+                            graphics: { ...active.launch.graphics, series_s: !active.launch.graphics.series_s },
+                          })
+                        }
+                        className="cursor-pointer rounded border border-white/10 bg-white/10 px-2.5 py-1 transition-colors hover:bg-white/20"
+                      >
+                        <span className="text-white/60">Console : </span>
+                        <span className="font-semibold text-white">{active.launch.graphics.series_s ? "Series S" : "Series X"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        title="Cliquer pour changer le plafond de FPS (Auto 60 / 30 / 40 / 60)"
+                        onClick={() => {
+                          const rates: (number | null)[] = [null, 30, 40, 60]
+                          const rt = active.launch.graphics.runtime ?? { frame_rate: null, stream_budget: false, skip_intro: true }
+                          const next = rates[(rates.indexOf(rt.frame_rate) + 1) % rates.length]
+                          void run({
+                            type: "set_project_graphics",
+                            repo: active.repo,
+                            graphics: { ...active.launch.graphics, runtime: { ...rt, frame_rate: next } },
+                          })
+                        }}
+                        className="cursor-pointer rounded border border-white/10 bg-white/10 px-2.5 py-1 tabular-nums transition-colors hover:bg-white/20"
+                      >
+                        <span className="text-white/60">FPS : </span>
+                        <span className="font-semibold text-white">{active.launch.graphics.runtime?.frame_rate ?? 60}</span>
+                      </button>
+                      <button
+                        type="button"
+                        title="Cliquer pour passer ou garder les vidéos d'intro au lancement"
+                        onClick={() => {
+                          const rt = active.launch.graphics.runtime ?? { frame_rate: null, stream_budget: false, skip_intro: true }
+                          void run({
+                            type: "set_project_graphics",
+                            repo: active.repo,
+                            graphics: { ...active.launch.graphics, runtime: { ...rt, skip_intro: !rt.skip_intro } },
+                          })
+                        }}
+                        className={cn(
+                          "cursor-pointer rounded border px-2.5 py-1 transition-colors",
+                          (active.launch.graphics.runtime?.skip_intro ?? true)
+                            ? "border-ok/35 bg-ok/15 text-ok hover:bg-ok/25"
+                            : "border-white/10 bg-white/10 text-white/70 hover:bg-white/20",
+                        )}
+                      >
+                        <span>Skip intro : </span>
+                        <span className="font-semibold">{(active.launch.graphics.runtime?.skip_intro ?? true) ? "ON" : "OFF"}</span>
+                      </button>
+                    </div>
+                  )}
                   <div className="mt-3.5 flex items-center gap-2 text-[13px] text-white/80">
                     {active.installed ? (
                       <>
@@ -491,7 +495,25 @@ function SimpleModsPage() {
   const [catalog, setCatalog] = useState<CatalogView | null>(null)
   const [modQuery, setModQuery] = useState("")
   const [modFilter, setModFilter] = useState<"all" | "gradeA" | "tool" | "menu">("all")
+  const [installingFw, setInstallingFw] = useState<string | null>(null)
+  const selectedRepo = useStore((s) => s.snap?.selected ?? null)
   const modsView = snap.settings.mods
+
+  const installFramework = async (fw: "viper" | "scripthook-vi") => {
+    setInstallingFw(fw)
+    try {
+      const res = await act<{ tag: string; dest: string; files: number }>({
+        type: "install_mod_framework",
+        framework: fw,
+        repo: selectedRepo ?? undefined,
+      })
+      toast.success(`${fw === "viper" ? "VIper" : "ScriptHook VI"} ${res.tag} installé (${res.files} fichiers)`)
+    } catch (e) {
+      toast.error(String(e))
+    } finally {
+      setInstallingFw(null)
+    }
+  }
 
   const loadCatalog = useCallback(async (refresh: boolean) => {
     try {
@@ -554,6 +576,38 @@ function SimpleModsPage() {
               <RefreshCw className={cn(catalog?.fetching && "animate-spin")} />
             </Button>
           </div>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2">
+          {[
+            {
+              id: "viper" as const,
+              name: "VIper",
+              desc: "Framework Rust pour mods & hot-reload (viper.exe + mods/*.dll)",
+              url: "https://github.com/viper-community/viper",
+            },
+            {
+              id: "scripthook-vi" as const,
+              name: "ScriptHook VI",
+              desc: "Hook C/C++ & SDK .asi avec NativeDB & overlay D3D12 (F4)",
+              url: "https://github.com/modpapi/scripthook-vi",
+            },
+          ].map((fw) => (
+            <div key={fw.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+              <div className="min-w-0">
+                <p className="text-body font-semibold text-white">{fw.name}</p>
+                <p className="mt-0.5 text-caption text-fg-3">{fw.desc}</p>
+              </div>
+              <div className="flex shrink-0 gap-2">
+                <Button size="sm" variant="primary" disabled={installingFw === fw.id} onClick={() => void installFramework(fw.id)}>
+                  {installingFw === fw.id ? <Spinner /> : "Installer"}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => void openUrl(fw.url)}>
+                  GitHub ↗
+                </Button>
+              </div>
+            </div>
+          ))}
         </div>
 
         {modsView && modsView.items.length > 0 && (

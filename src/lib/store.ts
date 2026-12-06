@@ -15,17 +15,12 @@ const SIMPLE_BG_KEY = "launchervi.simpleBg"
 const SIMPLE_BG_SHUFFLE_KEY = "launchervi.simpleBgShuffle"
 
 export const SIMPLE_BACKGROUNDS = [
-  { label: "Jason & Lucia 01", url: "/gta6/art/jason-lucia-01.webp" },
-  { label: "Jason & Lucia 02", url: "/gta6/art/jason-lucia-02.webp" },
-  { label: "Cover Art", url: "/gta6/art/cover-art.webp" },
-  { label: "Beach", url: "/gta6/art/beach.webp" },
-  { label: "Ambrosia", url: "/gta6/art/ambrosia.webp" },
-  { label: "Grassrivers", url: "/gta6/art/grassrivers.webp" },
-  { label: "Boobie Ike", url: "/gta6/art/boobie-ike.webp" },
-  { label: "Brian Heder", url: "/gta6/art/brian-heder.webp" },
-  { label: "Cal Hampton", url: "/gta6/art/cal-hampton.webp" },
-  { label: "Dre'Quan Priest", url: "/gta6/art/drequan-priest.webp" },
-  { label: "Album Cover", url: "/gta6/art/album-cover.webp" },
+  { label: "Neon Dusk", url: "/backdrops/neon-dusk.svg" },
+  { label: "Cyber Coast", url: "/backdrops/cyber-coast.svg" },
+  { label: "Midnight Peaks", url: "/backdrops/midnight-peaks.svg" },
+  { label: "Amber Horizon", url: "/backdrops/amber-horizon.svg" },
+  { label: "Violet Bay", url: "/backdrops/violet-bay.svg" },
+  { label: "Emerald Grid", url: "/backdrops/emerald-grid.svg" },
 ]
 
 function loadUiMode(): UiMode {
@@ -49,11 +44,11 @@ function loadSimpleBg(): string {
   try {
     if (loadSimpleBgShuffle()) {
       const idx = Math.floor(Math.random() * SIMPLE_BACKGROUNDS.length)
-      return SIMPLE_BACKGROUNDS[idx]?.url ?? "/gta6/art/jason-lucia-01.webp"
+      return SIMPLE_BACKGROUNDS[idx]?.url ?? "/backdrops/neon-dusk.svg"
     }
-    return localStorage.getItem(SIMPLE_BG_KEY) || "/gta6/art/jason-lucia-01.webp"
+    return localStorage.getItem(SIMPLE_BG_KEY) || "/backdrops/neon-dusk.svg"
   } catch {
-    return "/gta6/art/jason-lucia-01.webp"
+    return "/backdrops/neon-dusk.svg"
   }
 }
 
@@ -251,7 +246,7 @@ export const useStore = create<State>((set, get) => ({
     }
     if (simpleBgShuffle) {
       const idx = Math.floor(Math.random() * SIMPLE_BACKGROUNDS.length)
-      const bg = SIMPLE_BACKGROUNDS[idx]?.url ?? "/gta6/art/jason-lucia-01.webp"
+      const bg = SIMPLE_BACKGROUNDS[idx]?.url ?? "/backdrops/neon-dusk.svg"
       set({ simpleBgShuffle, simpleBg: bg })
     } else {
       set({ simpleBgShuffle })
