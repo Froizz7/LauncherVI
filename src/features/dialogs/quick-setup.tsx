@@ -13,8 +13,9 @@ import { act, pickFile, pickFolder, probeLink } from "@/lib/api"
 import { mainGpu, matchesCard, withSpec } from "@/lib/compat"
 import { modeLabel, recommendedMode, withMode } from "@/lib/format"
 import { useT } from "@/lib/i18n"
+import { exportFullProfile, importFullProfile, useProfileExportProps } from "@/lib/profile"
 import { allProjects, run, type UiMode, useStore } from "@/lib/store"
-import type { DetectedLocalProject, Graphics, LinkProbe, Project } from "@/lib/types"
+import type { DetectedLocalProject, LinkProbe, Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { chooseXboxFolder, SaveImportDialog } from "./save-import"
 
@@ -160,54 +161,9 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
     }
   }
 
-  const exportConfig = () => {
-    const payload = {
-      version: 1,
-      uiMode,
-      graphics: s.graphics,
-      launch_args: s.launch_args,
-      extra_env: s.extra_env,
-      ingame_bar: Boolean(s.ingame_bar),
-      save_protection: Boolean(s.save_protection),
-    }
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement("a")
-    a.href = url
-    a.download = "launchervi-config.json"
-    a.click()
-    URL.revokeObjectURL(url)
-    toast.success(fr ? "Configuration exportée (launchervi-config.json)." : "Configuration exported (launchervi-config.json).")
-  }
-
-  const importConfig = async (file: File) => {
-    try {
-      const data = JSON.parse(await file.text()) as {
-        uiMode?: UiMode
-        graphics?: Graphics
-        launch_args?: string
-        extra_env?: string
-        ingame_bar?: boolean
-        save_protection?: boolean
-      }
-      if (data.uiMode === "simple" || data.uiMode === "advanced") setUiMode(data.uiMode)
-      if (data.graphics) await run({ type: "set_default_graphics", graphics: data.graphics })
-      await run({
-        type: "set_settings",
-        patch: {
-          ...(typeof data.launch_args === "string" ? { launch_args: data.launch_args } : {}),
-          ...(typeof data.extra_env === "string" ? { extra_env: data.extra_env } : {}),
-          ...(typeof data.ingame_bar === "boolean" ? { ingame_bar: data.ingame_bar } : {}),
-        },
-      })
-      if (typeof data.save_protection === "boolean") {
-        await run({ type: "set_save_protection", enabled: data.save_protection })
-      }
-      toast.success(fr ? "Configuration importée." : "Configuration imported.")
-    } catch (e) {
-      toast.error(String(e))
-    }
-  }
+  const profileExportProps = useProfileExportProps(fr)
+  const exportConfig = () => exportFullProfile(snap, profileExportProps)
+  const importConfig = (file: File) => importFullProfile(file, fr)
 
   const steps = fr
     ? ["Jeu & PC", "Build", "Dépendances", "Options & Saves"]
@@ -517,11 +473,11 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                     variant="secondary"
                     disabled={snap.job.running}
                     onClick={async () => {
-                      const path = await pickFile("Import a build ZIP", [{ name: "Build ZIP", extensions: ["zip"] }])
+                      const path = await pickFile("Import a build archive", [{ name: "Build archive", extensions: ["zip", "7z", "rar"] }])
                       if (path) await run({ type: "import_build_zip", path })
                     }}
                   >
-                    <FileArchive /> {fr ? "Importer un -FULL.zip" : "Import -FULL.zip"}
+                    <FileArchive /> {fr ? "Importer archive (.zip/.7z/.rar)" : "Import archive (.zip/.7z/.rar)"}
                   </Button>
                 </div>
                 {offer && (
@@ -785,10 +741,10 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                 <FileArchive /> {fr ? "Importer sauvegarde ZIP" : "Import save ZIP"}
               </Button>
               <Button size="sm" variant="ghost" onClick={exportConfig}>
-                <Download /> {fr ? "Exporter config (.json)" : "Export config (.json)"}
+                <Download /> {fr ? "Exporter profil (.json)" : "Export profile (.json)"}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => fileInputRef.current?.click()}>
-                <Upload /> {fr ? "Importer config (.json)" : "Import config (.json)"}
+                <Upload /> {fr ? "Importer profil (.json)" : "Import profile (.json)"}
               </Button>
               <input
                 ref={fileInputRef}

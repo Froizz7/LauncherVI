@@ -1,5 +1,5 @@
-import { Fragment, useCallback, useEffect, useState } from "react"
-import { CheckCircle2, ExternalLink, FolderOpen, RefreshCw, Search, Sparkles, Star, X } from "lucide-react"
+import { Fragment, useCallback, useEffect, useRef, useState } from "react"
+import { CheckCircle2, Download, ExternalLink, FolderOpen, RefreshCw, Search, Sparkles, Star, Upload, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 import { Segmented } from "@/components/ui/segmented"
@@ -19,6 +19,7 @@ import { useSettingsSection } from "@/features/settings/sections"
 import { LanguageSelect } from "@/features/shared/language-select"
 import { useT as useT221 } from "@/i18n"
 import { openUrl, pickFile, pickFolder } from "@/lib/api"
+import { exportFullProfile, importFullProfile, useProfileExportProps } from "@/lib/profile"
 import { useDraft } from "@/lib/hooks"
 import { useT } from "@/lib/i18n"
 import { pawsUnlocked, setTheme, THEMES, type Theme, useTheme } from "@/lib/theme"
@@ -71,6 +72,8 @@ export function SettingsView() {
   const [env, setEnv] = useDraft(s.extra_env, (v) => void run({ type: "set_settings", patch: { extra_env: v } }))
   const [ramSpec, setRamSpec] = useState(s.spec_ram_gb != null ? String(s.spec_ram_gb) : "")
   const [vramSpec, setVramSpec] = useState(s.spec_vram_gb != null ? String(s.spec_vram_gb) : "")
+  const profileFileRef = useRef<HTMLInputElement | null>(null)
+  const profileExportProps = useProfileExportProps(lang === "fr")
   const busy = snap.job.running
 
   const sections: { id: Section; label: string }[] = [
@@ -153,6 +156,34 @@ export function SettingsView() {
                   />
                 </Row>
                 <NeverAskShareRow />
+                <Row
+                  label={lang === "fr" ? "Profil LauncherVI" : "LauncherVI profile"}
+                  hint={
+                    lang === "fr"
+                      ? "Exporte ou restaure en 1 fichier vos builds locaux, settings_path, switches LARP_*/DARNER_* et réglages d'apparence."
+                      : "Export or restore local builds, settings_path, LARP_*/DARNER_* switches, and appearance settings in 1 file."
+                  }
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button size="sm" variant="secondary" onClick={() => exportFullProfile(snap, profileExportProps)}>
+                      <Download /> {lang === "fr" ? "Exporter" : "Export"}
+                    </Button>
+                    <Button size="sm" variant="secondary" onClick={() => profileFileRef.current?.click()}>
+                      <Upload /> {lang === "fr" ? "Importer" : "Import"}
+                    </Button>
+                    <input
+                      ref={profileFileRef}
+                      type="file"
+                      accept=".json,application/json"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0]
+                        if (f) void importFullProfile(f, lang === "fr")
+                        e.target.value = ""
+                      }}
+                    />
+                  </div>
+                </Row>
               </Group>
 
               <Group title={t.pcSpecTitle} description={t.pcSpecHint}>

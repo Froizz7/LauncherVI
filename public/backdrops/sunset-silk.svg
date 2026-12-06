@@ -1,21 +1,36 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
   <defs>
     <linearGradient id="ss_bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0d0914"/>
-      <stop offset="52%" stop-color="#1e1028"/>
-      <stop offset="100%" stop-color="#2c1330"/>
+      <stop offset="0%" stop-color="#0b090c"/>
+      <stop offset="52%" stop-color="#140f12"/>
+      <stop offset="100%" stop-color="#1c120f"/>
     </linearGradient>
-    <radialGradient id="ss_a" cx="74%" cy="34%" r="50%">
-      <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.30"/>
-      <stop offset="55%" stop-color="#a855f7" stop-opacity="0.14"/>
-      <stop offset="100%" stop-color="#0d0914" stop-opacity="0"/>
+    <radialGradient id="ss_sun" cx="76%" cy="28%" r="54%">
+      <stop offset="0%" stop-color="#fb923c" stop-opacity="0.26"/>
+      <stop offset="45%" stop-color="#e11d48" stop-opacity="0.11"/>
+      <stop offset="100%" stop-color="#0b090c" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="ss_b" cx="26%" cy="76%" r="45%">
-      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.18"/>
-      <stop offset="100%" stop-color="#0d0914" stop-opacity="0"/>
+    <radialGradient id="ss_warm" cx="24%" cy="76%" r="50%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.16"/>
+      <stop offset="55%" stop-color="#b45309" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0b090c" stop-opacity="0"/>
     </radialGradient>
+    <linearGradient id="ss_ribbon1" x1="0" y1="0.3" x2="1" y2="0.7">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0"/>
+      <stop offset="38%" stop-color="#fb7185" stop-opacity="0.10"/>
+      <stop offset="70%" stop-color="#fdba74" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0b090c" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ss_ribbon2" x1="0" y1="0.8" x2="1" y2="0.2">
+      <stop offset="0%" stop-color="#0b090c" stop-opacity="0"/>
+      <stop offset="45%" stop-color="#f97316" stop-opacity="0.09"/>
+      <stop offset="80%" stop-color="#fda4af" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#0b090c" stop-opacity="0"/>
+    </linearGradient>
   </defs>
   <rect width="1920" height="1080" fill="url(#ss_bg)"/>
-  <rect width="1920" height="1080" fill="url(#ss_a)"/>
-  <rect width="1920" height="1080" fill="url(#ss_b)"/>
+  <rect width="1920" height="1080" fill="url(#ss_sun)"/>
+  <rect width="1920" height="1080" fill="url(#ss_warm)"/>
+  <path d="M-120,760 C340,620 760,860 1240,560 C1560,360 1780,420 2040,300 L2040,1080 L-120,1080 Z" fill="url(#ss_ribbon1)"/>
+  <path d="M-120,420 C420,560 880,260 1380,460 C1660,570 1840,500 2040,440 L2040,1080 L-120,1080 Z" fill="url(#ss_ribbon2)"/>
 </svg>

@@ -221,6 +221,14 @@ pub(crate) fn add(dir: &Path, source: &Path) -> Result<String, String> {
     if !source.is_file() {
         return Err(msg!("{file} is not a file."));
     }
+    if crate::build_zip::is_archive(source) {
+        std::fs::create_dir_all(dir).map_err(|e| msg!("Could not make the mods folder: {e}"))?;
+        let count = crate::build_zip::unpack_archive_raw(source, dir)?;
+        if count == 0 {
+            return Err(format!("Archive {file} is empty."));
+        }
+        return Ok(format!("{file} ({count} files)"));
+    }
     if present(dir, &file) {
         return Err(msg!("A mod named {file} is already in the mods folder."));
     }

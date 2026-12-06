@@ -1542,12 +1542,17 @@ impl App {
                     std::fs::create_dir_all(parent)
                         .map_err(|e| format!("Could not create target folder: {e}"))?;
                 }
-                let is_zip = src
-                    .extension()
-                    .and_then(|e| e.to_str())
-                    .is_some_and(|e| e.eq_ignore_ascii_case("zip"));
-                let (files, detected_version) = if is_zip {
-                    apply_local_zip(src, &target_exe)?
+                let is_archive = crate::build_zip::is_archive(src);
+                let (files, detected_version) = if is_archive {
+                    let is_zip = src
+                        .extension()
+                        .and_then(|e| e.to_str())
+                        .is_some_and(|e| e.eq_ignore_ascii_case("zip"));
+                    if is_zip {
+                        apply_local_zip(src, &target_exe)?
+                    } else {
+                        apply_local_archive(src, &target_exe)?
+                    }
                 } else {
                     std::fs::copy(src, &target_exe)
                         .map_err(|e| format!("Could not replace {}: {e}", target_exe.display()))?;
@@ -3440,6 +3445,122 @@ mod responsibility_tests {
 /// Replaces `target_exe` (or the whole package folder aligned around it) from `src` ZIP.
 /// Clears any existing `shader-replace` directory included in the archive and extracts any
 /// detected version string (`vX.Y.Z` from `BUILD.txt` or the archive name).
+fn apply_local_archive(src: &Path, target_exe: &Path) -> Result<(usize, Option<String>), String> {
+    let tmp = std::env::temp_dir().join(format!("lvi-local-arch-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let res = (|| -> Result<(usize, Option<String>), String> {
+        crate::build_zip::unpack_archive_raw(src, &tmp)?;
+        let mut exes: Vec<PathBuf> = Vec::new();
+        let mut files: Vec<(PathBuf, Vec<String>)> = Vec::new();
+        let mut stack = vec![tmp.clone()];
+        while let Some(dir) = stack.pop() {
+            for entry in std::fs::read_dir(&dir).map_err(|e| e.to_string())? {
+                let entry = entry.map_err(|e| e.to_string())?;
+                let p = entry.path();
+                if p.is_dir() {
+                    stack.push(p);
+                } else {
+                    let rel = p.strip_prefix(&tmp).unwrap_or(&p);
+                    let parts: Vec<String> = rel
+                        .components()
+                        .filter_map(|c| match c {
+                            std::path::Component::Normal(s) => s.to_str().map(str::to_owned),
+                            _ => None,
+                        })
+                        .collect();
+                    if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) {
+                        exes.push(p.clone());
+                    }
+                    files.push((p, parts));
+                }
+            }
+        }
+        let target_name = target_exe
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        let chosen = exes
+            .iter()
+            .find(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.eq_ignore_ascii_case(&target_name)))
+            .or_else(|| exes.first())
+            .ok_or("No .exe found inside the archive.")?;
+        if files.len() <= 1 {
+            std::fs::copy(chosen, target_exe)
+                .map_err(|e| format!("Could not write {}: {e}", target_exe.display()))?;
+            let ver = src.file_stem().and_then(|s| s.to_str()).and_then(extract_version_tag);
+            return Ok((1, ver));
+        }
+        let chosen_parts: Vec<String> = chosen
+            .strip_prefix(&tmp)
+            .unwrap_or(chosen)
+            .components()
+            .filter_map(|c| match c {
+                std::path::Component::Normal(s) => s.to_str().map(str::to_owned),
+                _ => None,
+            })
+            .collect();
+        let dir_parts = &chosen_parts[..chosen_parts.len().saturating_sub(1)];
+        let target_parent = target_exe.parent().ok_or("Target executable has no parent folder.")?;
+        let target_comps: Vec<String> = target_parent
+            .components()
+            .filter_map(|c| match c {
+                std::path::Component::Normal(s) => s.to_str().map(str::to_owned),
+                _ => None,
+            })
+            .collect();
+        let mut matched = 0usize;
+        while matched < dir_parts.len() && matched < target_comps.len() {
+            if !dir_parts[dir_parts.len() - 1 - matched]
+                .eq_ignore_ascii_case(&target_comps[target_comps.len() - 1 - matched])
+            {
+                break;
+            }
+            matched += 1;
+        }
+        let strip_prefix = if matched > 0 { &dir_parts[..dir_parts.len() - matched] } else { dir_parts };
+        let mut dest_root = target_parent.to_path_buf();
+        for _ in 0..matched {
+            if let Some(p) = dest_root.parent() {
+                dest_root = p.to_path_buf();
+            }
+        }
+        let mut extracted = 0usize;
+        let mut build_txt: Option<String> = None;
+        for (src_path, parts) in &files {
+            let rel = if !strip_prefix.is_empty() && parts.starts_with(strip_prefix) {
+                &parts[strip_prefix.len()..]
+            } else if strip_prefix.is_empty() {
+                parts.as_slice()
+            } else {
+                continue;
+            };
+            if rel.is_empty() {
+                continue;
+            }
+            let mut out_path = dest_root.clone();
+            for p in rel {
+                out_path.push(p);
+            }
+            if let Some(parent) = out_path.parent() {
+                std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+            }
+            if rel.last().is_some_and(|n| n.eq_ignore_ascii_case("BUILD.txt")) {
+                build_txt = std::fs::read_to_string(src_path).ok();
+            }
+            std::fs::copy(src_path, &out_path).map_err(|e| e.to_string())?;
+            extracted += 1;
+        }
+        let ver = build_txt
+            .as_deref()
+            .and_then(extract_version_tag)
+            .or_else(|| src.file_stem().and_then(|s| s.to_str()).and_then(extract_version_tag));
+        Ok((extracted, ver))
+    })();
+    let _ = std::fs::remove_dir_all(&tmp);
+    res
+}
+
 fn apply_local_zip(src: &Path, target_exe: &Path) -> Result<(usize, Option<String>), String> {
     let f = std::fs::File::open(src).map_err(|e| format!("Could not open ZIP: {e}"))?;
     let mut arch = zip::ZipArchive::new(f).map_err(|e| format!("Invalid ZIP archive: {e}"))?;

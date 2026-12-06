@@ -214,7 +214,7 @@ export function MoreMenu({ project: p, onRename }: { project: Project; onRename?
           <MenuItem
             disabled={busy}
             onSelect={async () => {
-              const picked = await pickFile(t.replaceExeBtn, [{ name: "Archive / Executable", extensions: ["zip", "exe"] }])
+              const picked = await pickFile(t.replaceExeBtn, [{ name: "Archive / Executable", extensions: ["zip", "7z", "rar", "exe"] }])
               if (!picked) return
               try {
                 const res = await act<{ path: string; files?: number; version?: string | null }>({

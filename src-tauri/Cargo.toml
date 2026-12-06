@@ -1,6 +1,6 @@
 [package]
 name = "launchervi"
-version = "2.5.1"
+version = "2.5.2"
 edition = "2021"
 rust-version = "1.82"
 description = "LauncherVI: enhanced community launcher for VIctory-based projects with Command Hub dashboard, submodule sync, and resilient tool setup. Forked from VILauncher and Mandyhub."
@@ -29,6 +29,7 @@ ureq = { version = "2.10", features = ["json", "proxy-from-env"] }
 url = "2"
 ring = "0.17"
 zip = { version = "9.8.2", default-features = false, features = ["deflate"] }
+sevenz-rust = "0.6"
 regex = { version = "1", default-features = false, features = ["std", "unicode-perl"] }
 
 [target.'cfg(windows)'.dependencies]

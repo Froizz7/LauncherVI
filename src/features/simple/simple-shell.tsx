@@ -1,6 +1,6 @@
 import { convertFileSrc } from "@tauri-apps/api/core"
 import { Check, CheckCircle2, Eye, FolderOpen, PanelLeftClose, PanelLeftOpen, Plus, Radiation, RefreshCw, Search, SlidersHorizontal, Sparkles, Star, Trash2 } from "lucide-react"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import { ProjectAvatar } from "@/components/art/project-avatar"
 import { JobCard } from "@/components/shell/job-card"
@@ -14,7 +14,6 @@ import { MoreMenu } from "@/features/library/hero"
 import { PrimaryAction } from "@/features/library/primary-action"
 import { ProjectTabs } from "@/features/library/project-tabs"
 import { hasVersions } from "@/features/library/versions-list"
-import { SettingsView } from "@/features/settings/settings-view"
 import { LauncherUpdate } from "@/features/shared/launcher-update"
 import { useT as useT221 } from "@/i18n"
 import { act, openUrl, pickFile } from "@/lib/api"
@@ -28,6 +27,8 @@ import { cn } from "@/lib/utils"
 
 type SimplePage = "builds" | "mods" | "settings"
 type SimpleFilter = "all" | "installed" | "fit" | "custom"
+
+const SettingsView = lazy(() => import("@/features/settings/settings-view").then((m) => ({ default: m.SettingsView })))
 type SimpleGpu = "all" | "nvidia" | "amd" | "intel"
 
 const MOD_RUNTIMES = ["VIctory-NVIDIA", "VIctory-Hydra", "VIctoryUnified", "Project Neptune", "Leonida family", "VIper"]
@@ -480,7 +481,9 @@ export function SimpleShell() {
           <SimpleModsPage />
         ) : (
           <div className="min-h-0 flex-1 overflow-hidden bg-[#0e0e11]">
-            <SettingsView />
+            <Suspense fallback={<div className="flex h-full items-center justify-center"><Spinner /></div>}>
+              <SettingsView />
+            </Suspense>
           </div>
         )}
       </div>

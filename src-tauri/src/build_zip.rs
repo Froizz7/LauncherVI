@@ -62,9 +62,228 @@ pub enum Extracted {
     Source,
 }
 
+pub fn is_archive(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|ext| {
+            ext.eq_ignore_ascii_case("zip")
+                || ext.eq_ignore_ascii_case("7z")
+                || ext.eq_ignore_ascii_case("rar")
+        })
+}
+
+fn is_7z(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("7z"))
+}
+
+fn is_rar(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("rar"))
+}
+
+/// Unpacks a `.zip`, `.7z`, or `.rar` archive into `destination`, returning the number of extracted files.
+pub fn unpack_archive_raw(input: &Path, destination: &Path) -> Result<usize, String> {
+    fs::create_dir_all(destination).map_err(|error| error.to_string())?;
+    if is_7z(input) {
+        unpack_7z(input, destination).map_err(|error| error.to_string())
+    } else if is_rar(input) {
+        unpack_rar(input, destination).map_err(|error| error.to_string())
+    } else {
+        let file = File::open(input).map_err(|error| error.to_string())?;
+        let mut zip = zip::ZipArchive::new(file).map_err(|error| error.to_string())?;
+        unpack_zip_raw(&mut zip, destination).map_err(|error| error.to_string())
+    }
+}
+
+fn unpack_zip_raw(zip: &mut zip::ZipArchive<File>, destination: &Path) -> io::Result<usize> {
+    if zip.len() > 50_000 {
+        return Err(io::Error::other(msg_str!(
+            "The build ZIP contains too many entries."
+        )));
+    }
+    let mut remaining = MAX_EXPANDED_BYTES;
+    let mut count = 0usize;
+    for index in 0..zip.len() {
+        let mut entry = zip.by_index(index)?;
+        let raw = entry.name()?.into_owned();
+        let parts = match entry_parts(&raw) {
+            Some(parts) if !parts.is_empty() => parts,
+            Some(_) if entry.is_dir() => continue,
+            _ => {
+                let entry: String = raw.chars().filter(|ch| !ch.is_control()).collect();
+                return Err(io::Error::other(msg!(
+                    "The build ZIP contains an unsafe file path: {entry}"
+                )));
+            }
+        };
+        let relative: PathBuf = parts.iter().collect();
+        let output = destination.join(&relative);
+        if entry.is_dir() {
+            fs::create_dir_all(output)?;
+            continue;
+        }
+        if entry.is_symlink() {
+            continue;
+        }
+        if entry.size() > remaining {
+            return Err(io::Error::other(msg_str!("The extracted build exceeds 8 GiB.")));
+        }
+        fs::create_dir_all(output.parent().expect("extracted file has a parent"))?;
+        let mut file = OpenOptions::new().write(true).create_new(true).open(&output)?;
+        let written = io::copy(&mut io::Read::take(&mut entry, remaining + 1), &mut file)?;
+        remaining = remaining
+            .checked_sub(written)
+            .ok_or_else(|| io::Error::other(msg_str!("The extracted build exceeds 8 GiB.")))?;
+        count += 1;
+    }
+    Ok(count)
+}
+
+fn unpack_7z(input: &Path, destination: &Path) -> io::Result<usize> {
+    let mut remaining = MAX_EXPANDED_BYTES;
+    let mut count = 0usize;
+    sevenz_rust::decompress_file_with_extract_fn(input, destination, |entry, reader, _| {
+        let raw = entry.name();
+        let parts = match entry_parts(raw) {
+            Some(parts) if !parts.is_empty() => parts,
+            Some(_) if entry.is_directory() => return Ok(true),
+            _ => {
+                let safe: String = raw.chars().filter(|ch| !ch.is_control()).collect();
+                return Err(sevenz_rust::Error::other(format!(
+                    "The 7z archive contains an unsafe file path: {safe}"
+                )));
+            }
+        };
+        let relative: PathBuf = parts.iter().collect();
+        let output = destination.join(&relative);
+        if entry.is_directory() {
+            fs::create_dir_all(&output)?;
+            return Ok(true);
+        }
+        if entry.size() > remaining {
+            return Err(sevenz_rust::Error::other("The extracted archive exceeds 8 GiB."));
+        }
+        if let Some(parent) = output.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let mut file = OpenOptions::new().write(true).create(true).truncate(true).open(&output)?;
+        let written = io::copy(&mut io::Read::take(reader, remaining + 1), &mut file)?;
+        remaining = remaining
+            .checked_sub(written)
+            .ok_or_else(|| sevenz_rust::Error::other("The extracted archive exceeds 8 GiB."))?;
+        count += 1;
+        Ok(true)
+    })
+    .map_err(|e| io::Error::other(format!("Invalid 7z archive: {e}")))?;
+    Ok(count)
+}
+
+fn unpack_rar(input: &Path, destination: &Path) -> io::Result<usize> {
+    let candidates: &[(&str, &[&str])] = &[
+        ("7z", &["x", "-y"]),
+        #[cfg(windows)]
+        ("C:\\Program Files\\7-Zip\\7z.exe", &["x", "-y"]),
+        #[cfg(windows)]
+        ("C:\\Program Files (x86)\\7-Zip\\7z.exe", &["x", "-y"]),
+        #[cfg(not(windows))]
+        ("7za", &["x", "-y"]),
+        ("unrar", &["x", "-o+"]),
+        #[cfg(windows)]
+        ("C:\\Program Files\\WinRAR\\UnRAR.exe", &["x", "-o+"]),
+        #[cfg(not(windows))]
+        ("unar", &["-f"]),
+    ];
+    let mut ran = false;
+    let mut last_err = String::new();
+    for (bin, base_args) in candidates {
+        let mut cmd = std::process::Command::new(bin);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt as _;
+            cmd.creation_flags(0x08000000);
+        }
+        for a in *base_args {
+            cmd.arg(a);
+        }
+        if bin.ends_with("7z") || bin.ends_with("7z.exe") || bin.ends_with("7za") {
+            cmd.arg(format!("-o{}", destination.display()));
+            cmd.arg(input);
+        } else if bin.ends_with("unar") {
+            cmd.arg("-o").arg(destination).arg(input);
+        } else {
+            cmd.arg(input).arg(destination);
+        }
+        match cmd.output() {
+            Ok(out) if out.status.success() => {
+                ran = true;
+                break;
+            }
+            Ok(out) => {
+                last_err = String::from_utf8_lossy(&out.stderr).trim().to_owned();
+                ran = true;
+            }
+            Err(_) => continue,
+        }
+    }
+    if !ran {
+        return Err(io::Error::other(
+            "Archives .rar : installez 7-Zip ou WinRAR/unrar (ou utilisez un fichier .zip / .7z).",
+        ));
+    }
+    let mut count = 0usize;
+    let mut total_bytes = 0u64;
+    let mut stack = vec![destination.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        for entry in fs::read_dir(&dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            let meta = fs::symlink_metadata(&path)?;
+            if meta.file_type().is_symlink() {
+                let _ = fs::remove_file(&path);
+                continue;
+            }
+            if meta.is_dir() {
+                stack.push(path);
+            } else {
+                total_bytes = total_bytes.saturating_add(meta.len());
+                if total_bytes > MAX_EXPANDED_BYTES {
+                    return Err(io::Error::other(msg_str!("The extracted build exceeds 8 GiB.")));
+                }
+                count += 1;
+            }
+        }
+    }
+    if count == 0 {
+        return Err(io::Error::other(if last_err.is_empty() {
+            "Could not extract .rar archive.".to_owned()
+        } else {
+            format!("Could not extract .rar archive: {last_err}")
+        }));
+    }
+    Ok(count)
+}
+
 /// Unpacks `input` into `destination`. `names` are the project's names (its repo, its title,
 /// the download's name): among several programs, the one named like them is the one to run.
 pub fn extract(input: &Path, destination: &Path, names: &[&str]) -> Result<Extracted, String> {
+    if is_7z(input) || is_rar(input) {
+        fs::create_dir(destination).map_err(|error| error.to_string())?;
+        let result = (|| -> io::Result<Extracted> {
+            if is_7z(input) {
+                unpack_7z(input, destination)?;
+            } else {
+                unpack_rar(input, destination)?;
+            }
+            inspect_extracted_dir(destination, names)
+        })();
+        if result.is_err() {
+            let _ = fs::remove_dir_all(destination);
+        }
+        return result.map_err(|error| error.to_string());
+    }
     let file = File::open(input).map_err(|error| error.to_string())?;
     let mut zip = zip::ZipArchive::new(file).map_err(|error| error.to_string())?;
     fs::create_dir(destination).map_err(|error| error.to_string())?;
@@ -73,6 +292,53 @@ pub fn extract(input: &Path, destination: &Path, names: &[&str]) -> Result<Extra
         let _ = fs::remove_dir_all(destination);
     }
     result.map_err(|error| error.to_string())
+}
+
+fn inspect_extracted_dir(destination: &Path, names: &[&str]) -> io::Result<Extracted> {
+    let mut executables = Vec::new();
+    let mut bundles = Vec::new();
+    let mut scripts = Vec::new();
+    let mut manifest = false;
+    let mut stack = vec![destination.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        for entry in fs::read_dir(&dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            let relative = path.strip_prefix(destination).unwrap_or(&path).to_path_buf();
+            if path.is_dir() {
+                if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("app")) {
+                    bundles.push(relative);
+                } else {
+                    stack.push(path);
+                }
+                continue;
+            }
+            if relative.file_name().is_some_and(|file| file == "Cargo.toml")
+                && relative.components().count() <= 2
+            {
+                manifest = true;
+            }
+            let extension = relative
+                .extension()
+                .map(|ext| ext.to_string_lossy().to_ascii_lowercase());
+            let library = extension
+                .as_deref()
+                .is_some_and(|ext| LIBRARY_EXTENSIONS.contains(&ext));
+            let executable = extension.as_deref() == Some("exe")
+                || (!library && crate::platform::binary_kind(&path) != crate::platform::Binary::Unknown);
+            if executable {
+                crate::platform::make_executable(&path);
+                executables.push(relative);
+            } else if relative.components().count() <= 2
+                && relative.extension().is_some_and(|ext| {
+                    ext.eq_ignore_ascii_case("cmd") || ext.eq_ignore_ascii_case("bat")
+                })
+            {
+                scripts.push(relative);
+            }
+        }
+    }
+    finalize_extracted(destination, names, executables, bundles, scripts, manifest)
 }
 
 fn extract_contents(
@@ -178,6 +444,17 @@ fn extract_contents(
             scripts.push(relative);
         }
     }
+    finalize_extracted(destination, names, executables, bundles, scripts, manifest)
+}
+
+fn finalize_extracted(
+    destination: &Path,
+    names: &[&str],
+    executables: Vec<PathBuf>,
+    bundles: Vec<PathBuf>,
+    scripts: Vec<PathBuf>,
+    manifest: bool,
+) -> io::Result<Extracted> {
     // Apple's quarantine would block a freshly unpacked game on first start.
     crate::platform::clear_quarantine(destination);
     let mut victory = executables.iter().filter(|path| is_victory(path));

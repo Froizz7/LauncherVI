@@ -581,10 +581,6 @@ fn find_game_settings_xml(data_dir: &Path) -> Option<PathBuf> {
     None
 }
 
-pub(crate) fn victory_home_view_in(home: &Path) -> VictoryHomeView {
-    victory_home_view_for(home, None)
-}
-
 pub(crate) fn victory_home_view_for(home: &Path, engine_hint: Option<&str>) -> VictoryHomeView {
     let exists = home.is_dir();
     let settings_name = resolve_settings_name(home, engine_hint);
@@ -665,10 +661,6 @@ pub(crate) fn victory_home_view_for(home: &Path, engine_hint: Option<&str>) -> V
         save_slots,
         logs: collect_logs_in(home),
     }
-}
-
-pub(crate) fn save_victory_settings_in(home: &Path, text: &str) -> Result<(), String> {
-    save_victory_settings_for(home, None, text)
 }
 
 pub(crate) fn save_victory_settings_for(
@@ -772,9 +764,9 @@ mod tests {
         std::fs::write(&cache_file, b"drop-cache").unwrap();
         std::fs::write(&warmed_file, b"drop-warmed").unwrap();
 
-        save_victory_settings_in(&root, "VICTORY_FULLSCREEN=1\r\n").unwrap();
+        save_victory_settings_for(&root, None, "VICTORY_FULLSCREEN=1\r\n").unwrap();
         save_victory_bindings_in(&root, "Sensitivity = 0.135\r\nMoveUp = W\r\n").unwrap();
-        let view = victory_home_view_in(&root);
+        let view = victory_home_view_for(&root, None);
         assert!(view.settings_exists);
         assert_eq!(view.settings_text, "VICTORY_FULLSCREEN=1\n");
         assert!(view.bindings_exists);

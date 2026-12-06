@@ -24,7 +24,7 @@ export function ModsGroups() {
   const active = runtimes.find((r) => r.id === runtime) ?? runtimes[0]
 
   const add = async () => {
-    const path = await pickFile(t("settings.mods.pickTitle"), [{ name: t("settings.mods.filterName"), extensions: ["dll", "asi"] }])
+    const path = await pickFile(t("settings.mods.pickTitle"), [{ name: t("settings.mods.filterName"), extensions: ["dll", "asi", "zip", "7z", "rar"] }])
     if (!path) return
     const file = await run<string>({ type: "mod_add", path, runtime: active.id })
     if (file) toast.success(t("settings.mods.added", { file }))

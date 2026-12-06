@@ -192,7 +192,7 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose(): void }) {
                 variant="primary"
                 disabled={busy}
                 onClick={async () => {
-                  const path = await pickFile("Import a build ZIP", [{ name: "Build ZIP", extensions: ["zip"] }])
+                  const path = await pickFile("Import a build archive", [{ name: "Build archive", extensions: ["zip", "7z", "rar"] }])
                   if (!path) return
                   if (acknowledged.includes("import-repo")) importZip(path)
                   else {
@@ -1119,7 +1119,7 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
                   variant="secondary"
                   disabled={replacing}
                   onClick={async () => {
-                    const picked = await pickFile(t.replaceExeBtn, [{ name: "Executable / Archive", extensions: ["exe", "zip"] }])
+                    const picked = await pickFile(t.replaceExeBtn, [{ name: "Executable / Archive", extensions: ["exe", "zip", "7z", "rar"] }])
                     if (!picked) return
                     setReplacing(true)
                     setError(null)
