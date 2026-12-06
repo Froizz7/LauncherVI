@@ -25,14 +25,20 @@ const KNOWN_NEEDS: Record<string, Needs> = {
   "sandbar-developer/victory-sandbar": { meshShaders: true, uploadHeaps: true },
   "vix0e0e/victory-lite": { meshShaders: true },
   "readmet3xt-lab/foxhound": { meshShaders: true },
+  "gamingwithhomie/larp": { meshShaders: true },
 }
 
 /** The Windows build that first offers GPU upload heaps: Windows 11 24H2. */
 export const UPLOAD_HEAPS_BUILD = 26100
 
 /** What `p` needs of the graphics card, or null when it needs nothing known. */
-export function needsOf(p: Pick<Project, "repo">): Needs | null {
-  return KNOWN_NEEDS[p.repo.toLowerCase()] ?? null
+export function needsOf(p: Pick<Project, "repo"> & { is_larp?: boolean; launch_profile?: string | null }): Needs | null {
+  const repo = p.repo.toLowerCase()
+  if (KNOWN_NEEDS[repo]) return KNOWN_NEEDS[repo]
+  if (p.is_larp || p.launch_profile === "larp" || repo.includes("gamingwithhomie/larp")) {
+    return { meshShaders: true }
+  }
+  return null
 }
 
 /** Why a build can't have what it needs, most basic first. */

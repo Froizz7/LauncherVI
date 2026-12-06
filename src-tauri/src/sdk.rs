@@ -633,10 +633,6 @@ pub(crate) fn victory_home_view_in(home: &Path) -> VictoryHomeView {
     }
 }
 
-pub(crate) fn victory_home_view() -> VictoryHomeView {
-    victory_home_view_in(&victory_home())
-}
-
 pub(crate) fn save_victory_settings_in(home: &Path, text: &str) -> Result<(), String> {
     let settings_name = if home
         .file_name()

@@ -77,6 +77,14 @@ pub(crate) fn configure_background_command(c: &mut Command) {
     let _ = c;
 }
 
+/// Gives a spawned game its own console window when the user asked for one.
+pub(crate) fn configure_console_command(c: &mut Command) {
+    #[cfg(windows)]
+    windows::show_console(c);
+    #[cfg(not(windows))]
+    let _ = c;
+}
+
 /// The folders the build tools are installed to. Empty on Windows (its
 /// installers write the `PATH` themselves).
 pub(crate) fn tool_dirs() -> Vec<PathBuf> {

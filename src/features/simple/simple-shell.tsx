@@ -1,8 +1,9 @@
 import { convertFileSrc } from "@tauri-apps/api/core"
-import { Check, CheckCircle2, Eye, FolderOpen, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, Search, SlidersHorizontal, Star, Trash2 } from "lucide-react"
+import { Check, CheckCircle2, Eye, FolderOpen, PanelLeftClose, PanelLeftOpen, Plus, Radiation, RefreshCw, Search, SlidersHorizontal, Star, Trash2 } from "lucide-react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import { ProjectAvatar } from "@/components/art/project-avatar"
+import { JobCard } from "@/components/shell/job-card"
 import { WindowControls } from "@/components/shell/window-controls"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -12,6 +13,7 @@ import { Switch } from "@/components/ui/switch"
 import { MoreMenu } from "@/features/library/hero"
 import { PrimaryAction } from "@/features/library/primary-action"
 import { ProjectTabs } from "@/features/library/project-tabs"
+import { hasVersions } from "@/features/library/versions-list"
 import { SettingsView } from "@/features/settings/settings-view"
 import { LauncherUpdate } from "@/features/shared/launcher-update"
 import { useT as useT221 } from "@/i18n"
@@ -177,6 +179,7 @@ export function SimpleShell() {
                       }
                     >
                       <Check className={cn("size-3.5", snap.settings.show_nuked ? "opacity-100 text-accent-fg" : "opacity-0")} />
+                      <Radiation className="size-3.5 text-fg-3" />
                       {t.showNukedLabel}
                     </MenuItem>
                     <MenuItem onSelect={() => void run({ type: "set_show_hidden", value: !snap.settings.show_hidden })}>
@@ -236,6 +239,7 @@ export function SimpleShell() {
 
           {!folded && (
             <div className="space-y-2 px-2.5 pb-2">
+              <JobCard />
               <LauncherUpdate />
             </div>
           )}
@@ -335,9 +339,71 @@ export function SimpleShell() {
                   <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-white/85">
                     {screenshot ? t.descriptionHidden : active.summary}
                   </p>
-                  <div className="mt-6 flex items-center gap-3">
+                  <div className="mt-6 flex flex-wrap items-center gap-3">
                     <PrimaryAction project={active} />
                     <MoreMenu project={active} />
+                    {active.launch_profile && (
+                      <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-white/12 bg-black/45 px-2.5 py-1.5 text-[12px] text-white/90">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void run({
+                              type: "set_project_graphics",
+                              repo: active.repo,
+                              graphics: { ...active.launch.graphics, series_s: !active.launch.graphics.series_s },
+                            })
+                          }
+                          className="cursor-pointer rounded bg-white/10 px-2 py-0.5 font-medium hover:bg-white/20"
+                        >
+                          {active.launch.graphics.series_s ? "Series S" : "Series X"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const rates: (number | null)[] = [null, 30, 40, 60]
+                            const rt = active.launch.graphics.runtime ?? { frame_rate: null, stream_budget: false, skip_intro: true }
+                            const next = rates[(rates.indexOf(rt.frame_rate) + 1) % rates.length]
+                            void run({
+                              type: "set_project_graphics",
+                              repo: active.repo,
+                              graphics: { ...active.launch.graphics, runtime: { ...rt, frame_rate: next } },
+                            })
+                          }}
+                          className="cursor-pointer rounded bg-white/10 px-2 py-0.5 font-medium tabular-nums hover:bg-white/20"
+                        >
+                          {active.launch.graphics.runtime?.frame_rate ?? 60} FPS
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const rt = active.launch.graphics.runtime ?? { frame_rate: null, stream_budget: false, skip_intro: true }
+                            void run({
+                              type: "set_project_graphics",
+                              repo: active.repo,
+                              graphics: { ...active.launch.graphics, runtime: { ...rt, skip_intro: !rt.skip_intro } },
+                            })
+                          }}
+                          className={cn(
+                            "cursor-pointer rounded px-2 py-0.5 font-medium transition-colors",
+                            (active.launch.graphics.runtime?.skip_intro ?? true) ? "bg-accent/30 text-accent-fg" : "bg-white/10 text-white/60 hover:bg-white/20",
+                          )}
+                        >
+                          Skip intro
+                        </button>
+                      </div>
+                    )}
+                    {hasVersions(active) && (
+                      <Button
+                        size="md"
+                        variant="secondary"
+                        onClick={() => {
+                          useStore.getState().setTab("changes")
+                          document.getElementById("simple-project-tabs")?.scrollIntoView({ behavior: "smooth" })
+                        }}
+                      >
+                        Versions
+                      </Button>
+                    )}
                   </div>
                   <div className="mt-3.5 flex items-center gap-2 text-[13px] text-white/80">
                     {active.installed ? (
@@ -388,7 +454,7 @@ export function SimpleShell() {
             </div>
 
             {active && (
-              <div className="bg-[#0e0e11] pt-6">
+              <div id="simple-project-tabs" className="bg-[#0e0e11] pt-6">
                 <ProjectTabs project={active} />
               </div>
             )}

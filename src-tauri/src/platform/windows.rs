@@ -19,6 +19,13 @@ pub(super) fn hide_window(c: &mut Command) {
     c.creation_flags(CREATE_NO_WINDOW);
 }
 
+/// Opens a dedicated console window for a spawned program.
+pub(super) fn show_console(c: &mut Command) {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
+    c.creation_flags(CREATE_NEW_CONSOLE);
+}
+
 /// Opens a web link in the default browser with ShellExecuteW, the way the shell opens one.
 /// `explorer.exe <link>` took a link it could not read as one (a long one, say) for a folder
 /// and opened Documents (issue #104). The call runs on its own thread, set up for COM as

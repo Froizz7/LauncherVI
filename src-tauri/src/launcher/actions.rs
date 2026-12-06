@@ -1516,53 +1516,38 @@ impl App {
                     .extension()
                     .and_then(|e| e.to_str())
                     .is_some_and(|e| e.eq_ignore_ascii_case("zip"));
-                if is_zip {
-                    let f = std::fs::File::open(src)
-                        .map_err(|e| format!("Could not open ZIP: {e}"))?;
-                    let mut arch = zip::ZipArchive::new(f)
-                        .map_err(|e| format!("Invalid ZIP archive: {e}"))?;
-                    let mut chosen: Option<usize> = None;
-                    let target_name = target_exe
-                        .file_name()
-                        .and_then(|n| n.to_str())
-                        .unwrap_or("")
-                        .to_ascii_lowercase();
-                    for i in 0..arch.len() {
-                        let entry = arch.by_index(i).map_err(|e| e.to_string())?;
-                        if entry.is_dir() {
-                            continue;
-                        }
-                        let lower = entry.name().map_err(|e| e.to_string())?.to_ascii_lowercase();
-                        if !lower.ends_with(".exe") {
-                            continue;
-                        }
-                        if !target_name.is_empty() && lower.ends_with(&target_name) {
-                            chosen = Some(i);
-                            break;
-                        }
-                        if lower.ends_with("darner.exe")
-                            || lower.ends_with("victory.exe")
-                            || lower.ends_with("leonida.exe")
-                            || lower.ends_with("larp.exe")
-                        {
-                            chosen = Some(i);
-                        } else if chosen.is_none() {
-                            chosen = Some(i);
-                        }
-                    }
-                    let idx = chosen.ok_or("No .exe found inside the ZIP archive.")?;
-                    let mut entry = arch.by_index(idx).map_err(|e| e.to_string())?;
-                    let mut out = std::fs::File::create(&target_exe)
-                        .map_err(|e| format!("Could not write {}: {e}", target_exe.display()))?;
-                    std::io::copy(&mut entry, &mut out)
-                        .map_err(|e| format!("Could not extract executable: {e}"))?;
+                let (files, detected_version) = if is_zip {
+                    apply_local_zip(src, &target_exe)?
                 } else {
                     std::fs::copy(src, &target_exe)
                         .map_err(|e| format!("Could not replace {}: {e}", target_exe.display()))?;
+                    (1usize, None)
+                };
+                if let Some(ref ver) = detected_version {
+                    self.launch_mut(&repo).version_override = Some(ver.clone());
+                    self.tidy_launch(&repo);
+                    let key = project_key(&repo);
+                    if let Some(custom) = self
+                        .saved
+                        .custom
+                        .iter_mut()
+                        .find(|c| project_key(&c.repo) == key)
+                    {
+                        custom.name = replace_version_tag(&custom.name, ver);
+                        custom.summary = replace_version_tag(&custom.summary, ver);
+                    }
+                    if let Some(profile) = crate::launch_profile::for_program(&target_exe) {
+                        let cache = run_cache(&repo, Path::new(&self.saved.game_dir));
+                        let _ = profile.clear_for_version(&cache, ver);
+                    }
                 }
                 self.installed_cache.lock().unwrap().remove(&repo);
                 self.repos.lock().unwrap().remove(&repo);
-                json!({ "path": target_exe.display().to_string() })
+                json!({
+                    "path": target_exe.display().to_string(),
+                    "files": files,
+                    "version": detected_version,
+                })
             }
             Action::ExportProfile { repo, dest_zip } => {
                 use std::io::Write;
@@ -3285,6 +3270,228 @@ mod responsibility_tests {
         assert_eq!(known_responsibility("Import-Repo"), None);
         assert_eq!(known_responsibility("import-repo "), None);
         assert_eq!(known_responsibility("../settings"), None);
+    }
+
+    #[test]
+    fn apply_local_zip_updates_package_clears_shader_replace_and_reads_version() {
+        let root = std::env::temp_dir().join(format!("lvi-local-zip-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let target_exe = root.join("Larp").join("bin").join("larp.exe");
+        let sr = root.join("Larp").join("bin").join("shader-replace");
+        std::fs::create_dir_all(&sr).unwrap();
+        std::fs::write(&target_exe, b"old-exe").unwrap();
+        std::fs::write(sr.join("stale.dxil"), b"old-dxil").unwrap();
+
+        let zip_path = root.join("larp-v1.1.6-windows-nvidia-UPDATE.zip");
+        {
+            let file = std::fs::File::create(&zip_path).unwrap();
+            let mut zw = zip::ZipWriter::new(file);
+            let opts = zip::write::SimpleFileOptions::default();
+            zw.start_file("Larp/BUILD.txt", opts).unwrap();
+            std::io::Write::write_all(&mut zw, b"larp v1.1.6 (main)\n").unwrap();
+            zw.start_file("Larp/bin/larp.exe", opts).unwrap();
+            std::io::Write::write_all(&mut zw, b"new-exe").unwrap();
+            zw.start_file("Larp/bin/shader-replace/fresh.dxil", opts).unwrap();
+            std::io::Write::write_all(&mut zw, b"new-dxil").unwrap();
+            zw.finish().unwrap();
+        }
+
+        let (count, ver) = super::apply_local_zip(&zip_path, &target_exe).unwrap();
+        assert_eq!(count, 3);
+        assert_eq!(ver.as_deref(), Some("v1.1.6"));
+        assert_eq!(std::fs::read(&target_exe).unwrap(), b"new-exe");
+        assert!(!sr.join("stale.dxil").exists());
+        assert_eq!(std::fs::read(sr.join("fresh.dxil")).unwrap(), b"new-dxil");
+        assert_eq!(
+            super::replace_version_tag("Larp v1.1.3 (Local)", "v1.1.6"),
+            "Larp v1.1.6 (Local)"
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}
+
+/// Replaces `target_exe` (or the whole package folder aligned around it) from `src` ZIP.
+/// Clears any existing `shader-replace` directory included in the archive and extracts any
+/// detected version string (`vX.Y.Z` from `BUILD.txt` or the archive name).
+fn apply_local_zip(src: &Path, target_exe: &Path) -> Result<(usize, Option<String>), String> {
+    let f = std::fs::File::open(src).map_err(|e| format!("Could not open ZIP: {e}"))?;
+    let mut arch = zip::ZipArchive::new(f).map_err(|e| format!("Invalid ZIP archive: {e}"))?;
+    let target_name = target_exe
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+
+    let mut chosen: Option<(usize, Vec<String>)> = None;
+    let mut file_entries: Vec<(usize, Vec<String>)> = Vec::new();
+    for i in 0..arch.len() {
+        let entry = arch.by_index(i).map_err(|e| e.to_string())?;
+        if entry.is_dir() {
+            continue;
+        }
+        let raw_name = entry.name().map_err(|e| e.to_string())?.to_owned();
+        let parts: Vec<String> = crate::build_zip::entry_parts(&raw_name)
+            .ok_or_else(|| format!("Unsafe path inside ZIP: {raw_name}"))?
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        if parts.is_empty() {
+            continue;
+        }
+        let lower = parts.last().unwrap().to_ascii_lowercase();
+        if lower.ends_with(".exe") {
+            let exact = !target_name.is_empty() && lower == target_name;
+            let known = matches!(
+                lower.as_str(),
+                "darner.exe" | "victory.exe" | "leonida.exe" | "larp.exe"
+            );
+            if exact {
+                chosen = Some((i, parts.clone()));
+            } else if chosen.is_none() || known {
+                chosen = Some((i, parts.clone()));
+            }
+        }
+        file_entries.push((i, parts));
+    }
+
+    let (idx, chosen_parts) = chosen.ok_or("No .exe found inside the ZIP archive.")?;
+    if file_entries.len() <= 1 {
+        let mut entry = arch.by_index(idx).map_err(|e| e.to_string())?;
+        let mut out = std::fs::File::create(target_exe)
+            .map_err(|e| format!("Could not write {}: {e}", target_exe.display()))?;
+        std::io::copy(&mut entry, &mut out)
+            .map_err(|e| format!("Could not extract executable: {e}"))?;
+        let ver = src
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .and_then(extract_version_tag);
+        return Ok((1, ver));
+    }
+
+    // Align the ZIP's directory hierarchy with target_exe's parent folders.
+    let zip_dir_parts = &chosen_parts[..chosen_parts.len() - 1];
+    let target_parent = target_exe.parent().ok_or("Target executable has no parent folder.")?;
+    let target_comps: Vec<String> = target_parent
+        .components()
+        .filter_map(|c| match c {
+            std::path::Component::Normal(s) => s.to_str().map(str::to_owned),
+            _ => None,
+        })
+        .collect();
+    let mut matched = 0usize;
+    while matched < zip_dir_parts.len() && matched < target_comps.len() {
+        let z = &zip_dir_parts[zip_dir_parts.len() - 1 - matched];
+        let t = &target_comps[target_comps.len() - 1 - matched];
+        if !z.eq_ignore_ascii_case(t) {
+            break;
+        }
+        matched += 1;
+    }
+    let strip_prefix = if matched > 0 {
+        &zip_dir_parts[..zip_dir_parts.len() - matched]
+    } else {
+        zip_dir_parts
+    };
+    let mut dest_root = target_parent.to_path_buf();
+    for _ in 0..matched {
+        if let Some(p) = dest_root.parent() {
+            dest_root = p.to_path_buf();
+        }
+    }
+
+    // Remove stale shader-replace folders replaced by this archive.
+    let mut cleared_sr: std::collections::HashSet<PathBuf> = std::collections::HashSet::new();
+    for (_, parts) in &file_entries {
+        let rel = if !strip_prefix.is_empty() && parts.starts_with(strip_prefix) {
+            &parts[strip_prefix.len()..]
+        } else if strip_prefix.is_empty() {
+            parts.as_slice()
+        } else {
+            continue;
+        };
+        if let Some(pos) = rel.iter().position(|p| p.eq_ignore_ascii_case("shader-replace")) {
+            let mut sr_dir = dest_root.clone();
+            for p in &rel[..=pos] {
+                sr_dir.push(p);
+            }
+            if cleared_sr.insert(sr_dir.clone()) && sr_dir.is_dir() {
+                let _ = std::fs::remove_dir_all(&sr_dir);
+            }
+        }
+    }
+
+    let mut extracted = 0usize;
+    let mut build_txt: Option<String> = None;
+    for (i, parts) in &file_entries {
+        let rel = if !strip_prefix.is_empty() && parts.starts_with(strip_prefix) {
+            &parts[strip_prefix.len()..]
+        } else if strip_prefix.is_empty() {
+            parts.as_slice()
+        } else {
+            continue;
+        };
+        if rel.is_empty() {
+            continue;
+        }
+        let mut out_path = dest_root.clone();
+        for p in rel {
+            out_path.push(p);
+        }
+        if let Some(parent) = out_path.parent() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("Could not create {}: {e}", parent.display()))?;
+        }
+        let mut entry = arch.by_index(*i).map_err(|e| e.to_string())?;
+        if rel.last().is_some_and(|n| n.eq_ignore_ascii_case("BUILD.txt")) {
+            let mut text = String::new();
+            let _ = std::io::Read::read_to_string(&mut entry, &mut text);
+            build_txt = Some(text.clone());
+            std::fs::write(&out_path, text.as_bytes())
+                .map_err(|e| format!("Could not write {}: {e}", out_path.display()))?;
+        } else {
+            let mut out = std::fs::File::create(&out_path)
+                .map_err(|e| format!("Could not write {}: {e}", out_path.display()))?;
+            std::io::copy(&mut entry, &mut out)
+                .map_err(|e| format!("Could not extract {}: {e}", out_path.display()))?;
+        }
+        extracted += 1;
+    }
+
+    let ver = build_txt
+        .as_deref()
+        .and_then(extract_version_tag)
+        .or_else(|| {
+            src.file_stem()
+                .and_then(|s| s.to_str())
+                .and_then(extract_version_tag)
+        });
+    Ok((extracted, ver))
+}
+
+fn extract_version_tag(text: &str) -> Option<String> {
+    for tok in text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_')) {
+        let t = tok.trim_matches(|c: char| !c.is_ascii_alphanumeric());
+        let rest = t.strip_prefix('v').or_else(|| t.strip_prefix('V')).unwrap_or("");
+        if let Some(first) = rest.chars().next() {
+            if first.is_ascii_digit() && rest.contains('.') {
+                let ver_part: String = rest
+                    .chars()
+                    .take_while(|c| c.is_ascii_digit() || *c == '.')
+                    .collect();
+                if ver_part.split('.').count() >= 2 && !ver_part.ends_with('.') {
+                    return Some(format!("v{ver_part}"));
+                }
+            }
+        }
+    }
+    None
+}
+
+fn replace_version_tag(text: &str, new_ver: &str) -> String {
+    if let Some(old) = extract_version_tag(text) {
+        text.replacen(&old, new_ver, 1)
+    } else {
+        text.to_owned()
     }
 }
 

@@ -915,11 +915,6 @@ impl App {
         }
     }
 
-    pub(crate) fn project_view(&self, p: &Project) -> ProjectView {
-        let shared_sdk = crate::sdk::shared_status(&workspace());
-        self.project_view_with_sdk(p, &shared_sdk, (false, false))
-    }
-
     fn project_view_with_sdk(
         &self,
         p: &Project,

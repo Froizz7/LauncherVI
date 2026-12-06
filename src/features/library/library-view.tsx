@@ -11,6 +11,7 @@ import {
   Pencil,
   Play,
   Plus,
+  Radiation,
   RefreshCw,
   Search,
   SlidersHorizontal,
@@ -27,6 +28,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Segmented } from "@/components/ui/segmented"
 import { Select } from "@/components/ui/select"
+import { Tooltip } from "@/components/ui/tooltip"
 import { assess, isLocalSource, type Level, matchesCard, sortProjects, withSpec } from "@/lib/compat"
 import { fps, gpuText } from "@/lib/format"
 import { shortStageT, sortLabel, stageLabel, useT } from "@/lib/i18n"
@@ -317,20 +319,24 @@ export function LibraryView() {
                 {t.showHiddenFilter.replace("{count}", String(snap.settings.hidden_count ?? 0))}
               </Button>
             )}
-            <Button
-              size="sm"
-              variant={snap.settings.show_nuked ? "primary" : "secondary"}
-              onClick={() =>
-                void run({
-                  type: "set_list_options",
-                  show_nuked: !snap.settings.show_nuked,
-                  sort: snap.settings.list_sort ?? 0,
-                  tier: snap.settings.list_tier ?? 0,
-                })
-              }
-            >
-              {t.showNukedLabel}
-            </Button>
+            <Tooltip label={t.showNukedLabel}>
+              <Button
+                size="icon-sm"
+                variant={snap.settings.show_nuked ? "primary" : "secondary"}
+                aria-label={t.showNukedLabel}
+                aria-pressed={snap.settings.show_nuked}
+                onClick={() =>
+                  void run({
+                    type: "set_list_options",
+                    show_nuked: !snap.settings.show_nuked,
+                    sort: snap.settings.list_sort ?? 0,
+                    tier: snap.settings.list_tier ?? 0,
+                  })
+                }
+              >
+                <Radiation />
+              </Button>
+            </Tooltip>
           </div>
         </div>
 

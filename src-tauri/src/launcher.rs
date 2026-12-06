@@ -983,6 +983,8 @@ pub(crate) struct Job {
     fixed_game_dir: Option<String>,
     /// Settings a fixer lowered, applied to the saved project on the next look.
     adjusted_graphics: Option<(String, GraphicsSettings)>,
+    /// Whether to run Play with its own external console window on Windows.
+    external_console: bool,
     /// Switches a repo's own docs recommend: merged into the saved project on the next look.
     adjusted_switches: Option<(String, Vec<(String, String)>)>,
 }
@@ -9405,8 +9407,12 @@ fn play(
     let fullscreen = l.fullscreen;
     let game_dir = l.game_dir.clone();
     let (bar, started) = (l.ingame_bar, crate::ingame_bar::now_ms());
-    job.lock().unwrap().stoppable = true;
-    job.lock().unwrap().last_log.clear();
+    {
+        let mut j = job.lock().unwrap();
+        j.stoppable = true;
+        j.external_console = l.external_console == Some(true) && j.harness.is_none();
+        j.last_log.clear();
+    }
     let _ = std::fs::remove_file(project_state(&p.repo).join("last-run.txt"));
     let spawned = |pid| {
         record_play_spawn(job, p, pid);
@@ -9442,6 +9448,7 @@ fn play(
     } else {
         run_until_f1_restart(job, ctx, &mut c, l, spawned)
     };
+    job.lock().unwrap().external_console = false;
     // The player's Stop is not a crash: nothing is reported for it.
     let stopped = {
         let mut j = job.lock().unwrap();
@@ -11268,8 +11275,17 @@ fn run_with_output(
             )),
         }
     }
-    c.stdout(Stdio::piped()).stderr(Stdio::piped());
-    hide_window(c);
+    let external_console = job.lock().unwrap().external_console;
+    if external_console {
+        c.stdout(Stdio::inherit()).stderr(Stdio::inherit());
+        crate::platform::configure_console_command(c);
+        job.lock().unwrap().log.push(
+            "External console enabled: opening the build in its own console window (output is shown there).".to_owned(),
+        );
+    } else {
+        c.stdout(Stdio::piped()).stderr(Stdio::piped());
+        hide_window(c);
+    }
     // A git run is noted while it works, so a Stop or the launcher's exit can end it with the
     // programs it starts, and its folder's locks are not taken for left behind (git_locks.rs).
     let is_git = Path::new(c.get_program())

@@ -40,7 +40,8 @@ interface ParsedSettingLine {
 
 interface VictorySettingSpec {
   label: { en: string; fr: string }
-  options: readonly { value: string; label: string }[]
+  options?: readonly { value: string; label: string }[]
+  placeholder?: string
 }
 
 const UNSET_TOKEN = "__unset__"
@@ -826,6 +827,10 @@ const LARP_ONLY_SPECS: Record<string, VictorySettingSpec> = {
     label: { en: "Performance Overlay (CNF)", fr: "Overlay performances (CNF)" },
     options: YES_NO_UNSET,
   },
+  LARP_HOST_NAME: {
+    label: { en: "Host Display Name (CNF)", fr: "Pseudo hôte (CNF)" },
+    placeholder: "Player",
+  },
 }
 
 function findSettingSpec(key: string): VictorySettingSpec | undefined {
@@ -898,6 +903,7 @@ const LARP_SUGGESTED_KEYS = [
   "LARP_HUD_PLACEMENT",
   "LARP_PERF_OVERLAY",
   "LARP_DSTORAGE_STAGING_MB",
+  "LARP_HOST_NAME",
 ]
 
 const DEFAULT_BINDINGS_INI = `# Edit while the game is closed, or save for your next launch.
@@ -1407,11 +1413,12 @@ export function BuildView() {
                       {entries.map((entry) => {
                         const spec = findSettingSpec(entry.key)
                         const selectToken = toSelectVal(entry.value)
-                        const hasMatchingOption = spec?.options.some((o) => o.value === selectToken) ?? false
-                        const selectOptions = spec
+                        const opts = spec?.options
+                        const hasMatchingOption = opts?.some((o) => o.value === selectToken) ?? false
+                        const selectOptions = opts?.length
                           ? hasMatchingOption
-                            ? spec.options
-                            : [...spec.options, { value: selectToken, label: entry.value || "OFF" }]
+                            ? opts
+                            : [...opts, { value: selectToken, label: entry.value || "OFF" }]
                           : null
                         const isBool = !spec && (entry.value === "0" || entry.value === "1")
                         return (
@@ -1483,11 +1490,12 @@ export function BuildView() {
                           return { value: k, label: s ? `${s.label[lang]} (${k})` : k }
                         }),
                       ]}
-                      onChange={(k) => {
+                        onChange={(k) => {
                         if (k === "__custom") return
                         setNewKey(k)
                         const spec = findSettingSpec(k)
-                        if (spec) setNewVal(fromSelectVal(spec.options[0].value))
+                        if (spec?.options?.length) setNewVal(fromSelectVal(spec.options[0].value))
+                        else setNewVal("")
                       }}
                       className="h-8 min-w-[220px] flex-1"
                     />
@@ -1497,12 +1505,12 @@ export function BuildView() {
                         const next = e.target.value
                         setNewKey(next)
                         const spec = findSettingSpec(next)
-                        if (spec) setNewVal(fromSelectVal(spec.options[0].value))
+                        if (spec?.options?.length) setNewVal(fromSelectVal(spec.options[0].value))
                       }}
                       placeholder={t.settingKeyPlaceholder}
                       className="h-8 min-w-[180px] flex-1 font-mono text-caption"
                     />
-                    {newKeySpec ? (
+                    {newKeySpec?.options?.length ? (
                       <Select
                         label="New setting value"
                         value={toSelectVal(newVal)}
@@ -1514,7 +1522,7 @@ export function BuildView() {
                       <Input
                         value={newVal}
                         onChange={(e) => setNewVal(e.target.value)}
-                        placeholder={t.settingValuePlaceholder}
+                        placeholder={newKeySpec?.placeholder ?? t.settingValuePlaceholder}
                         className="h-8 min-w-[140px] flex-1 font-mono text-caption"
                       />
                     )}
@@ -1532,7 +1540,8 @@ export function BuildView() {
                           type="button"
                           onClick={() => {
                             setNewKey(k)
-                            if (spec) setNewVal(fromSelectVal(spec.options[0].value))
+                            if (spec?.options?.length) setNewVal(fromSelectVal(spec.options[0].value))
+                            else setNewVal("")
                           }}
                           className="cursor-pointer rounded-md border border-line bg-fill-1 px-2 py-1 font-mono text-[11px] text-fg-3 transition-colors hover:border-line-2 hover:bg-fill-2 hover:text-fg"
                         >

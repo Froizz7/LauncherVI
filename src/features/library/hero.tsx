@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu"
 import { Tooltip } from "@/components/ui/tooltip"
 import { useT as useT221 } from "@/i18n"
-import { copyText, openUrl } from "@/lib/api"
+import { act, copyText, openUrl, pickFile } from "@/lib/api"
 import { fps, gpuText } from "@/lib/format"
 import { stageLabel, useT } from "@/lib/i18n"
 import { run, useAlias, useStore } from "@/lib/store"
@@ -208,6 +208,28 @@ export function MoreMenu({ project: p, onRename }: { project: Project; onRename?
         {p.custom && !screenshot && (
           <MenuItem onSelect={() => open({ kind: "properties", repo: p.repo })}>
             <SlidersHorizontal /> {t.propertiesBtn}
+          </MenuItem>
+        )}
+        {p.kind === "local" && !screenshot && (
+          <MenuItem
+            disabled={busy}
+            onSelect={async () => {
+              const picked = await pickFile(t.replaceExeBtn, [{ name: "Archive / Executable", extensions: ["zip", "exe"] }])
+              if (!picked) return
+              try {
+                const res = await act<{ path: string; files?: number; version?: string | null }>({
+                  type: "replace_local_exe",
+                  repo: p.repo,
+                  file_path: picked,
+                })
+                toast.success(res.version ? `${t.replaceExeDone} (${res.version})` : t.replaceExeDone)
+                await useStore.getState().refresh()
+              } catch (e) {
+                toast.error(String(e))
+              }
+            }}
+          >
+            <RefreshCw /> {t.replaceExeBtn}
           </MenuItem>
         )}
         {p.installed && p.own_launcher && (
