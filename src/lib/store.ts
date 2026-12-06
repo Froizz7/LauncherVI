@@ -17,10 +17,10 @@ const SIMPLE_BG_KEY = "launchervi.simpleBg"
 const SIMPLE_BG_SHUFFLE_KEY = "launchervi.simpleBgShuffle"
 
 export const SIMPLE_BACKGROUNDS = [
-  { label: "Deep Ocean", url: "/backdrops/deep-ocean.svg" },
+  { label: "Vice Aurora", url: "/backdrops/vice-aurora.svg" },
   { label: "Cyber Coast", url: "/backdrops/cyber-coast.svg" },
   { label: "Midnight Peaks", url: "/backdrops/midnight-peaks.svg" },
-  { label: "Amber Horizon", url: "/backdrops/amber-horizon.svg" },
+  { label: "Sunset Silk", url: "/backdrops/sunset-silk.svg" },
   { label: "Violet Bay", url: "/backdrops/violet-bay.svg" },
   { label: "Emerald Grid", url: "/backdrops/emerald-grid.svg" },
 ]
@@ -44,7 +44,8 @@ function loadWideLayout(): boolean {
 
 function applyDisplayPrefs(scale: number, wide: boolean) {
   if (typeof document === "undefined") return
-  document.documentElement.style.zoom = scale === 1 ? "" : String(scale)
+  document.documentElement.style.zoom = ""
+  document.documentElement.style.fontSize = scale === 1 ? "" : `${scale * 16}px`
   if (wide) document.documentElement.setAttribute("data-wide", "1")
   else document.documentElement.removeAttribute("data-wide")
 }
@@ -72,11 +73,11 @@ function loadSimpleBg(): string {
   try {
     if (loadSimpleBgShuffle()) {
       const idx = Math.floor(Math.random() * SIMPLE_BACKGROUNDS.length)
-      return SIMPLE_BACKGROUNDS[idx]?.url ?? "/backdrops/deep-ocean.svg"
+      return SIMPLE_BACKGROUNDS[idx]?.url ?? "/backdrops/vice-aurora.svg"
     }
-    return localStorage.getItem(SIMPLE_BG_KEY) || "/backdrops/deep-ocean.svg"
+    return localStorage.getItem(SIMPLE_BG_KEY) || "/backdrops/vice-aurora.svg"
   } catch {
-    return "/backdrops/deep-ocean.svg"
+    return "/backdrops/vice-aurora.svg"
   }
 }
 
@@ -298,7 +299,7 @@ export const useStore = create<State>((set, get) => ({
     }
     if (simpleBgShuffle) {
       const idx = Math.floor(Math.random() * SIMPLE_BACKGROUNDS.length)
-      const bg = SIMPLE_BACKGROUNDS[idx]?.url ?? "/backdrops/deep-ocean.svg"
+      const bg = SIMPLE_BACKGROUNDS[idx]?.url ?? "/backdrops/vice-aurora.svg"
       set({ simpleBgShuffle, simpleBg: bg })
     } else {
       set({ simpleBgShuffle })

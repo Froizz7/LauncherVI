@@ -1,6 +1,6 @@
 [package]
 name = "launchervi"
-version = "2.5.0"
+version = "2.5.1"
 edition = "2021"
 rust-version = "1.82"
 description = "LauncherVI: enhanced community launcher for VIctory-based projects with Command Hub dashboard, submodule sync, and resilient tool setup. Forked from VILauncher and Mandyhub."

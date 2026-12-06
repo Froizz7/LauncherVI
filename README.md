@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/Version-2.5.0-06b6d4?style=for-the-badge" alt="Version 2.5.0"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/Version-2.5.1-06b6d4?style=for-the-badge" alt="Version 2.5.1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--or--later-6366f1?style=for-the-badge" alt="License GPL-3.0-or-later"></a>
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0284c7?style=for-the-badge" alt="Windows x64">
 </p>

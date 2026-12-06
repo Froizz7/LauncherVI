@@ -74,7 +74,7 @@ export function BackdropPicker() {
         </div>
       </Row>
       <Row label={<span className="inline-flex items-center gap-2"><Shuffle className="size-4 text-fg-3" /> {t("settings.appearance.shuffle")}</span>} hint={t("settings.appearance.shuffleHint")}>
-        <Switch checked={shuffle} onCheckedChange={(v) => setBackdrop(v ? "shuffle" : "deep-ocean")} aria-label={t("settings.appearance.shuffleLabel")} />
+        <Switch checked={shuffle} onCheckedChange={(v) => setBackdrop(v ? "shuffle" : "vice-aurora")} aria-label={t("settings.appearance.shuffleLabel")} />
       </Row>
       <Row
         label={
