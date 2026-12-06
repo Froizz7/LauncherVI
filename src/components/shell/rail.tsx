@@ -40,7 +40,7 @@ export function Rail() {
     <aside className="flex w-[58px] shrink-0 flex-col items-center border-r border-line bg-sidebar py-3">
       <div className="drag flex w-full justify-center pb-3">
         <img
-          src="/logo.svg"
+          src="/logo.png"
           alt="LauncherVI"
           onClick={onLogo}
           draggable={false}

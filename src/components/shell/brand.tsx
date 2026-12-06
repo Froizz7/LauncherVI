@@ -16,7 +16,7 @@ export function Brand() {
   return (
     <div className="flex items-center gap-2.5">
       <img
-        src="/logo.svg"
+        src="/logo.png"
         alt="LauncherVI"
         onClick={onLogo}
         className="no-drag size-7 rounded-[7px] ring-1 ring-white/10"

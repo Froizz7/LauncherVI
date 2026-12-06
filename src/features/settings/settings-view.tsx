@@ -434,13 +434,13 @@ export function SettingsView() {
           {section === "about" && (
             <>
               <Group title={t.aboutSection}>
-                <Row label={`${snap.brand.name} · ${snap.brand.team}`} hint={`Version ${snap.version} · GPL-3.0-or-later`}>
+                <Row label={`${snap.brand.name} v${snap.version}`} hint="GPL-3.0-or-later">
+                  <Button size="sm" variant="ghost" onClick={() => void openUrl(snap.brand.source)}><ExternalLink /> GitHub</Button>
+                </Row>
+                <Row label={lang === "fr" ? "Basé sur VILauncher" : "Based on VILauncher"}>
                   <Button size="sm" variant="ghost" onClick={() => void openUrl(snap.brand.site)}><ExternalLink /> {snap.brand.site_label}</Button>
                 </Row>
-                <Row label="Based on VILauncher & Mandyhub" hint="Original Mandyhub by Zettrox; VILauncher by VIPortLive team, ellion369 & TheGameOnAddict.">
-                  <Button size="sm" variant="ghost" onClick={() => void openUrl(snap.brand.source)}><ExternalLink /> {t.sourceCode}</Button>
-                </Row>
-                <Row label={t.legalNotice} hint={t.gameFilesDesc}>
+                <Row label={t.legalNotice}>
                   <Button size="sm" variant="ghost" onClick={() => useStore.getState().open({ kind: "notice" })}>{t.readBtn}</Button>
                 </Row>
               </Group>

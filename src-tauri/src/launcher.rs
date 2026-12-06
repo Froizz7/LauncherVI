@@ -122,8 +122,12 @@ fn is_larp_source(dir: &Path) -> bool {
 
 fn is_larp_project(p: &Project, exe: Option<&Path>) -> bool {
     is_larp_source(&p.source_dir())
+        || p.repo.to_ascii_lowercase().contains("larp-amd")
         || exe.is_some_and(|e| e.file_name().is_some_and(|n| n.eq_ignore_ascii_case("larp.exe")))
         || p.local_exe
+            .as_deref()
+            .is_some_and(|e| Path::new(e).file_name().is_some_and(|n| n.eq_ignore_ascii_case("larp.exe")))
+        || p.archive_exe
             .as_deref()
             .is_some_and(|e| Path::new(e).file_name().is_some_and(|n| n.eq_ignore_ascii_case("larp.exe")))
 }

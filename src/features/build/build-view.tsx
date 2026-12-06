@@ -584,6 +584,63 @@ const LARP_ONLY_SPECS: Record<string, VictorySettingSpec> = {
     label: { en: "Keyboard Driving", fr: "Conduite au clavier" },
     options: YES_NO_UNSET,
   },
+  LARP_HEAP_NONUNIFORM: {
+    label: { en: "RX 6000 Non-Uniform Heap (AMD)", fr: "Heap non-uniforme RX 6000 (AMD)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Auto (RX 6000)" },
+      { value: "off", label: "OFF" },
+      { value: "default,3e7c51f5a390d0f0", label: "RX 6000 + Indirect Light" },
+    ],
+  },
+  LARP_VIEW_HEAP: {
+    label: { en: "Descriptor View Heap (AMD)", fr: "Descriptor View Heap (AMD)" },
+    options: [
+      { value: UNSET_TOKEN, label: "1M (Default)" },
+      { value: "uncapped", label: "Uncapped (2M)" },
+    ],
+  },
+  LARP_HOST_MAX_WAVE: {
+    label: { en: "Shader Wave Width (AMD)", fr: "Largeur Wave Shader (AMD)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Auto" },
+      { value: "32", label: "Wave32" },
+      { value: "64", label: "Wave64" },
+    ],
+  },
+  LARP_CPU_CORES: {
+    label: { en: "CPU Cores Mode", fr: "Mode cœurs CPU" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "fast", label: "Fast" },
+      { value: "free", label: "Free" },
+    ],
+  },
+  LARP_COMPILE_THREADS: {
+    label: { en: "Shader Compile Threads", fr: "Threads compilation shaders" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "max", label: "Max" },
+    ],
+  },
+  LARP_DSP_GAIN: {
+    label: { en: "Audio Gain (Crackling fix)", fr: "Gain audio (anti-grésillement)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default (1.0)" },
+      { value: "0.8", label: "0.8" },
+      { value: "0.5", label: "0.5" },
+    ],
+  },
+  LARP_DSP_CONVOLVE: {
+    label: { en: "Audio Reverb (DSP)", fr: "Réverbération audio (DSP)" },
+    options: YES_NO_UNSET,
+  },
+  LARP_LEAVE_OUT: {
+    label: { en: "Skip Shaders by Hash", fr: "Ignorer shaders (hash)" },
+    options: [
+      { value: UNSET_TOKEN, label: "None" },
+      { value: "3e28ebd6128bd351", label: "3e28ebd6128bd351 (Cutscene)" },
+    ],
+  },
   LARP_VEHICLE_AUTO_CENTER: {
     label: { en: "Vehicle Camera Auto-Center", fr: "Recentrage caméra véhicule" },
     options: [

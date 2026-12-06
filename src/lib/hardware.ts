@@ -26,6 +26,7 @@ const KNOWN_NEEDS: Record<string, Needs> = {
   "vix0e0e/victory-lite": { meshShaders: true },
   "readmet3xt-lab/foxhound": { meshShaders: true },
   "gamingwithhomie/larp": { meshShaders: true },
+  "iceboerg00/larp-amd": { meshShaders: true },
 }
 
 /** The Windows build that first offers GPU upload heaps: Windows 11 24H2. */
@@ -35,7 +36,7 @@ export const UPLOAD_HEAPS_BUILD = 26100
 export function needsOf(p: Pick<Project, "repo"> & { is_larp?: boolean; launch_profile?: string | null }): Needs | null {
   const repo = p.repo.toLowerCase()
   if (KNOWN_NEEDS[repo]) return KNOWN_NEEDS[repo]
-  if (p.is_larp || p.launch_profile === "larp" || repo.includes("gamingwithhomie/larp")) {
+  if (p.is_larp || p.launch_profile === "larp" || repo.includes("gamingwithhomie/larp") || repo.includes("larp-amd")) {
     return { meshShaders: true }
   }
   return null
