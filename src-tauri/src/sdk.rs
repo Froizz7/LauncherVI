@@ -539,23 +539,55 @@ fn collect_logs_in(home: &Path) -> Vec<VictoryLogEntry> {
     logs
 }
 
-pub(crate) fn victory_home_view_in(home: &Path) -> VictoryHomeView {
-    let exists = home.is_dir();
-    let settings_name = if home
-        .file_name()
-        .is_some_and(|n| n.eq_ignore_ascii_case("darner"))
+fn resolve_settings_name(home: &Path, engine_hint: Option<&str>) -> &'static str {
+    if engine_hint == Some("darner")
+        || home.file_name().is_some_and(|n| n.eq_ignore_ascii_case("darner"))
         || home.join("darner-settings.txt").is_file()
     {
         "darner-settings.txt"
-    } else if home
-        .file_name()
-        .is_some_and(|n| n.eq_ignore_ascii_case("larp"))
+    } else if engine_hint == Some("larp")
+        || home.file_name().is_some_and(|n| n.eq_ignore_ascii_case("larp"))
         || home.join("settings.ini").is_file()
     {
         "settings.ini"
     } else {
         "victory-settings.txt"
-    };
+    }
+}
+
+fn find_game_settings_xml(data_dir: &Path) -> Option<PathBuf> {
+    let direct = data_dir
+        .join("7952987A")
+        .join("storage")
+        .join("settings")
+        .join("settings.xml");
+    if direct.is_file() {
+        return Some(direct);
+    }
+    let profiles = data_dir.join("profiles");
+    if let Ok(entries) = std::fs::read_dir(profiles) {
+        for entry in entries.flatten() {
+            let candidate = entry
+                .path()
+                .join("7952987A")
+                .join("storage")
+                .join("settings")
+                .join("settings.xml");
+            if candidate.is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+    None
+}
+
+pub(crate) fn victory_home_view_in(home: &Path) -> VictoryHomeView {
+    victory_home_view_for(home, None)
+}
+
+pub(crate) fn victory_home_view_for(home: &Path, engine_hint: Option<&str>) -> VictoryHomeView {
+    let exists = home.is_dir();
+    let settings_name = resolve_settings_name(home, engine_hint);
     let settings_file = home.join(settings_name);
     let settings_exists = settings_file.is_file();
     let settings_text = std::fs::read_to_string(&settings_file).unwrap_or_default();
@@ -564,23 +596,25 @@ pub(crate) fn victory_home_view_in(home: &Path) -> VictoryHomeView {
     let bindings_exists = bindings_file.is_file();
     let bindings_text = std::fs::read_to_string(&bindings_file).unwrap_or_default();
 
-    let game_settings_file = home
-        .join("data")
-        .join("7952987A")
-        .join("storage")
-        .join("settings")
-        .join("settings.xml");
-    let (game_settings_path, game_settings_text) = if game_settings_file.is_file() {
-        let text = std::fs::read(&game_settings_file).ok().map(|b| {
-            let slice = if b.len() > 64 * 1024 { &b[..64 * 1024] } else { &b[..] };
-            String::from_utf8_lossy(slice).into_owned()
-        });
-        (Some(game_settings_file.display().to_string()), text)
+    let data_dir = if home.join("data").is_dir() {
+        home.join("data")
+    } else if home.join("profiles").is_dir() || home.join("7952987A").is_dir() {
+        home.to_path_buf()
     } else {
-        (None, None)
+        home.join("data")
+    };
+    let game_settings_file = find_game_settings_xml(&data_dir);
+    let (game_settings_path, game_settings_text) = match game_settings_file {
+        Some(path) => {
+            let text = std::fs::read(&path).ok().map(|b| {
+                let slice = if b.len() > 64 * 1024 { &b[..64 * 1024] } else { &b[..] };
+                String::from_utf8_lossy(slice).into_owned()
+            });
+            (Some(path.display().to_string()), text)
+        }
+        None => (None, None),
     };
 
-    let data_dir = home.join("data");
     let saves_path = crate::saves::save_folder(&data_dir);
     let save_slots = saves_path
         .as_deref()
@@ -634,21 +668,15 @@ pub(crate) fn victory_home_view_in(home: &Path) -> VictoryHomeView {
 }
 
 pub(crate) fn save_victory_settings_in(home: &Path, text: &str) -> Result<(), String> {
-    let settings_name = if home
-        .file_name()
-        .is_some_and(|n| n.eq_ignore_ascii_case("darner"))
-        || home.join("darner-settings.txt").is_file()
-    {
-        "darner-settings.txt"
-    } else if home
-        .file_name()
-        .is_some_and(|n| n.eq_ignore_ascii_case("larp"))
-        || home.join("settings.ini").is_file()
-    {
-        "settings.ini"
-    } else {
-        "victory-settings.txt"
-    };
+    save_victory_settings_for(home, None, text)
+}
+
+pub(crate) fn save_victory_settings_for(
+    home: &Path,
+    engine_hint: Option<&str>,
+    text: &str,
+) -> Result<(), String> {
+    let settings_name = resolve_settings_name(home, engine_hint);
     if text.len() > 256 * 1024 {
         return Err(format!("{settings_name} exceeds 256 KB."));
     }

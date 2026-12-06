@@ -311,6 +311,8 @@ pub(crate) enum Action {
         image: Option<String>,
         #[serde(default)]
         engine: Option<String>,
+        #[serde(default)]
+        settings_path: Option<String>,
     },
     SetHidden {
         repo: String,
@@ -1371,6 +1373,7 @@ impl App {
                 verified,
                 image,
                 engine,
+                settings_path,
             } => {
                 let clean_name = name.trim();
                 if clean_name.is_empty() {
@@ -1442,7 +1445,7 @@ impl App {
                     self.tidy_launch(&repo);
                 }
                 let key = project_key(&repo);
-                if image.is_some() || engine.is_some() {
+                if image.is_some() || engine.is_some() || settings_path.is_some() {
                     let meta = self.saved.custom_meta.entry(key.clone()).or_default();
                     if let Some(img) = image.as_deref().map(str::trim) {
                         if img.is_empty() {
@@ -1474,7 +1477,10 @@ impl App {
                             _ => None,
                         };
                     }
-                    if meta.image.is_none() && meta.engine.is_none() {
+                    if let Some(sp) = settings_path.as_deref().map(str::trim) {
+                        meta.settings_path = (!sp.is_empty()).then(|| sp.to_owned());
+                    }
+                    if meta.image.is_none() && meta.engine.is_none() && meta.settings_path.is_none() {
                         self.saved.custom_meta.remove(&key);
                     }
                 }
@@ -1953,11 +1959,18 @@ impl App {
             Action::ReadVictoryLog { path } => json!(crate::sdk::read_victory_log_file(&path)?),
             Action::ResetVictorySettings => json!(crate::sdk::reset_victory_settings()?),
             Action::InspectVictoryHome => {
-                let view = crate::sdk::victory_home_view_in(&self.active_build_home());
+                let view = crate::sdk::victory_home_view_for(
+                    &self.active_build_home(),
+                    self.active_build_engine(),
+                );
                 serde_json::to_value(view).map_err(|e| e.to_string())?
             }
             Action::SaveVictorySettings { text } => {
-                crate::sdk::save_victory_settings_in(&self.active_build_home(), &text)?;
+                crate::sdk::save_victory_settings_for(
+                    &self.active_build_home(),
+                    self.active_build_engine(),
+                    &text,
+                )?;
                 Value::Null
             }
             Action::SaveVictoryBindings { text } => {
@@ -2271,17 +2284,27 @@ impl App {
                     ("victory_home", _) => self.active_build_home(),
                     ("victory_data", _) => {
                         let home = self.active_build_home();
-                        let title_data = home.join("data").join("7952987A");
+                        let data_dir = if home.join("data").is_dir() {
+                            home.join("data")
+                        } else if home.join("profiles").is_dir() || home.join("7952987A").is_dir() {
+                            home.clone()
+                        } else {
+                            home.join("data")
+                        };
+                        let title_data = data_dir.join("7952987A");
                         if title_data.is_dir() {
                             title_data
-                        } else if home.join("data").is_dir() {
-                            home.join("data")
                         } else {
-                            home
+                            data_dir
                         }
                     }
                     ("victory_saves", _) => {
-                        let native_data = self.active_build_home().join("data");
+                        let home = self.active_build_home();
+                        let native_data = if home.join("data").is_dir() {
+                            home.join("data")
+                        } else {
+                            home
+                        };
                         crate::saves::save_folder(&native_data).unwrap_or(native_data)
                     }
                     ("victory_cache", _) => self.active_build_home().join("cache"),
@@ -2779,34 +2802,70 @@ impl App {
         }
     }
 
+    fn active_build_engine(&self) -> Option<&'static str> {
+        let repo = self.saved.selected.as_deref()?;
+        let p = self.project(repo).ok()?;
+        let engine = self
+            .saved
+            .custom_meta
+            .get(&project_key(&p.repo))
+            .and_then(|m| m.engine.as_deref());
+        match engine {
+            Some("darner") => Some("darner"),
+            Some("larp") => Some("larp"),
+            Some("victory") => Some("victory"),
+            Some("leonida") => Some("leonida"),
+            _ if is_darner_project(&p, None) => Some("darner"),
+            _ if is_larp_project(&p, None) => Some("larp"),
+            _ if is_leonida_source(&p.source_dir()) => Some("leonida"),
+            _ => None,
+        }
+    }
+
     fn active_build_home(&self) -> PathBuf {
         if let Some(repo) = self.saved.selected.as_deref() {
             if let Ok(p) = self.project(repo) {
-                let engine = self
+                if let Some(custom_path) = self
                     .saved
                     .custom_meta
                     .get(&project_key(&p.repo))
-                    .and_then(|m| m.engine.as_deref());
-                let is_darner = match engine {
-                    Some("darner") => true,
-                    Some("victory") | Some("leonida") | Some("larp") => false,
-                    _ => is_darner_project(&p, None),
-                };
-                if is_darner {
+                    .and_then(|m| m.settings_path.as_deref())
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                {
+                    return PathBuf::from(custom_path);
+                }
+                let engine = self.active_build_engine();
+                if engine == Some("darner") {
                     if let Some(custom) = std::env::var_os("DARNER_HOME").filter(|v| !v.is_empty()) {
                         return PathBuf::from(custom);
                     }
                     return crate::brand::local_base().join("darner");
                 }
-                let is_larp = engine == Some("larp") || is_larp_project(&p, None);
-                if is_larp {
+                if engine == Some("larp") {
                     if let Some(custom) = std::env::var_os("LARP_HOME").filter(|v| !v.is_empty()) {
                         return PathBuf::from(custom);
                     }
+                    let data_dir = project_data(&p.repo);
+                    if data_dir.is_dir() {
+                        return data_dir;
+                    }
+                    if let Some(exe) = p.local_exe.as_deref() {
+                        let exe_path = Path::new(exe);
+                        if let Some(dir) = exe_path.parent() {
+                            if dir.join("settings.ini").is_file() {
+                                return dir.to_path_buf();
+                            }
+                            if let Some(parent) = dir.parent() {
+                                if parent.join("settings.ini").is_file() {
+                                    return parent.to_path_buf();
+                                }
+                            }
+                        }
+                    }
                     return crate::brand::local_base().join("larp");
                 }
-                let is_leonida = engine == Some("leonida") || is_leonida_source(&p.source_dir());
-                if is_leonida {
+                if engine == Some("leonida") {
                     let ws_data = workspace().join("data").join(slug(&p.repo));
                     if ws_data.exists() {
                         return ws_data;

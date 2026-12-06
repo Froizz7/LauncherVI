@@ -916,6 +916,7 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
   const [version, setVersion] = useState(project?.version ?? "")
   const [image, setImage] = useState(project?.image ?? "")
   const [engine, setEngine] = useState(project?.engine ?? "auto")
+  const [settingsPath, setSettingsPath] = useState(project?.settings_path ?? "")
   const [fpsVal, setFpsVal] = useState(project?.fps != null ? String(project.fps) : "")
   const [renderVal, setRenderVal] = useState(project?.render != null ? String(project.render) : "")
   const [verified, setVerified] = useState(project?.verified ?? false)
@@ -933,6 +934,7 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
     setVersion(project.version ?? "")
     setImage(project.image ?? "")
     setEngine(project.engine ?? "auto")
+    setSettingsPath(project.settings_path ?? "")
     setFpsVal(project.fps != null ? String(project.fps) : "")
     setRenderVal(project.render != null ? String(project.render) : "")
     setVerified(project.verified)
@@ -968,6 +970,7 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
         verified,
         image: image.trim(),
         engine,
+        settings_path: settingsPath.trim(),
       })
       toast.success(t.savedToast)
       await useStore.getState().refresh()
@@ -1158,6 +1161,61 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
               placeholder="0.75"
               className="font-mono text-secondary"
             />
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="text-caption font-medium text-fg-2">Chemin settings (dossier config/data)</label>
+          <div className="flex flex-wrap gap-2">
+            <Input
+              value={settingsPath}
+              onChange={(e) => setSettingsPath(e.target.value)}
+              placeholder={(() => {
+                const eff =
+                  engine !== "auto"
+                    ? engine
+                    : project.is_larp || /\b(larp|cnf)\b/i.test(`${name} ${path}`)
+                      ? "larp"
+                      : project.is_darner || /\bdarner\b/i.test(`${name} ${path}`)
+                        ? "darner"
+                        : /\bleonida\b/i.test(`${name} ${path}`)
+                          ? "leonida"
+                          : "victory"
+                return eff === "larp"
+                  ? "Auto (%LOCALAPPDATA%\\LauncherVI\\data\\… ou %LOCALAPPDATA%\\larp)"
+                  : eff === "darner"
+                    ? "Auto (%LOCALAPPDATA%\\darner)"
+                    : eff === "leonida"
+                      ? "Auto (%LOCALAPPDATA%\\Leonida\\d3d12)"
+                      : "Auto (%LOCALAPPDATA%\\victory)"
+              })()}
+              className="min-w-[200px] flex-1 font-mono text-secondary"
+            />
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={async () => {
+                const picked = await pickFolder("Chemin settings")
+                if (picked) setSettingsPath(picked)
+              }}
+            >
+              <FolderOpen /> {t.chooseFolderBtn}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                const hay = `${name} ${path}`
+                if (engine === "auto") {
+                  if (/\b(larp|cnf)\b/i.test(hay) || project.is_larp) setEngine("larp")
+                  else if (/\bdarner\b/i.test(hay) || project.is_darner) setEngine("darner")
+                  else if (/\bleonida\b/i.test(hay)) setEngine("leonida")
+                }
+                setSettingsPath("")
+              }}
+            >
+              Auto
+            </Button>
           </div>
         </div>
 

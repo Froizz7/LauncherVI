@@ -1208,6 +1208,18 @@ export function BuildView() {
   const [modQuery, setModQuery] = useState("")
   const [modFilter, setModFilter] = useState<"all" | "gradeA" | "tool" | "menu">("all")
   const modsView = snap.settings.mods
+  const activeRuntime =
+    selected?.is_larp || selected?.engine === "larp"
+      ? "larp"
+      : selected?.is_darner || selected?.engine === "darner"
+        ? "darner"
+        : "victory"
+  const activeRuntimeMods = useMemo(
+    () => modsView?.runtimes?.find((r) => r.id === activeRuntime) ?? null,
+    [modsView?.runtimes, activeRuntime],
+  )
+  const activeModsFolder = activeRuntimeMods?.folder ?? modsView?.folder ?? ""
+  const activeModItems = activeRuntimeMods?.items ?? modsView?.items ?? []
 
   const filteredMods = useMemo(() => {
     const list = catalog?.mods ?? []
@@ -1237,8 +1249,8 @@ export function BuildView() {
   const addModDll = useCallback(async () => {
     const path = await pickFile(t.modsAddDll, [{ name: "DLL", extensions: ["dll"] }])
     if (!path) return
-    await run({ type: "mod_add", path })
-  }, [t.modsAddDll])
+    await run({ type: "mod_add", path, runtime: activeRuntime })
+  }, [t.modsAddDll, activeRuntime])
 
   useEffect(() => {
     if (tab === "mods") void loadCatalog(false)
@@ -1405,6 +1417,12 @@ export function BuildView() {
 
   const isDarnerSettings = Boolean(view?.settings_path.toLowerCase().endsWith("darner-settings.txt"))
   const isLarpSettings = Boolean(view?.settings_path.toLowerCase().endsWith("settings.ini"))
+  const settingsFileName = isDarnerSettings ? "darner-settings.txt" : isLarpSettings ? "settings.ini" : "victory-settings.txt"
+  const openHomeLabel = isDarnerSettings
+    ? (lang === "fr" ? "Ouvrir le dossier Darner" : "Open Darner folder")
+    : isLarpSettings
+      ? (lang === "fr" ? "Ouvrir le dossier Larp" : "Open Larp folder")
+      : t.openVictoryHome
   const newKeySpec = findSettingSpec(newKey)
   const knownKeys = useMemo(() => {
     const base = Object.keys(VICTORY_SETTING_SPECS).map((k) =>
@@ -1444,7 +1462,7 @@ export function BuildView() {
             </Button>
             {!screenshot && (
               <Button size="sm" variant="secondary" onClick={() => void run({ type: "open", what: "victory_home" })}>
-                <FolderOpen /> {t.openVictoryHome}
+                <FolderOpen /> {openHomeLabel}
               </Button>
             )}
           </div>
@@ -1456,12 +1474,12 @@ export function BuildView() {
             size="sm"
             value={tab}
             options={[
-              { value: "settings", label: t.buildTabSettings },
+              { value: "settings", label: settingsFileName },
               { value: "bindings", label: t.buildTabBindings },
               { value: "saves", label: `${t.buildTabSaves} (${view?.save_slots.length ?? 0})` },
               { value: "data", label: t.buildTabData },
               { value: "logs", label: `${t.buildTabLogs} (${view?.logs.length ?? 0})` },
-              { value: "mods", label: `${t.buildTabMods} (${modsView?.items.length ?? 0})` },
+              { value: "mods", label: `${t.buildTabMods} (${activeModItems.length})` },
             ]}
             onChange={(v) => setTab(v)}
           />
@@ -1473,7 +1491,9 @@ export function BuildView() {
           </div>
         ) : view && !view.exists && tab !== "settings" && tab !== "bindings" && tab !== "mods" ? (
           <div className="rounded-2xl border border-line bg-fill-1 p-8 text-center text-body text-fg-3">
-            {t.victoryFolderMissing}
+            {lang === "fr"
+              ? `Le dossier ${view.root} n'existe pas encore. Lance d'abord ce build.`
+              : `Folder ${view.root} does not exist yet. Launch this build first.`}
           </div>
         ) : tab === "settings" ? (
           <div className="space-y-5">
@@ -1518,7 +1538,13 @@ export function BuildView() {
                 <div className="space-y-3">
                   {entries.length === 0 ? (
                     <p className="rounded-xl border border-line bg-fill-1 px-4 py-5 text-center text-caption text-fg-3">
-                      {view?.settings_exists ? "(empty)" : t.victoryFolderMissing}
+                      {view?.settings_exists
+                        ? "(empty)"
+                        : view?.exists
+                          ? `${settingsFileName} introuvable dans ${view.root}`
+                          : lang === "fr"
+                            ? `Le dossier ${view?.root ?? "%LOCALAPPDATA%\\victory"} n'existe pas encore. Lance d'abord ce build.`
+                            : `Folder ${view?.root ?? "%LOCALAPPDATA%\\victory"} does not exist yet. Launch this build first.`}
                     </p>
                   ) : (
                     <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-fill-1">
@@ -2048,10 +2074,15 @@ export function BuildView() {
             <section className="space-y-4 rounded-2xl border border-line bg-fill-1 p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <span className="text-body font-semibold text-fg">{t.buildTabMods}</span>
-                  {modsView && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-body font-semibold text-fg">{t.buildTabMods}</span>
+                    <span className="rounded-full border border-line bg-fill-2 px-2 py-0.5 text-[11px] font-medium text-fg-2 uppercase">
+                      {activeRuntime}
+                    </span>
+                  </div>
+                  {activeModsFolder && (
                     <p className="mt-0.5 font-mono text-caption text-fg-3" data-selectable>
-                      {screenshot ? t.hiddenInScreenshot : modsView.folder}
+                      {screenshot ? t.hiddenInScreenshot : activeModsFolder}
                     </p>
                   )}
                 </div>
@@ -2059,16 +2090,16 @@ export function BuildView() {
                   <Button size="sm" variant="secondary" onClick={() => void addModDll()}>
                     <Plus /> {t.modsAddDll}
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={() => void run({ type: "open", what: "mods" })}>
+                  <Button size="sm" variant="ghost" onClick={() => void run({ type: "open", what: "mods", repo: activeRuntime })}>
                     <FolderOpen /> {t.modsOpenFolder}
                   </Button>
                 </div>
               </div>
-              {!modsView || modsView.items.length === 0 ? (
+              {activeModItems.length === 0 ? (
                 <p className="py-4 text-center text-secondary text-fg-3">{t.modsEmpty}</p>
               ) : (
                 <div className="divide-y divide-line rounded-xl border border-line bg-bg-1">
-                  {modsView.items.map((mod) => (
+                  {activeModItems.map((mod) => (
                     <div key={mod.entry} className="flex items-center justify-between gap-3 px-4 py-2.5">
                       <div className="min-w-0">
                         <p className="truncate font-mono text-body text-fg">{mod.file}</p>
@@ -2077,13 +2108,13 @@ export function BuildView() {
                       <div className="flex items-center gap-3">
                         <Switch
                           checked={mod.on}
-                          onCheckedChange={(on) => void run({ type: "mod_set_on", entry: mod.entry, on })}
+                          onCheckedChange={(on) => void run({ type: "mod_set_on", entry: mod.entry, on, runtime: activeRuntime })}
                           aria-label={mod.file}
                         />
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() => void run({ type: "mod_remove", entry: mod.entry })}
+                          onClick={() => void run({ type: "mod_remove", entry: mod.entry, runtime: activeRuntime })}
                         >
                           <Trash2 />
                         </Button>

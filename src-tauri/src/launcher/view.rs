@@ -241,6 +241,7 @@ pub(crate) struct ProjectView {
     hidden: bool,
     image: Option<String>,
     engine: Option<String>,
+    settings_path: Option<String>,
     /// Has a program to start once installed.
     runnable: bool,
     /// The installed program's launch profile (launch_profile.rs), e.g. `larp`: its options
@@ -1075,6 +1076,7 @@ impl App {
                 .filter(|p| Path::new(p).is_file())
                 .map(str::to_owned),
             engine,
+            settings_path: meta.and_then(|m| m.settings_path.clone()),
             runnable,
             launch_profile: installed
                 .then(|| project_exe(p).ok())

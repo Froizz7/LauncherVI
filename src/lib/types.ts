@@ -172,6 +172,7 @@ export interface Project {
   hidden?: boolean
   image?: string | null
   engine?: string | null
+  settings_path?: string | null
   runnable: boolean
   launch_profile?: string | null
   activity: {
@@ -840,6 +841,7 @@ export type Action =
       verified?: boolean
       image?: string | null
       engine?: string | null
+      settings_path?: string | null
     }
   | { type: "set_hidden"; repo: string; value: boolean }
   | { type: "set_show_hidden"; value: boolean }
