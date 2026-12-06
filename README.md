@@ -56,6 +56,7 @@ pnpm tauri build                 # Build release (.exe + NSIS installer)
 - **Froizz7** — LauncherVI
 - **Gemini** — AI Developer
 - **[VILauncher](https://github.com/dazacode/vilauncher)** & all its contributors (and **[Mandyhub](https://github.com/TheGameOnAddict/mandyhub-sinkfinger)**)
+- **[AmericasLauncher](https://github.com/isaac-btw/AmericasLauncher)** — bundled chapter saves
 - **VIctory**, **PortWatch**, and **VIPortLive**
 
 ---

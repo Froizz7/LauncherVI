@@ -15,3 +15,5 @@
   - Release asset ranking now always prefers **`-FULL.zip`** over `-UPDATE.zip` packages.
   - Added Command Hub & Launch Tab toggles for `LARP_NVIDIA_SHADOW_REPLACE`, `LARP_KEEP_DRAWN_PIPELINES`, `LARP_KEEP_GAME_TAA`, `LARP_ANTILAG2`, `LARP_HEAP_FIRST_LANE`, `LARP_COMPILER_GUARD`, `LARP_NO_LIVE_QUADS`, `LARP_FSR_AUTO_EXPOSURE`, `LARP_FSR_PRE_EXPOSURE`, `LARP_KEPT_MIPS_MB`, `LARP_REFLEX_SLEEP`, `LARP_AUDIO_LOCK`, `LARP_CORES`, `LARP_RADV_TRANSFER_QUEUE`, and `LARP_PIPELINE_BLOBS`.
 - **Linux / Proton Mods**: enabled mods folder management (`victory_home` / `runtime_folder`) on Linux for Proton users.
+
+**Full Changelog**: https://github.com/Froizz7/LauncherVI/compare/v2.4.2...v2.5.0
