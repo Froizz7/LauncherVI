@@ -204,10 +204,18 @@ export interface ModEntry {
   bytes: number
 }
 
+export interface RuntimeModsView {
+  id: string
+  label: string
+  folder: string
+  items: ModEntry[]
+}
+
 export interface ModsView {
   folder: string
   items: ModEntry[]
   bindings: boolean
+  runtimes?: RuntimeModsView[]
 }
 
 export interface CatalogRuntime {
@@ -940,9 +948,10 @@ export type Action =
   | { type: "storage_scan" }
   | { type: "clear_cache"; repo: string }
   | { type: "clear_previous"; repo: string }
-  | { type: "mod_add"; path: string }
-  | { type: "mod_set_on"; entry: string; on: boolean }
-  | { type: "mod_remove"; entry: string }
+  | { type: "mod_add"; path: string; runtime?: string }
+  | { type: "mod_set_on"; entry: string; on: boolean; runtime?: string }
+  | { type: "mod_remove"; entry: string; runtime?: string }
+  | { type: "mod_sync"; runtime: string }
   | { type: "mod_catalog"; refresh?: boolean }
   | { type: "get_nvidia_files" }
   | { type: "set_fsr_dll"; path: string | null }

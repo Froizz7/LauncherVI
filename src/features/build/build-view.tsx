@@ -831,6 +831,118 @@ const LARP_ONLY_SPECS: Record<string, VictorySettingSpec> = {
     label: { en: "Host Display Name (CNF)", fr: "Pseudo hôte (CNF)" },
     placeholder: "Player",
   },
+  LARP_DISPLAY_REFRESH: {
+    label: { en: "Display Refresh Rate (Hz)", fr: "Taux de rafraîchissement (Hz)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "60", label: "60 Hz" },
+      { value: "120", label: "120 Hz" },
+      { value: "144", label: "144 Hz" },
+      { value: "165", label: "165 Hz" },
+      { value: "240", label: "240 Hz" },
+    ],
+  },
+  LARP_HDR_MAX_NITS: {
+    label: { en: "HDR Max Nits", fr: "Luminosité HDR max (Nits)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "400", label: "400 nits" },
+      { value: "600", label: "600 nits" },
+      { value: "800", label: "800 nits" },
+      { value: "1000", label: "1000 nits" },
+      { value: "1200", label: "1200 nits" },
+      { value: "1400", label: "1400 nits" },
+    ],
+  },
+  LARP_HDR_PAPER_WHITE: {
+    label: { en: "HDR Paper White Nits", fr: "Blanc papier HDR (Nits)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "100", label: "100 nits" },
+      { value: "150", label: "150 nits" },
+      { value: "200", label: "200 nits" },
+      { value: "250", label: "250 nits" },
+      { value: "300", label: "300 nits" },
+    ],
+  },
+  LARP_MOUSE_SENS: {
+    label: { en: "Mouse Sensitivity (CNF)", fr: "Sensibilité souris (CNF)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default (1.0)" },
+      { value: "0.5", label: "0.5" },
+      { value: "0.75", label: "0.75" },
+      { value: "1.0", label: "1.0" },
+      { value: "1.25", label: "1.25" },
+      { value: "1.5", label: "1.5" },
+      { value: "2.0", label: "2.0" },
+    ],
+  },
+  LARP_MOUSE_INVERT_Y: {
+    label: { en: "Invert Mouse Y (CNF)", fr: "Inverser axe Y souris (CNF)" },
+    options: YES_NO_UNSET,
+  },
+  LARP_MOUSE_CAMERA_SENS: {
+    label: { en: "Direct Mouse Camera Sensitivity", fr: "Sensibilité caméra souris directe" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default (1.0)" },
+      { value: "0.5", label: "0.5" },
+      { value: "0.75", label: "0.75" },
+      { value: "1.0", label: "1.0" },
+      { value: "1.5", label: "1.5" },
+      { value: "2.0", label: "2.0" },
+    ],
+  },
+  LARP_WHEEL_SCROLL_INVERT: {
+    label: { en: "Invert Mouse Wheel Scroll", fr: "Inverser molette souris" },
+    options: YES_NO_UNSET,
+  },
+  LARP_DS_LIGHTBAR: {
+    label: { en: "DualSense Lightbar", fr: "Barre lumineuse DualSense" },
+    options: ON_UNSET,
+  },
+  LARP_AMD_GLASS_PREPASS: {
+    label: { en: "AMD Glass Prepass", fr: "Pré-passe verre AMD" },
+    options: YES_NO_UNSET,
+  },
+  LARP_FAST_HEAP_TABLES: {
+    label: { en: "Fast Heap Tables", fr: "Tables de tas rapides" },
+    options: YES_NO_UNSET,
+  },
+  LARP_GUARD_HOT: {
+    label: { en: "Hot Guard", fr: "Garde mémoire rapide" },
+    options: YES_NO_UNSET,
+  },
+  LARP_PRELOAD_FLUSH_S: {
+    label: { en: "Preload Flush Interval (s)", fr: "Intervalle flush préchargement (s)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "5", label: "5 s" },
+      { value: "10", label: "10 s" },
+      { value: "30", label: "30 s" },
+      { value: "60", label: "60 s" },
+    ],
+  },
+  LARP_WORKER_STACK_MB: {
+    label: { en: "Worker Stack Size (MB)", fr: "Pile threads workers (Mo)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "4", label: "4 MB" },
+      { value: "8", label: "8 MB" },
+      { value: "16", label: "16 MB" },
+    ],
+  },
+  LARP_D3D12_DEBUG: {
+    label: { en: "D3D12 Debug Layer", fr: "Couche debug D3D12" },
+    options: YES_NO_UNSET,
+  },
+  LARP_STREAMLINE_LOG: {
+    label: { en: "Streamline Log", fr: "Journal Streamline" },
+    options: YES_NO_UNSET,
+  },
+  LARP_STREAMLINE_VERIFY: {
+    label: { en: "Verify Streamline DLLs", fr: "Vérifier DLLs Streamline" },
+    options: ON_UNSET,
+  },
 }
 
 function findSettingSpec(key: string): VictorySettingSpec | undefined {

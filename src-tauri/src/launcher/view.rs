@@ -125,6 +125,7 @@ pub(crate) struct ModsView {
     items: Vec<crate::mods::Mod>,
     /// `bindings.ini`, the game's own mouse and keyboard keys, is in the runtime's home.
     bindings: bool,
+    runtimes: Vec<crate::mods::RuntimeMods>,
 }
 
 fn mods_view() -> Option<ModsView> {
@@ -134,6 +135,7 @@ fn mods_view() -> Option<ModsView> {
         items: crate::mods::list(&folder),
         folder: folder.display().to_string(),
         bindings: home.join("bindings.ini").is_file(),
+        runtimes: crate::mods::runtime_mods_list(),
     })
 }
 

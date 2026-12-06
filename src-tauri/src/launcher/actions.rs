@@ -553,18 +553,28 @@ pub(crate) enum Action {
         id: String,
         at: Option<u64>,
     },
-    /// Copies a DLL into VIctory-NVIDIA's mods folder (mods.rs), on.
+    /// Copies a DLL/ASI into a runtime's mods folder (mods.rs), on.
     ModAdd {
         path: String,
+        #[serde(default)]
+        runtime: Option<String>,
     },
     /// Turns a mod in the mods folder on or off, by its name there (`x.dll` or `x.dll.off`).
     ModSetOn {
         entry: String,
         on: bool,
+        #[serde(default)]
+        runtime: Option<String>,
     },
     /// Deletes a mod from the mods folder, by its name there.
     ModRemove {
         entry: String,
+        #[serde(default)]
+        runtime: Option<String>,
+    },
+    /// Copies missing mod DLLs/ASIs into `runtime` from the other local runtimes.
+    ModSync {
+        runtime: String,
     },
     /// The Mods page: the mod catalog (mod_catalog.rs), asked for again when `refresh`.
     ModCatalog {
@@ -2314,7 +2324,7 @@ impl App {
                     ("harness", _) => crate::harness::dir(&workspace()),
                     ("cache", _) => cache_root(),
                     ("saves", _) => shared_saves().unwrap_or_else(|| workspace().join("data")),
-                    ("mods", _) => crate::mods::folder().ok_or(NO_MODS)?,
+                    ("mods", rt) => crate::mods::runtime_folder(rt).ok_or(NO_MODS)?,
                     ("mods_home", _) => crate::mods::victory_home().ok_or(NO_MODS)?,
                     // The game's own mouse and keyboard keys: its file is shown where it is.
                     ("bindings", _) => {
@@ -2441,19 +2451,22 @@ impl App {
                 refuse_while_job(self.job_running().0)?;
                 save_import::restore(&p.repo, &id, at)?
             }
-            Action::ModAdd { path } => {
-                let folder = crate::mods::folder().ok_or(NO_MODS)?;
+            Action::ModAdd { path, runtime } => {
+                let folder = crate::mods::runtime_folder(runtime.as_deref()).ok_or(NO_MODS)?;
                 json!(crate::mods::add(&folder, Path::new(&path))?)
             }
-            Action::ModSetOn { entry, on } => {
-                let folder = crate::mods::folder().ok_or(NO_MODS)?;
+            Action::ModSetOn { entry, on, runtime } => {
+                let folder = crate::mods::runtime_folder(runtime.as_deref()).ok_or(NO_MODS)?;
                 crate::mods::set_on(&folder, &entry, on)?;
                 Value::Null
             }
-            Action::ModRemove { entry } => {
-                let folder = crate::mods::folder().ok_or(NO_MODS)?;
+            Action::ModRemove { entry, runtime } => {
+                let folder = crate::mods::runtime_folder(runtime.as_deref()).ok_or(NO_MODS)?;
                 crate::mods::remove(&folder, &entry)?;
                 Value::Null
+            }
+            Action::ModSync { runtime } => {
+                json!(crate::mods::sync_to(&runtime)?)
             }
             Action::ModCatalog { refresh } => {
                 // The DLLs in VIctory-NVIDIA's mods folder, on or off, to mark what is there.

@@ -27,6 +27,14 @@ pub(crate) struct Mod {
     pub bytes: u64,
 }
 
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+pub(crate) struct RuntimeMods {
+    pub id: String,
+    pub label: String,
+    pub folder: String,
+    pub items: Vec<Mod>,
+}
+
 /// The runtime's home: `VICTORY_HOME`, else `%LOCALAPPDATA%\victory`. None off Windows, in
 /// tests (they never touch the player's own), and with neither variable.
 pub(crate) fn victory_home() -> Option<PathBuf> {
@@ -44,13 +52,74 @@ pub(crate) fn folder() -> Option<PathBuf> {
     victory_home().map(|home| home.join("mods"))
 }
 
-/// The DLL name of a folder entry, and whether it is on: `x.dll` on, `x.dll.off` off.
+pub(crate) fn runtime_folder(runtime: Option<&str>) -> Option<PathBuf> {
+    if cfg!(test) || !cfg!(windows) {
+        return None;
+    }
+    match runtime.unwrap_or("victory") {
+        "victory" => folder(),
+        "darner" => std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("darner").join("mods")),
+        "larp" => std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("larp").join("mods")),
+        _ => None,
+    }
+}
+
+pub(crate) fn runtime_mods_list() -> Vec<RuntimeMods> {
+    [
+        ("victory", "VIctory-NVIDIA"),
+        ("darner", "Darner"),
+        ("larp", "Larp (CNF)"),
+    ]
+    .into_iter()
+    .filter_map(|(id, label)| {
+        let dir = runtime_folder(Some(id))?;
+        Some(RuntimeMods {
+            id: id.to_owned(),
+            label: label.to_owned(),
+            folder: dir.display().to_string(),
+            items: list(&dir),
+        })
+    })
+    .collect()
+}
+
+/// Copies mod DLLs/ASIs not already present in `target_runtime` from the other runtimes.
+pub(crate) fn sync_to(target_runtime: &str) -> Result<usize, String> {
+    let dest = runtime_folder(Some(target_runtime))
+        .ok_or_else(|| format!("Unsupported runtime: {target_runtime}"))?;
+    let sources: Vec<PathBuf> = ["victory", "darner", "larp"]
+        .into_iter()
+        .filter(|id| *id != target_runtime)
+        .filter_map(|id| runtime_folder(Some(id)))
+        .collect();
+    sync_dirs(&sources, &dest)
+}
+
+fn sync_dirs(sources: &[PathBuf], dest: &Path) -> Result<usize, String> {
+    let mut copied = 0usize;
+    for src_dir in sources {
+        for m in list(src_dir) {
+            if present(dest, &m.file) {
+                continue;
+            }
+            std::fs::create_dir_all(dest).map_err(|e| msg!("Could not make the mods folder: {e}"))?;
+            let src_file = src_dir.join(&m.entry);
+            let dst_file = dest.join(&m.entry);
+            let file = &m.file;
+            std::fs::copy(&src_file, &dst_file).map_err(|e| msg!("Could not copy {file}: {e}"))?;
+            copied += 1;
+        }
+    }
+    Ok(copied)
+}
+
+/// The DLL/ASI name of a folder entry, and whether it is on: `x.dll` on, `x.dll.off` off.
 fn parse_name(name: &str) -> Option<(String, bool)> {
     let lower = name.to_ascii_lowercase();
-    if lower.ends_with(".dll") && name.len() > 4 {
+    if (lower.ends_with(".dll") || lower.ends_with(".asi")) && name.len() > 4 {
         return Some((name.to_owned(), true));
     }
-    if lower.ends_with(".dll.off") && name.len() > 8 {
+    if (lower.ends_with(".dll.off") || lower.ends_with(".asi.off")) && name.len() > 8 {
         return Some((name[..name.len() - OFF.len()].to_owned(), false));
     }
     None
@@ -88,7 +157,8 @@ fn checked_name(file: &str) -> Result<&str, String> {
         && file != "."
         && file != ".."
         && Path::new(file).file_name().is_some_and(|name| name == file);
-    if !plain || !file.to_ascii_lowercase().ends_with(".dll") || file.len() <= 4 {
+    let lower = file.to_ascii_lowercase();
+    if !plain || !(lower.ends_with(".dll") || lower.ends_with(".asi")) || file.len() <= 4 {
         return Err(msg!("{file} is not the name of a mod DLL."));
     }
     Ok(file)
