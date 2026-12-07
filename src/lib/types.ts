@@ -978,6 +978,8 @@ export type Action =
   | { type: "check_mod_conflicts"; repo: string }
   | { type: "set_overlay_hotkey"; hotkey: string }
   | { type: "set_discord_rpc"; enabled: boolean; show_build: boolean }
+  | { type: "get_mod_config"; mod_id: string; runtime?: string }
+  | { type: "set_mod_config"; mod_id: string; values: Record<string, string>; runtime?: string }
   | { type: "install_mod_framework"; framework: "viper" | "scripthook-vi"; repo?: string }
   | { type: "install_launchervi_mod"; file?: string; runtime?: string }
   | { type: "send_job_input"; text: string }

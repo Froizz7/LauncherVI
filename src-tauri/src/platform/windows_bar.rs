@@ -10,16 +10,17 @@ use windows_sys::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    RegisterHotKey, UnregisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, VK_F1,
-    VK_F12, VK_HOME, VK_INSERT,
+    keybd_event, RegisterHotKey, UnregisterHotKey, KEYEVENTF_KEYUP, MOD_ALT, MOD_CONTROL,
+    MOD_NOREPEAT, MOD_SHIFT, VK_F1, VK_F12, VK_HOME, VK_INSERT, VK_MEDIA_NEXT_TRACK,
+    VK_MEDIA_PLAY_PAUSE, VK_MEDIA_PREV_TRACK,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId,
-    IsWindowVisible, MsgWaitForMultipleObjects, PeekMessageW, SetWindowLongPtrW, SetWindowPos,
-    ShowWindowAsync, GWL_EXSTYLE, GWL_STYLE, HWND_TOP, HWND_TOPMOST, MSG, PM_NOREMOVE, PM_REMOVE,
-    QS_HOTKEY, SWP_ASYNCWINDOWPOS, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER,
-    SWP_SHOWWINDOW, SW_HIDE, WM_HOTKEY, WS_CAPTION, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
-    WS_THICKFRAME, WS_VISIBLE,
+    EnumWindows, GetClassNameW, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect,
+    GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible, MsgWaitForMultipleObjects,
+    PeekMessageW, SetWindowLongPtrW, SetWindowPos, ShowWindowAsync, GWL_EXSTYLE, GWL_STYLE,
+    HWND_TOP, HWND_TOPMOST, MSG, PM_NOREMOVE, PM_REMOVE, QS_HOTKEY, SWP_ASYNCWINDOWPOS,
+    SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SW_HIDE, WM_HOTKEY,
+    WS_CAPTION, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP, WS_THICKFRAME, WS_VISIBLE,
 };
 
 /// The id the bar's hot key is registered under on its thread.
@@ -298,6 +299,56 @@ pub(crate) fn set_game_mute(pid: u32, mute: bool) -> bool {
         }
         res.unwrap_or(false)
     }
+}
+
+/// Sends a system media key (`"spotify_play_pause"`, `"spotify_next"`, `"spotify_prev"`).
+pub(crate) fn send_media_key(what: &str) {
+    let vk = match what {
+        "spotify_play_pause" => VK_MEDIA_PLAY_PAUSE as u8,
+        "spotify_next" => VK_MEDIA_NEXT_TRACK as u8,
+        "spotify_prev" => VK_MEDIA_PREV_TRACK as u8,
+        _ => return,
+    };
+    unsafe {
+        keybd_event(vk, 0, 0, 0);
+        keybd_event(vk, 0, KEYEVENTF_KEYUP, 0);
+    }
+}
+
+/// Reads Spotify's desktop window title (`"Artist - Track"`) if running.
+pub(crate) fn spotify_now_playing() -> Option<String> {
+    struct Search {
+        found: Option<String>,
+    }
+    unsafe extern "system" fn cb(hwnd: HWND, lparam: LPARAM) -> BOOL {
+        let state = &mut *(lparam as *mut Search);
+        let mut cls = [0u16; 64];
+        let clen = GetClassNameW(hwnd, cls.as_mut_ptr(), cls.len() as i32);
+        if clen > 0 {
+            let class = String::from_utf16_lossy(&cls[..clen as usize]);
+            if class.starts_with("Chrome_WidgetWin_") {
+                let mut buf = [0u16; 256];
+                let len = GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32);
+                if len > 0 {
+                    let title = String::from_utf16_lossy(&buf[..len as usize]);
+                    if title.contains(" - ")
+                        && !title.contains("Visual Studio")
+                        && !title.contains("Chrome")
+                        && !title.contains("Edge")
+                    {
+                        state.found = Some(title);
+                        return 0;
+                    }
+                }
+            }
+        }
+        1
+    }
+    let mut search = Search { found: None };
+    unsafe {
+        EnumWindows(Some(cb), &mut search as *mut Search as LPARAM);
+    }
+    search.found
 }
 
 #[cfg(test)]

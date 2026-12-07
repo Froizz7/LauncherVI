@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import type * as React from "react"
-import { Maximize2, Monitor, Move, Power, RotateCcw, Volume2, VolumeX, X } from "lucide-react"
+import { Maximize2, Monitor, Move, Music, Pause, Power, RotateCcw, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react"
 import { useT } from "@/i18n"
 import { inTauri } from "@/lib/api"
 import { useGamepadNavigation } from "@/lib/gamepad"
@@ -156,6 +156,26 @@ function Strip({
           <Power className="size-3.5" /> {t("overlay.bar.stop")}
         </BarButton>
       </div>
+
+      {info.spotify_installed && (
+        <div className="flex items-center gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/[0.08] px-2.5 py-1.5">
+          <Music className="size-3.5 shrink-0 text-emerald-400" />
+          <span className="min-w-0 flex-1 truncate text-[11.5px] text-emerald-200">
+            {info.spotify_track || "Spotify Radio"}
+          </span>
+          <div className="flex shrink-0 items-center gap-1">
+            <BarButton onClick={() => onAction("spotify_prev")} className="h-7 px-2" aria-label="Previous track">
+              <SkipBack className="size-3" />
+            </BarButton>
+            <BarButton onClick={() => onAction("spotify_play_pause")} className="h-7 px-2" aria-label="Play / Pause">
+              <Pause className="size-3" />
+            </BarButton>
+            <BarButton onClick={() => onAction("spotify_next")} className="h-7 px-2" aria-label="Next track">
+              <SkipForward className="size-3" />
+            </BarButton>
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2">
         <BarButton onClick={() => onAction("rpc_toggle")}>

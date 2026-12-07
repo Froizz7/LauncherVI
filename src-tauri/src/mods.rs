@@ -676,6 +676,63 @@ pub(crate) fn detect_conflicts(
     report
 }
 
+fn checked_mod_id(mod_id: &str) -> Result<&str, String> {
+    if mod_id.is_empty()
+        || !mod_id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    {
+        return Err(format!("Invalid mod id: {mod_id}"));
+    }
+    Ok(mod_id)
+}
+
+/// Reads `key=value` entries from `<dir>/<mod_id>.cfg` (matching `vi-mod-sdk`).
+pub(crate) fn read_mod_config(
+    dir: &Path,
+    mod_id: &str,
+) -> Result<std::collections::BTreeMap<String, String>, String> {
+    let id = checked_mod_id(mod_id)?;
+    let path = dir.join(format!("{id}.cfg"));
+    let Ok(raw) = std::fs::read_to_string(path) else {
+        return Ok(Default::default());
+    };
+    let mut map = std::collections::BTreeMap::new();
+    for line in raw.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        if let Some((k, v)) = trimmed.split_once('=') {
+            map.insert(k.trim().to_owned(), v.trim().to_owned());
+        }
+    }
+    Ok(map)
+}
+
+/// Writes `key=value` entries to `<dir>/<mod_id>.cfg` (matching `vi-mod-sdk`).
+pub(crate) fn write_mod_config(
+    dir: &Path,
+    mod_id: &str,
+    values: &std::collections::BTreeMap<String, String>,
+) -> Result<(), String> {
+    let id = checked_mod_id(mod_id)?;
+    std::fs::create_dir_all(dir).map_err(|e| msg!("Could not make the mods folder: {e}"))?;
+    let mut out = String::new();
+    for (k, v) in values {
+        let key = k.trim();
+        let val = v.trim();
+        if !key.is_empty() && !key.contains(['\r', '\n', '=']) && !val.contains(['\r', '\n']) {
+            out.push_str(key);
+            out.push('=');
+            out.push_str(val);
+            out.push('\n');
+        }
+    }
+    std::fs::write(dir.join(format!("{id}.cfg")), out)
+        .map_err(|e| format!("Could not save {id}.cfg: {e}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -831,6 +888,19 @@ mod tests {
             .find(|c| c.file == "alpha.*")
             .unwrap();
         assert_eq!(stem_conflict.winner, "alpha.asi");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn mod_config_roundtrips_and_rejects_bad_ids() {
+        let dir = temp("cfg");
+        let mut map = std::collections::BTreeMap::new();
+        map.insert("wheel_degrees".into(), "900".into());
+        map.insert("deadzone".into(), "0.02".into());
+        write_mod_config(&dir, "g920-wheel", &map).unwrap();
+        let loaded = read_mod_config(&dir, "g920-wheel").unwrap();
+        assert_eq!(loaded.get("wheel_degrees").map(String::as_str), Some("900"));
+        assert!(read_mod_config(&dir, "../evil").is_err());
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

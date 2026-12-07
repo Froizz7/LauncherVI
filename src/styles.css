@@ -323,3 +323,9 @@ html[data-wide="1"] .max-w-6xl {
     transition-duration: 1ms !important;
   }
 }
+
+[data-pad-active="1"] :focus {
+  outline: 2px solid var(--color-accent, #ec4899) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgb(236 72 153 / 0.25);
+}

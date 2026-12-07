@@ -22,7 +22,7 @@ pub const LABEL: &str = "ingame-bar";
 /// The bar's size and its gap from the top of the screen, in logical pixels. Kept in step
 /// with the page's layout.
 const WIDTH: f64 = 540.0;
-const HEIGHT: f64 = 215.0;
+const HEIGHT: f64 = 260.0;
 const TOP_GAP: f64 = 12.0;
 /// How often the game's window and the hot key are looked at.
 const POLL: Duration = Duration::from_millis(250);
@@ -54,6 +54,10 @@ pub struct Info {
     rpc_enabled: bool,
     /// Discord Rich Presence shows build name.
     rpc_show_build: bool,
+    /// `spotify_radio.dll` is active in one of the runtime mod folders.
+    spotify_installed: bool,
+    /// Currently playing Spotify track ("Artist - Track"), if detected.
+    spotify_track: Option<String>,
 }
 
 struct Showing {
@@ -183,7 +187,11 @@ pub fn build_label(built: Option<&str>) -> Option<String> {
 
 /// What the page shows; none when no game is followed.
 pub fn info() -> Option<Info> {
-    SHOWN.lock().unwrap().info.clone()
+    let mut info = SHOWN.lock().unwrap().info.clone()?;
+    if info.spotify_installed {
+        info.spotify_track = crate::platform::spotify_now_playing();
+    }
+    Some(info)
 }
 
 /// The player pressed Stop on the bar: it says so until the game has closed.
@@ -220,6 +228,11 @@ pub fn follow(
         return;
     };
     let (rpc_enabled, rpc_show_build) = crate::discord_rpc::status();
+    let spotify_installed = crate::mods::runtime_mods_list().into_iter().any(|rt| {
+        rt.items
+            .iter()
+            .any(|m| m.on && m.file.eq_ignore_ascii_case("spotify_radio.dll"))
+    });
     let showing = SHOWN.lock().unwrap().begin(
         pid,
         Info {
@@ -233,6 +246,8 @@ pub fn follow(
             muted: false,
             rpc_enabled,
             rpc_show_build,
+            spotify_installed,
+            spotify_track: None,
         },
         !start_visible,
     );
@@ -404,12 +419,12 @@ fn the_bar_sits_at_the_top_middle_of_the_games_screen() {
     // A fullscreen game on the second screen, scaled 150 %.
     assert_eq!(
         place((1920, -200, 2560, 1440), &[left, right]),
-        Some((1920 + (2560 - 810) / 2, -200 + 18, 810, 323))
+        Some((1920 + (2560 - 810) / 2, -200 + 18, 810, 390))
     );
     // A window whose middle is on the first screen.
     assert_eq!(
         place((100, 100, 1280, 720), &[left, right]),
-        Some(((1920 - 540) / 2, 12, 540, 215))
+        Some(((1920 - 540) / 2, 12, 540, 260))
     );
     // Its middle off every screen: the one it overlaps most.
     assert_eq!(
@@ -444,6 +459,8 @@ fn a_restart_keeps_the_bar_and_its_choice() {
         muted: false,
         rpc_enabled: true,
         rpc_show_build: true,
+        spotify_installed: false,
+        spotify_track: None,
     };
     let mut shown = Showing::new();
     let first = shown.begin(1, info("a"), false);

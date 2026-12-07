@@ -605,6 +605,19 @@ pub(crate) enum Action {
         enabled: bool,
         show_build: bool,
     },
+    /// Reads `<runtime>/mods/<mod_id>.cfg`.
+    GetModConfig {
+        mod_id: String,
+        #[serde(default)]
+        runtime: Option<String>,
+    },
+    /// Writes `<runtime>/mods/<mod_id>.cfg`.
+    SetModConfig {
+        mod_id: String,
+        values: std::collections::BTreeMap<String, String>,
+        #[serde(default)]
+        runtime: Option<String>,
+    },
     /// Downloads and installs a modding framework (`viper` or `scripthook-vi`).
     InstallModFramework {
         framework: String,
@@ -2599,6 +2612,19 @@ impl App {
                 self.saved.discord_rpc_show_build = show_build;
                 crate::discord_rpc::configure(enabled, show_build);
                 crate::ingame_bar::sync_rpc_flags(enabled, show_build);
+                Value::Null
+            }
+            Action::GetModConfig { mod_id, runtime } => {
+                let folder = crate::mods::runtime_folder(runtime.as_deref()).ok_or(NO_MODS)?;
+                json!(crate::mods::read_mod_config(&folder, &mod_id)?)
+            }
+            Action::SetModConfig {
+                mod_id,
+                values,
+                runtime,
+            } => {
+                let folder = crate::mods::runtime_folder(runtime.as_deref()).ok_or(NO_MODS)?;
+                crate::mods::write_mod_config(&folder, &mod_id, &values)?;
                 Value::Null
             }
             Action::InstallModFramework { framework, repo } => {

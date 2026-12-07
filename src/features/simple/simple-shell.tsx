@@ -1,5 +1,5 @@
 import { convertFileSrc } from "@tauri-apps/api/core"
-import { Check, CheckCircle2, Eye, FolderOpen, PanelLeftClose, PanelLeftOpen, Plus, Radiation, RefreshCw, Search, SlidersHorizontal, Sparkles, Star, Trash2 } from "lucide-react"
+import { Check, CheckCircle2, Eye, FolderOpen, Gamepad2, PanelLeftClose, PanelLeftOpen, Plus, Radiation, RefreshCw, Search, SlidersHorizontal, Sparkles, Star, Trash2 } from "lucide-react"
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import { ProjectAvatar } from "@/components/art/project-avatar"
@@ -12,7 +12,7 @@ import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/compo
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { MoreMenu } from "@/features/library/hero"
-import { PrimaryAction } from "@/features/library/primary-action"
+import { PrimaryAction, startPlay } from "@/features/library/primary-action"
 import { ProjectTabs } from "@/features/library/project-tabs"
 import { hasVersions } from "@/features/library/versions-list"
 import { LauncherUpdate } from "@/features/shared/launcher-update"
@@ -95,7 +95,7 @@ export function SimpleShell() {
   const filterActive = filterMode !== "all" || gpuFilter !== "all" || sortIdx !== 0
   const stage = active ? stageLabel(active.listing.stage, t) : null
 
-  useGamepadNavigation({
+  const padName = useGamepadNavigation({
     onBack: () => {
       const store = useStore.getState()
       if (store.dialog) {
@@ -108,6 +108,16 @@ export function SimpleShell() {
       const pages: SimplePage[] = ["builds", "mods", "settings"]
       const idx = pages.indexOf(page)
       setPage(pages[(idx + dir + pages.length) % pages.length])
+    },
+    onPlay: () => {
+      if (active && active.installed && active.runnable && !snap.job.running) {
+        void startPlay(active.repo)
+      }
+    },
+    onSafePlay: () => {
+      if (active && active.installed && active.runnable && !snap.job.running) {
+        void startPlay(active.repo, { safe: true })
+      }
     },
   })
 
@@ -496,6 +506,20 @@ export function SimpleShell() {
             <Suspense fallback={<div className="flex h-full items-center justify-center"><Spinner /></div>}>
               <SettingsView />
             </Suspense>
+          </div>
+        )}
+        {padName && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/8 bg-[#0b0b0e]/95 px-5 py-2 text-[11.5px] text-white/75">
+            <span className="inline-flex items-center gap-1.5 font-medium text-white">
+              <Gamepad2 className="size-3.5 text-accent-fg" /> {padName}
+            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <span><kbd className="rounded bg-white/12 px-1.5 py-0.5 font-mono text-[10px]">A</kbd> {useStore.getState().lang === "fr" ? "Valider" : "Select"}</span>
+              <span><kbd className="rounded bg-white/12 px-1.5 py-0.5 font-mono text-[10px]">B</kbd> {useStore.getState().lang === "fr" ? "Retour" : "Back"}</span>
+              <span><kbd className="rounded bg-white/12 px-1.5 py-0.5 font-mono text-[10px]">X</kbd> {useStore.getState().lang === "fr" ? "Jouer" : "Play"}</span>
+              <span><kbd className="rounded bg-white/12 px-1.5 py-0.5 font-mono text-[10px]">Y</kbd> Safe Launch</span>
+              <span><kbd className="rounded bg-white/12 px-1.5 py-0.5 font-mono text-[10px]">LB/RB</kbd> {useStore.getState().lang === "fr" ? "Onglets" : "Tabs"}</span>
+            </div>
           </div>
         )}
       </div>

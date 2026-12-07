@@ -22,6 +22,8 @@ export function mockBarInfo(): BarInfo | null {
     muted,
     rpc_enabled,
     rpc_show_build,
+    spotify_installed: true,
+    spotify_track: "Kavinsky - Nightcall",
   }
 }
 

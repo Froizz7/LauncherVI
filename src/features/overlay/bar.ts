@@ -14,6 +14,8 @@ export interface BarInfo {
   muted: boolean
   rpc_enabled: boolean
   rpc_show_build: boolean
+  spotify_installed?: boolean
+  spotify_track?: string | null
 }
 
 export type BarAction =
@@ -27,6 +29,9 @@ export type BarAction =
   | "hide"
   | "rpc_toggle"
   | "rpc_build_toggle"
+  | "spotify_play_pause"
+  | "spotify_next"
+  | "spotify_prev"
 
 /** How long the game has run, as the bar says it: under a minute, minutes, then hours and minutes. */
 export type Played = { kind: "justStarted" } | { kind: "minutes"; minutes: number } | { kind: "hours"; hours: number; minutes: number }

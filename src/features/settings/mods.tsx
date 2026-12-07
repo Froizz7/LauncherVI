@@ -1,13 +1,50 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { toast } from "sonner"
-import { AlertTriangle, ArrowDown, ArrowUp, FileText, FolderOpen, GripVertical, Plus, RefreshCw, Trash2 } from "lucide-react"
+import { AlertTriangle, ArrowDown, ArrowUp, FileText, FolderOpen, GripVertical, Plus, RefreshCw, SlidersHorizontal, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Group, Row } from "@/components/ui/group"
+import { Input } from "@/components/ui/input"
 import { Segmented } from "@/components/ui/segmented"
 import { Switch } from "@/components/ui/switch"
 import { formatBytes, useT } from "@/i18n"
-import { pickFile } from "@/lib/api"
+import { act, pickFile } from "@/lib/api"
 import { run, useStore } from "@/lib/store"
+
+const MOD_CFG_SCHEMAS: Record<string, { id: string; title: string; fields: { key: string; label: string; def: string }[] }> = {
+  "scripthook_vi_trainer.dll": {
+    id: "scripthook-vi-trainer",
+    title: "ScriptHook VI Trainer",
+    fields: [
+      { key: "open_key", label: "Menu key", def: "F4" },
+      { key: "noclip_speed", label: "Noclip speed", def: "2.5" },
+      { key: "fov", label: "FOV", def: "75" },
+      { key: "weather", label: "Weather", def: "CLEAR_SUNSET" },
+    ],
+  },
+  "g920_wheel.dll": {
+    id: "g920-wheel",
+    title: "G920 Wheel",
+    fields: [
+      { key: "wheel_degrees", label: "Rotation (°)", def: "900" },
+      { key: "deadzone", label: "Deadzone", def: "0.02" },
+      { key: "ffb_strength", label: "FFB strength", def: "0.8" },
+    ],
+  },
+  "chaos_mod_menu.dll": {
+    id: "chaos-mod-menu",
+    title: "Chaos Mod Menu",
+    fields: [
+      { key: "open_key", label: "Menu key", def: "F11" },
+      { key: "auto_chaos", label: "Auto chaos (0/1)", def: "0" },
+      { key: "chaos_interval_sec", label: "Interval (sec)", def: "45" },
+    ],
+  },
+  "spotify_radio.dll": {
+    id: "spotify-radio",
+    title: "Spotify Radio",
+    fields: [{ key: "radio_slot_index", label: "Radio slot index", def: "12" }],
+  },
+}
 
 export function ModsGroups() {
   const t = useT()
@@ -17,6 +54,22 @@ export function ModsGroups() {
   const [removing, setRemoving] = useState<string | null>(null)
   const [runtime, setRuntime] = useState<string>("victory")
   const [dragging, setDragging] = useState<string | null>(null)
+  const [editingMod, setEditingMod] = useState<string | null>(null)
+  const [cfgDraft, setCfgDraft] = useState<Record<string, string>>({})
+
+  useEffect(() => {
+    if (!editingMod) return
+    const schema = MOD_CFG_SCHEMAS[editingMod.toLowerCase()]
+    if (!schema) return
+    void act<Record<string, string>>({ type: "get_mod_config", mod_id: schema.id, runtime })
+      .then((loaded) => {
+        const merged: Record<string, string> = {}
+        for (const f of schema.fields) merged[f.key] = loaded[f.key] ?? f.def
+        setCfgDraft(merged)
+      })
+      .catch(() => undefined)
+  }, [editingMod, runtime])
+
   if (!mods) return null
 
   const runtimes = mods.runtimes?.length
@@ -168,6 +221,15 @@ export function ModsGroups() {
                   <Button size="sm" variant="ghost" disabled={idx === active.items.length - 1} onClick={() => moveBy(mod.file, 1)} aria-label="Move down">
                     <ArrowDown className="size-3.5" />
                   </Button>
+                  {MOD_CFG_SCHEMAS[mod.file.toLowerCase()] && (
+                    <Button
+                      size="sm"
+                      variant={editingMod === mod.file ? "secondary" : "ghost"}
+                      onClick={() => setEditingMod(editingMod === mod.file ? null : mod.file)}
+                    >
+                      <SlidersHorizontal className="size-3.5" /> {lang === "fr" ? "Config" : "Config"}
+                    </Button>
+                  )}
                   <Button size="sm" variant="ghost" onClick={() => setRemoving(mod.entry)}>
                     {t("settings.mods.remove")}
                   </Button>
@@ -182,6 +244,41 @@ export function ModsGroups() {
           </div>
         ))}
       </Group>
+      {editingMod && MOD_CFG_SCHEMAS[editingMod.toLowerCase()] && (
+        <Group
+          title={`${MOD_CFG_SCHEMAS[editingMod.toLowerCase()].title} (.cfg)`}
+          description={lang === "fr" ? "Réglages enregistrés directement dans le dossier mods du runtime." : "Settings saved directly into the runtime mods folder."}
+        >
+          {MOD_CFG_SCHEMAS[editingMod.toLowerCase()].fields.map((f) => (
+            <Row key={f.key} label={f.label} hint={f.key}>
+              <Input
+                value={cfgDraft[f.key] ?? f.def}
+                onChange={(e) => setCfgDraft((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                className="h-8 w-44 font-mono text-caption"
+              />
+            </Row>
+          ))}
+          <Row label="">
+            <div className="flex gap-2">
+              <Button size="sm" variant="ghost" onClick={() => setEditingMod(null)}>
+                {lang === "fr" ? "Fermer" : "Close"}
+              </Button>
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={async () => {
+                  const schema = MOD_CFG_SCHEMAS[editingMod.toLowerCase()]
+                  await act({ type: "set_mod_config", mod_id: schema.id, values: cfgDraft, runtime })
+                  toast.success(`${schema.id}.cfg saved (${active.id})`)
+                  setEditingMod(null)
+                }}
+              >
+                {lang === "fr" ? "Enregistrer" : "Save"}
+              </Button>
+            </div>
+          </Row>
+        </Group>
+      )}
       <p className="px-1 text-secondary text-fg-3">{t("settings.mods.warning")}</p>
 
       <Group title={t("settings.mods.controlsTitle")} description={t("settings.mods.controlsDescription")}>

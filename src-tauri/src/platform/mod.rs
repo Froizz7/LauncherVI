@@ -28,9 +28,17 @@ pub(crate) use windows::is_reparse_point;
 // answer as if nothing were there.
 #[cfg(windows)]
 pub(crate) use windows_bar::{
-    hide_bar, in_front, is_front, keep_unfocused, set_game_display, set_game_mute, show_bar,
-    Hotkey,
+    hide_bar, in_front, is_front, keep_unfocused, send_media_key, set_game_display, set_game_mute,
+    show_bar, spotify_now_playing, Hotkey,
 };
+
+#[cfg(not(windows))]
+pub(crate) fn send_media_key(_what: &str) {}
+
+#[cfg(not(windows))]
+pub(crate) fn spotify_now_playing() -> Option<String> {
+    None
+}
 
 #[cfg(not(windows))]
 pub(crate) fn set_game_display(_pid: u32, _mode: &str) {}
