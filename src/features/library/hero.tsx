@@ -201,6 +201,22 @@ export function MoreMenu({ project: p, onRename }: { project: Project; onRename?
             <MenuSeparator />
           </>
         )}
+        {p.installed && !p.standalone && p.kind !== "local" && (
+          <MenuItem disabled={busy || !snap.files.ok} onSelect={() => void run({ type: "warm", repo: p.repo })}>
+            <Wrench /> {t.warmShadersBtn}
+          </MenuItem>
+        )}
+        {p.installed && !p.standalone && !screenshot && (
+          <MenuItem disabled={busy || !snap.files.ok} onSelect={() => void run({ type: "deploy_to_game_dir", repo: p.repo }, t.deployToGameDirSuccess)}>
+            <Copy /> {t.deployToGameDir}
+          </MenuItem>
+        )}
+        {p.compiled_path && !screenshot && (
+          <MenuItem onSelect={() => void run({ type: "open", what: "build_dir", repo: p.repo })}>
+            <FolderOpen /> {t.openCompiledBtn}
+          </MenuItem>
+        )}
+        {p.installed && p.kind !== "local" && <MenuSeparator />}
         <MenuItem onSelect={() => void run({ type: "set_favorite", repo: p.repo, on: !p.favorite })}>
           <Star className={p.favorite ? "fill-current" : undefined} /> {t221(p.favorite ? "library.menu.unfavorite" : "library.menu.favorite")}
         </MenuItem>
@@ -250,16 +266,6 @@ export function MoreMenu({ project: p, onRename }: { project: Project; onRename?
             <RefreshCw /> {t.checkUpdates}
           </MenuItem>
         )}
-        {p.installed && !p.standalone && p.kind !== "local" && (
-          <MenuItem disabled={busy || !snap.files.ok} onSelect={() => void run({ type: "warm", repo: p.repo })}>
-            <Wrench /> {t.warmShadersBtn}
-          </MenuItem>
-        )}
-        {p.installed && !p.standalone && !screenshot && (
-          <MenuItem disabled={busy || !snap.files.ok} onSelect={() => void run({ type: "deploy_to_game_dir", repo: p.repo }, t.deployToGameDirSuccess)}>
-            <Copy /> {t.deployToGameDir}
-          </MenuItem>
-        )}
         {p.installed && (p.kind === "git" || p.kind === "local_src") && (
           <MenuItem disabled={busy} onSelect={warning.ask}>
             <RotateCcw /> {t.reinstall}
@@ -273,11 +279,6 @@ export function MoreMenu({ project: p, onRename }: { project: Project; onRename?
         {!screenshot && (
           <MenuItem onSelect={() => void run({ type: "open", what: "project_folder", repo: p.repo })} disabled={!p.installed && p.kind !== "local_src"}>
             <FolderOpen /> {t.showInFolder}
-          </MenuItem>
-        )}
-        {p.compiled_path && !screenshot && (
-          <MenuItem onSelect={() => void run({ type: "open", what: "build_dir", repo: p.repo })}>
-            <FolderOpen /> {t.openCompiledBtn}
           </MenuItem>
         )}
         {p.web_url && !screenshot && (

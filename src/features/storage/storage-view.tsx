@@ -1,4 +1,4 @@
-import { Bookmark, FolderOpen, HardDrive, RefreshCw, Trash2 } from "lucide-react"
+import { Bookmark, FolderOpen, HardDrive, RefreshCw, Search, Trash2 } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
@@ -18,20 +18,26 @@ function formatBytes(bytes: number): string {
   return `${value.toFixed(1)} ${units[unit]}`
 }
 
+let lastScan: StorageData | null = null
+
 export function StorageView() {
   const snap = useStore((s) => s.snap)!
   const screenshot = useStore((s) => s.screenshot)
   const open = useStore((s) => s.open)
   const { t } = useT()
   const busy = snap.job.running
-  const [view, setView] = useState<StorageData | null>(null)
+  const [view, setView] = useState<StorageData | null>(() => lastScan)
   const [scanning, setScanning] = useState(false)
   const [armed, setArmed] = useState<string | null>(null)
+  const [query, setQuery] = useState("")
 
   const scan = useCallback(async () => {
     setScanning(true)
     const next = await run<StorageData>({ type: "storage_scan" })
-    if (next) setView(next)
+    if (next) {
+      lastScan = next
+      setView(next)
+    }
     setScanning(false)
   }, [])
 
@@ -47,7 +53,7 @@ export function StorageView() {
     setArmed(null)
     await run(
       kind === "cache" ? { type: "clear_cache", repo } : { type: "clear_previous", repo },
-      kind === "cache" ? "Shader cache cleared" : "Previous build cleared",
+      kind === "cache" ? t.storageCacheClearedToast : t.storagePreviousClearedToast,
     )
     await scan()
   }
@@ -55,6 +61,14 @@ export function StorageView() {
   const activeProjects = (view?.projects ?? []).filter(
     (row) => row.sources + row.builds + row.previous + row.cache + row.saves > 0,
   )
+  const showFilter = activeProjects.length >= 10
+  const filteredProjects = showFilter
+    ? activeProjects.filter((row) => {
+        const q = query.trim().toLowerCase()
+        if (!q) return true
+        return row.label.toLowerCase().includes(q) || row.slug.toLowerCase().includes(q)
+      })
+    : activeProjects
   const sums = activeProjects.reduce(
     (acc, p) => ({
       sources: acc.sources + p.sources,
@@ -111,26 +125,38 @@ export function StorageView() {
           {sums && (
             <>
               <div className="flex h-3 overflow-hidden rounded-full bg-fill-3">
-                <div className="bg-accent" style={{ width: `${(sums.builds / denom) * 100}%` }} title="Builds" />
-                <div className="bg-sky-400" style={{ width: `${(sums.sources / denom) * 100}%` }} title="Sources" />
-                <div className="bg-amber-400" style={{ width: `${(sums.cache / denom) * 100}%` }} title="Shader Caches" />
-                <div className="bg-purple-400" style={{ width: `${(sums.previous / denom) * 100}%` }} title="Previous Builds" />
-                <div className="bg-ok" style={{ width: `${(sums.saves / denom) * 100}%` }} title="Saves" />
+                <div className="bg-accent" style={{ width: `${(sums.builds / denom) * 100}%` }} title={t.buildsCol} />
+                <div className="bg-sky-400" style={{ width: `${(sums.sources / denom) * 100}%` }} title={t.sourcesCol} />
+                <div className="bg-amber-400" style={{ width: `${(sums.cache / denom) * 100}%` }} title={t.shadersCol} />
+                <div className="bg-purple-400" style={{ width: `${(sums.previous / denom) * 100}%` }} title={t.rollbackCol} />
+                <div className="bg-ok" style={{ width: `${(sums.saves / denom) * 100}%` }} title={t.savesCol} />
               </div>
               <div className="flex flex-wrap gap-x-6 gap-y-2 text-caption text-fg-2">
-                <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-accent" /> Builds: {formatBytes(sums.builds)}</span>
-                <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-sky-400" /> Sources: {formatBytes(sums.sources)}</span>
-                <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-amber-400" /> Shader Cache: {formatBytes(sums.cache)}</span>
-                <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-purple-400" /> Rollbacks: {formatBytes(sums.previous)}</span>
-                <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-ok" /> Saves (protected): {formatBytes(sums.saves)}</span>
+                <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-accent" /> {t.buildsCol}: {formatBytes(sums.builds)}</span>
+                <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-sky-400" /> {t.sourcesCol}: {formatBytes(sums.sources)}</span>
+                <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-amber-400" /> {t.shadersCol}: {formatBytes(sums.cache)}</span>
+                <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-purple-400" /> {t.rollbackCol}: {formatBytes(sums.previous)}</span>
+                <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-ok" /> {t.savesCol}: {formatBytes(sums.saves)}</span>
               </div>
             </>
           )}
         </section>
 
         {/* Per-project Storage Cards */}
+        {showFilter && (
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-3" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t.searchProjects}
+              className="h-10 w-full rounded-xl border border-line bg-fill-1 pr-3 pl-9 text-body text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none"
+            />
+          </div>
+        )}
         <section className="grid gap-4 md:grid-cols-2">
-          {activeProjects.map((row, idx) => {
+          {filteredProjects.map((row, idx) => {
             const cacheKey = `cache:${row.slug}`
             const prevKey = `previous:${row.slug}`
             const projectTotal = row.sources + row.builds + row.previous + row.cache + row.saves
@@ -138,8 +164,8 @@ export function StorageView() {
               <article key={row.slug} className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-fill-1 p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-lead font-semibold text-fg">{screenshot ? `Project ${idx + 1}` : row.label}</h2>
-                    <p className="text-caption text-fg-3 tabular-nums">{formatBytes(projectTotal)} total</p>
+                    <h2 className="text-lead font-semibold text-fg">{screenshot ? t.storageProjectLabel.replace("{n}", String(idx + 1)) : row.label}</h2>
+                    <p className="text-caption text-fg-3 tabular-nums">{formatBytes(projectTotal)} {t.storageTotalSuffix}</p>
                   </div>
                   <div className="flex gap-1.5">
                     <Button size="sm" variant="secondary" onClick={() => open({ kind: "saves", repo: row.repo })}>
@@ -155,10 +181,10 @@ export function StorageView() {
 
                 <div className="grid grid-cols-5 gap-2 rounded-xl border border-line bg-fill-1 p-3 text-center">
                   {[
-                    { k: "Sources", v: row.sources },
-                    { k: "Build", v: row.builds },
-                    { k: "Rollback", v: row.previous },
-                    { k: "Shaders", v: row.cache },
+                    { k: t.sourcesCol, v: row.sources },
+                    { k: t.buildsCol, v: row.builds },
+                    { k: t.rollbackCol, v: row.previous },
+                    { k: t.shadersCol, v: row.cache },
                     { k: t.savesBtn, v: row.saves },
                   ].map((item) => (
                     <div key={item.k}>
@@ -179,7 +205,7 @@ export function StorageView() {
               </article>
             )
           })}
-          {view && activeProjects.length === 0 && (
+          {view && filteredProjects.length === 0 && (
             <div className="col-span-full rounded-2xl border border-line bg-fill-1 p-8 text-center text-body text-fg-3">
               {t.noStorageProjects}
             </div>

@@ -62,7 +62,7 @@ export function Rail() {
                   else setView(item.id)
                 }}
                 className={cn(
-                  "relative grid size-10 cursor-pointer place-items-center rounded-xl transition-colors duration-150 [&_svg]:size-[18px]",
+                  "relative grid size-10 cursor-pointer place-items-center rounded-lg transition-colors duration-150 [&_svg]:size-[18px]",
                   active
                     ? "bg-accent-soft text-accent-fg shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-accent)_40%,transparent)]"
                     : "text-fg-3 hover:bg-fill-2 hover:text-fg",
@@ -83,7 +83,7 @@ export function Rail() {
               type="button"
               aria-label={t.navImport}
               onClick={() => open({ kind: "import" })}
-              className="mt-1 grid size-10 cursor-pointer place-items-center rounded-xl text-fg-3 transition-colors hover:bg-fill-2 hover:text-fg [&_svg]:size-[18px]"
+              className="mt-1 grid size-10 cursor-pointer place-items-center rounded-lg text-fg-3 transition-colors hover:bg-fill-2 hover:text-fg [&_svg]:size-[18px]"
             >
               <Plus />
             </button>
@@ -98,7 +98,7 @@ export function Rail() {
             aria-label="Screenshot mode"
             onClick={() => setScreenshot(!screenshot)}
             className={cn(
-              "grid size-10 cursor-pointer place-items-center rounded-xl transition-colors [&_svg]:size-[18px]",
+              "grid size-10 cursor-pointer place-items-center rounded-lg transition-colors [&_svg]:size-[18px]",
               screenshot ? "bg-accent-soft text-accent-fg" : "text-fg-3 hover:bg-fill-2 hover:text-fg",
             )}
           >
@@ -113,7 +113,7 @@ export function Rail() {
             aria-current={view === "settings" ? "page" : undefined}
             onClick={() => setView("settings")}
             className={cn(
-              "grid size-10 cursor-pointer place-items-center rounded-xl transition-colors [&_svg]:size-[18px]",
+              "grid size-10 cursor-pointer place-items-center rounded-lg transition-colors [&_svg]:size-[18px]",
               view === "settings"
                 ? "bg-accent-soft text-accent-fg shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-accent)_40%,transparent)]"
                 : "text-fg-3 hover:bg-fill-2 hover:text-fg",

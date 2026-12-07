@@ -385,7 +385,7 @@ export default {
     },
   },
   mods: {
-    title: "Modok és vezérlés",
+    title: "Modok",
     description: "A VIctory-NVIDIA (v2026.11.29.01-től) minden indításkor, a játék futása előtt betölti a mods mappájában lévő összes DLL-t. Minden verziója ezt a mappát használja.",
     warning: "A mod egy program, amely a játékon belül a te jogosultságaiddal fut. Csak olyan DLL-t adj hozzá, amelynek a készítőjében megbízol.",
     folder: "Mods mappa",

@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react"
-import { CheckCircle2, Download, ExternalLink, FolderOpen, RefreshCw, Search, Sparkles, Star, Upload, X } from "lucide-react"
+import { CheckCircle2, Download, ExternalLink, FolderOpen, RefreshCw, Search, Sparkles, Star, Trash2, Upload, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 import { Segmented } from "@/components/ui/segmented"
@@ -10,8 +10,8 @@ import { Switch } from "@/components/ui/switch"
 import { GraphicsGroups, RuntimeGroup } from "@/features/library/graphics-tab"
 import { NeverAskShareRow } from "@/features/bench/never-ask-row"
 import { IngameBarRow } from "@/features/overlay/settings-row"
+import { DiscordRpcRow } from "@/features/overlay/settings-row"
 import { BackdropPicker } from "@/features/settings/backdrop-picker"
-import { ControllerKeysGroup } from "@/features/settings/controller-keys"
 import { DeveloperGroups } from "@/features/settings/developer"
 import { LinuxRunnerGroup, MacRunnerGroup } from "@/features/settings/mac-runner"
 import { ModsGroups } from "@/features/settings/mods"
@@ -22,12 +22,12 @@ import { openUrl, pickFile, pickFolder } from "@/lib/api"
 import { exportFullProfile, importFullProfile, useProfileExportProps } from "@/lib/profile"
 import { useDraft } from "@/lib/hooks"
 import { useT } from "@/lib/i18n"
-import { pawsUnlocked, setTheme, THEMES, type Theme, useTheme } from "@/lib/theme"
+import { setTheme, THEMES, type Theme, useTheme } from "@/lib/theme"
 import { run, type UiMode, useStore } from "@/lib/store"
 import type { StorageView } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-type Section = "general" | "appearance" | "game" | "graphics" | "launch" | "network" | "mods" | "storage" | "developer" | "about"
+type Section = "general" | "appearance" | "game" | "graphics" | "launch" | "mods" | "storage" | "developer" | "about"
 
 export function SettingsView() {
   const snap = useStore((s) => s.snap)!
@@ -49,7 +49,6 @@ export function SettingsView() {
     activeSection === "game" ||
     activeSection === "graphics" ||
     activeSection === "launch" ||
-    activeSection === "network" ||
     activeSection === "mods" ||
     activeSection === "storage" ||
     activeSection === "developer" ||
@@ -57,16 +56,11 @@ export function SettingsView() {
       ? activeSection
       : activeSection === "background"
         ? "appearance"
-        : activeSection === "controller"
-          ? "network"
-          : "general"
+        : "general"
   const setSection = (next: Section) => setActiveSection(next)
   const s = snap.settings
   const theme = useTheme()
-  const looks = [
-    ...THEMES.map((th) => ({ value: th.id as string, label: th.label })),
-    ...(pawsUnlocked() || theme === "paws" ? [{ value: "paws", label: "Paws" }] : []),
-  ]
+  const looks = THEMES.map((th) => ({ value: th.id as string, label: th.label }))
   const [gameDir, setGameDir] = useDraft(s.game_dir, (v) => void run({ type: "set_game_dir", path: v }), 600)
   const [args, setArgs] = useDraft(s.launch_args, (v) => void run({ type: "set_settings", patch: { launch_args: v } }))
   const [env, setEnv] = useDraft(s.extra_env, (v) => void run({ type: "set_settings", patch: { extra_env: v } }))
@@ -82,7 +76,6 @@ export function SettingsView() {
     { id: "game", label: t.gameFilesTitle },
     { id: "graphics", label: t.defaultGraphics },
     { id: "launch", label: t.shadersLaunch },
-    { id: "network", label: t.settingsNetwork },
     ...(s.mods ? [{ id: "mods" as const, label: t.settingsMods }] : []),
     { id: "storage", label: t.storageSection },
     { id: "developer", label: t221("settings.developer.title") },
@@ -116,24 +109,18 @@ export function SettingsView() {
           {section === "general" && (
             <>
               <Group title={t.settingsGeneral}>
-                <Row
-                  label={lang === "fr" ? "Configuration rapide" : "Quick setup"}
-                  hint={
-                    lang === "fr"
-                      ? "Assistant guidé : dossier du jeu, profil PC, build de départ, dépendances et sauvegardes."
-                      : "Guided wizard: game folder, PC preset, starter build, dependencies and saves."
-                  }
-                >
+                <Row label={t.settingsQuickSetup} hint={t.settingsQuickSetupHint}>
                   <Button size="sm" variant="primary" onClick={() => useStore.getState().open({ kind: "quickSetup" })}>
-                    <Sparkles /> {lang === "fr" ? "Lancer l'assistant" : "Open wizard"}
+                    <Sparkles /> {t.settingsQuickSetupBtn}
                   </Button>
                 </Row>
               </Group>
 
-              <Group title={t.privacy}>
-                <Row label={t.screenshotMode} hint={t.screenshotHint}>
-                  <Switch checked={screenshot} onCheckedChange={setScreenshot} aria-label={t.screenshotMode} />
-                </Row>
+              <Group title={t.discordGroup} description={t.discordGroupDesc}>
+                <DiscordRpcRow />
+              </Group>
+
+              <Group title={t.listsGroup} description={t.listsGroupDesc}>
                 <Row label={t.showNukedLabel} hint={t.showNukedHint}>
                   <Switch
                     checked={s.show_nuked}
@@ -155,21 +142,23 @@ export function SettingsView() {
                     aria-label={t.includeExact60Label}
                   />
                 </Row>
+              </Group>
+
+              <Group title={t.privacy}>
+                <Row label={t.screenshotMode} hint={t.screenshotHint}>
+                  <Switch checked={screenshot} onCheckedChange={setScreenshot} aria-label={t.screenshotMode} />
+                </Row>
                 <NeverAskShareRow />
-                <Row
-                  label={lang === "fr" ? "Profil LauncherVI" : "LauncherVI profile"}
-                  hint={
-                    lang === "fr"
-                      ? "Exporte ou restaure en 1 fichier vos builds locaux, settings_path, switches LARP_*/DARNER_* et réglages d'apparence."
-                      : "Export or restore local builds, settings_path, LARP_*/DARNER_* switches, and appearance settings in 1 file."
-                  }
-                >
+              </Group>
+
+              <Group title={t.profileGroup}>
+                <Row label={t.profileGroup} hint={t.settingsProfileHint}>
                   <div className="flex flex-wrap items-center gap-2">
                     <Button size="sm" variant="secondary" onClick={() => exportFullProfile(snap, profileExportProps)}>
-                      <Download /> {lang === "fr" ? "Exporter" : "Export"}
+                      <Download /> {t.export}
                     </Button>
                     <Button size="sm" variant="secondary" onClick={() => profileFileRef.current?.click()}>
-                      <Upload /> {lang === "fr" ? "Importer" : "Import"}
+                      <Upload /> {t.importBtn}
                     </Button>
                     <input
                       ref={profileFileRef}
@@ -236,7 +225,6 @@ export function SettingsView() {
                     value={uiMode}
                     options={[
                       { value: "simple", label: t.uiModeSimple },
-                      { value: "minimalist", label: "Minimalist" },
                       { value: "advanced", label: t.uiModeAdvanced },
                     ]}
                     onChange={(v) => setUiMode(v as UiMode)}
@@ -246,6 +234,7 @@ export function SettingsView() {
                   <div className="flex flex-wrap gap-1.5">
                     {looks.map((look) => {
                       const active = theme === look.value
+                      const swatch = THEMES.find((th) => th.id === look.value)?.swatch
                       return (
                         <button
                           key={look.value}
@@ -258,7 +247,14 @@ export function SettingsView() {
                               : "border-line bg-fill-1 text-fg-2 hover:border-line-2 hover:text-fg",
                           )}
                         >
-                          {look.label}
+                          <span className="flex items-center gap-2">
+                            <span
+                              aria-hidden
+                              className="size-2.5 shrink-0 rounded-full"
+                              style={swatch ? { backgroundColor: swatch } : undefined}
+                            />
+                            {look.label}
+                          </span>
                         </button>
                       )
                     })}
@@ -267,32 +263,26 @@ export function SettingsView() {
                 <Row label={t221("settings.language.label")} hint={t.languageHint}>
                   <LanguageSelect />
                 </Row>
-                <Row
-                  label={lang === "fr" ? "Échelle de l'interface" : "Interface scale"}
-                  hint={lang === "fr" ? "Agrandit ou réduit la taille globale de l'interface." : "Scales the overall UI size up or down."}
-                >
+                <Row label={t.settingsUiScale} hint={t.settingsUiScaleHint}>
                   <Select
-                    label={lang === "fr" ? "Échelle de l'interface" : "Interface scale"}
+                    label={t.settingsUiScale}
                     value={String(uiScale)}
                     onChange={(v) => setUiScale(Number(v))}
                     options={[
                       { value: "0.85", label: "85%" },
                       { value: "0.9", label: "90%" },
-                      { value: "1", label: lang === "fr" ? "100% (Défaut)" : "100% (Default)" },
+                      { value: "1", label: t.settingsUiScaleDefault },
                       { value: "1.1", label: "110%" },
                       { value: "1.25", label: "125%" },
                     ]}
                     className="h-8 w-40"
                   />
                 </Row>
-                <Row
-                  label={lang === "fr" ? "Mode grand écran (Ultrawide / 4K)" : "Wide display mode (Ultrawide / 4K)"}
-                  hint={lang === "fr" ? "Élargit les vues sur les écrans larges (21:9, 32:9, 4K)." : "Expands page containers on wide and high-resolution displays."}
-                >
+                <Row label={t.settingsWideMode} hint={t.settingsWideModeHint}>
                   <Switch
                     checked={wideLayout}
                     onCheckedChange={setWideLayout}
-                    aria-label={lang === "fr" ? "Mode grand écran" : "Wide display mode"}
+                    aria-label={t.settingsWideModeAria}
                   />
                 </Row>
               </Group>
@@ -384,51 +374,51 @@ export function SettingsView() {
 
           {section === "launch" && (
             screenshot ? <p className="text-body text-fg-3">{t.hiddenInScreenshot}</p> : (
-              <Group title={t.shadersLaunch} description={t.shadersLaunchDesc}>
-                <Row label={t.warmBeforePlay} hint={t.warmBeforePlayHint}>
-                  <Switch checked={s.warm_before_play} onCheckedChange={(v) => void run({ type: "set_settings", patch: { warm_before_play: v } })} aria-label={t.warmBeforePlay} />
-                </Row>
-                <Row label={t.warmPipelines} hint={t.warmPipelinesHint}>
-                  <Switch checked={s.warm_pipelines} onCheckedChange={(v) => void run({ type: "set_settings", patch: { warm_pipelines: v } })} aria-label={t.warmPipelines} />
-                </Row>
-                <Row label={t.autoPlayLabel} hint={t.autoPlayHint}>
-                  <Switch checked={s.play_on_open || s.auto_play} onCheckedChange={(v) => void run({ type: "set_settings", patch: { play_on_open: v } })} aria-label={t.autoPlayLabel} />
-                </Row>
-                <IngameBarRow />
-                <Row label={t221("settings.nvidia.title")} hint={s.nvidia.status ?? (s.nvidia.ready ? t221("settings.nvidia.ready") : s.nvidia.dir)}>
-                  {s.nvidia.ready ? (
-                    <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-ok/15 px-2.5 py-1 text-caption font-medium text-ok">
-                        <CheckCircle2 className="size-3.5" /> {lang === "fr" ? "Installé" : "Installed"}
-                      </span>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={s.nvidia.busy}
-                        title={lang === "fr" ? "Retélécharger les fichiers NVIDIA" : "Re-download NVIDIA files"}
-                        aria-label={lang === "fr" ? "Retélécharger les fichiers NVIDIA" : "Re-download NVIDIA files"}
-                        onClick={() => void run({ type: "get_nvidia_files" })}
-                      >
-                        {s.nvidia.busy ? <Spinner /> : <RefreshCw />}
+              <>
+                <Group title={t.shadersGroup} description={t.shadersLaunchDesc}>
+                  <Row label={t.warmBeforePlay} hint={t.warmBeforePlayHint}>
+                    <Switch checked={s.warm_before_play} onCheckedChange={(v) => void run({ type: "set_settings", patch: { warm_before_play: v } })} aria-label={t.warmBeforePlay} />
+                  </Row>
+                  <Row label={t.warmPipelines} hint={t.warmPipelinesHint}>
+                    <Switch checked={s.warm_pipelines} onCheckedChange={(v) => void run({ type: "set_settings", patch: { warm_pipelines: v } })} aria-label={t.warmPipelines} />
+                  </Row>
+                </Group>
+
+                <Group title={t.graphicsEnhancements}>
+                    <Row label={t221("settings.nvidia.title")} hint={s.nvidia.status ?? (s.nvidia.ready ? t221("settings.nvidia.ready") : s.nvidia.dir)}>
+                    {s.nvidia.ready ? (
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-ok/15 px-2.5 py-1 text-caption font-medium text-ok">
+                          <CheckCircle2 className="size-3.5" /> {t.settingsInstalled}
+                        </span>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={s.nvidia.busy}
+                          title={t.settingsNvidiaRedownload}
+                          aria-label={t.settingsNvidiaRedownload}
+                          onClick={() => void run({ type: "get_nvidia_files" })}
+                        >
+                          {s.nvidia.busy ? <Spinner /> : <RefreshCw />}
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button size="sm" variant="secondary" disabled={s.nvidia.busy} onClick={() => void run({ type: "get_nvidia_files" })}>
+                        {s.nvidia.busy ? <Spinner /> : null} {t221("settings.nvidia.get")}
                       </Button>
-                    </div>
-                  ) : (
-                    <Button size="sm" variant="secondary" disabled={s.nvidia.busy} onClick={() => void run({ type: "get_nvidia_files" })}>
-                      {s.nvidia.busy ? <Spinner /> : null} {t221("settings.nvidia.get")}
-                    </Button>
-                  )}
-                </Row>
+                    )}
+                  </Row>
                 <Row label={t221("settings.fsr.title")} hint={s.fsr_dll ?? t221("settings.fsr.none")}>
                   {s.fsr_dll ? (
                     <div className="flex items-center gap-1.5">
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-ok/15 px-2.5 py-1 text-caption font-medium text-ok">
-                        <CheckCircle2 className="size-3.5" /> {lang === "fr" ? "Installé" : "Installed"}
+                        <CheckCircle2 className="size-3.5" /> {t.settingsInstalled}
                       </span>
                       <Button
                         size="sm"
                         variant="ghost"
-                        title={lang === "fr" ? "Changer la DLL FSR" : "Change FSR DLL"}
-                        aria-label={lang === "fr" ? "Changer la DLL FSR" : "Change FSR DLL"}
+                        title={t.settingsFsrChange}
+                        aria-label={t.settingsFsrChange}
                         onClick={async () => {
                           const path = await pickFile(t221("settings.fsr.pickTitle"), [{ name: "DLL", extensions: ["dll"] }])
                           if (path) void run({ type: "set_fsr_dll", path })
@@ -458,37 +448,26 @@ export function SettingsView() {
                     </Button>
                   )}
                 </Row>
-                <Row stacked label={t.defaultArgsLabel} hint={t.defaultArgsHint}>
+                </Group>
+
+                <Group title={t.launchGroup}>
+                  <Row label={t.autoPlayLabel} hint={t.autoPlayHint}>
+                    <Switch checked={s.play_on_open || s.auto_play} onCheckedChange={(v) => void run({ type: "set_settings", patch: { play_on_open: v } })} aria-label={t.autoPlayLabel} />
+                  </Row>
+                  <IngameBarRow />
+                  <Row stacked label={t.defaultArgsLabel} hint={t.defaultArgsHint}>
                   <Input value={args} onChange={(e) => setArgs(e.target.value)} placeholder="--strict -- -title-argument" className="font-mono text-secondary" aria-label={t.defaultArgsLabel} />
                 </Row>
                 <Row stacked label={t.defaultSwitchesLabel} hint={t.defaultSwitchesHint}>
                   <Textarea value={env} onChange={(e) => setEnv(e.target.value)} placeholder="VICTORY_NAME=value" rows={3} className="font-mono text-secondary" aria-label={t.defaultSwitchesLabel} />
                 </Row>
-              </Group>
+                </Group>
+              </>
             )
           )}
 
           {section === "launch" && snap.brand.platform === "macos" && <MacRunnerGroup runner={s.mac_runner} />}
           {section === "launch" && snap.brand.platform === "linux" && <LinuxRunnerGroup runner={s.mac_runner} />}
-
-          {section === "network" && (
-            screenshot ? <p className="text-body text-fg-3">{t.hiddenInScreenshot}</p> : (
-              <>
-                <ControllerKeysGroup />
-                {s.ps_pads.available && (
-                  <Group title={t221("settings.psPads.title")}>
-                    <Row label={t.psPadsLabel} hint={t.psPadsHint}>
-                      <Switch
-                        checked={s.ps_pads.on}
-                        onCheckedChange={(on) => void run({ type: "set_ps_pads", on })}
-                        aria-label={t.psPadsLabel}
-                      />
-                    </Row>
-                  </Group>
-                )}
-              </>
-            )
-          )}
 
           {section === "mods" && (
             screenshot ? <p className="text-body text-fg-3">{t.hiddenInScreenshot}</p> : <ModsGroups />
@@ -541,15 +520,15 @@ export function SettingsView() {
           {section === "about" && (
             <>
               <Group title={t.aboutSection}>
-                <Row label={`${snap.brand.name} v${snap.version}`} hint="GPL-3.0-or-later">
+                <Row label={`${snap.brand.name} v${snap.version}`} hint={t.settingsLicense}>
                   <Button size="sm" variant="ghost" onClick={() => void openUrl(snap.brand.source)}><ExternalLink /> GitHub</Button>
                 </Row>
-                <Row label={lang === "fr" ? "Basé sur VILauncher" : "Based on VILauncher"}>
+                <Row label={t.settingsBasedOn}>
                   <Button size="sm" variant="ghost" onClick={() => void openUrl(snap.brand.site)}><ExternalLink /> {snap.brand.site_label}</Button>
                 </Row>
-                <Row label={lang === "fr" ? "Soutenir le projet" : "Support the project"} hint={lang === "fr" ? "Ajoute une étoile au dépôt GitHub si LauncherVI t'est utile." : "Star the repository on GitHub if you enjoy LauncherVI."}>
+                <Row label={t.settingsSupportProject} hint={t.settingsSupportHint}>
                   <Button size="sm" variant="secondary" onClick={() => void openUrl(snap.brand.source)}>
-                    <Star /> {lang === "fr" ? "Star le projet sur GitHub" : "Star on GitHub"}
+                    <Star /> {t.settingsStarGithub}
                   </Button>
                 </Row>
                 <Row label={t.legalNotice}>
@@ -699,11 +678,20 @@ function DiskSpace() {
                     <tr>
                       <td colSpan={6} className="pb-3">
                         <div className="flex flex-wrap justify-end gap-2">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            title={t.openFolder}
+                            aria-label={t.openFolder}
+                            onClick={() => void run({ type: "open", what: "project_folder", repo: row.repo })}
+                          >
+                            <FolderOpen /> {t.openFolder}
+                          </Button>
                           <Button size="sm" variant="ghost" disabled={busy || scanning || row.previous === 0} onClick={() => void clear("previous", row.repo, previousKey)}>
-                            {armed === previousKey ? t.confirmClearRollback : t.clearRollback}
+                            <Trash2 /> {armed === previousKey ? t.confirmClearRollback : t.clearRollback}
                           </Button>
                           <Button size="sm" variant="ghost" disabled={busy || scanning || row.cache === 0} onClick={() => void clear("cache", row.repo, cacheKey)}>
-                            {armed === cacheKey ? t.confirmClearCache : t.clearCache}
+                            <Trash2 /> {armed === cacheKey ? t.confirmClearCache : t.clearCache}
                           </Button>
                         </div>
                       </td>

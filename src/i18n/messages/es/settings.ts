@@ -385,7 +385,7 @@ export default {
     },
   },
   mods: {
-    title: "Mods y controles",
+    title: "Mods",
     description: "VIctory-NVIDIA (v2026.11.29.01 y posteriores) carga cada DLL de su carpeta de mods en cada inicio, antes de que corra el juego. Todas sus compilaciones comparten esta carpeta.",
     warning: "Un mod es un programa que corre dentro del juego con tus permisos. Añade solo DLL de personas en las que confíes.",
     folder: "Carpeta de mods",

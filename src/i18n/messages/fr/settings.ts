@@ -342,7 +342,7 @@ export default {
     },
   },
   mods: {
-    title: "Mods et commandes",
+    title: "Mods",
     description: "VIctory-NVIDIA (v2026.11.29.01 et suivantes) charge chaque DLL de son dossier de mods à chaque démarrage, avant que le jeu ne tourne. Toutes ses versions partagent ce dossier.",
     warning: "Un mod est un programme qui tourne dans le jeu avec vos droits. N’ajoutez que des DLL de personnes en qui vous avez confiance.",
     folder: "Dossier des mods",

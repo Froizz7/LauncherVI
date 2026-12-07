@@ -383,7 +383,7 @@ export default {
     },
   },
   mods: {
-    title: "Mody i sterowanie",
+    title: "Mody",
     description: "VIctory-NVIDIA (v2026.11.29.01 i nowsze) wczytuje przy każdym starcie, zanim uruchomi się gra, każdy plik DLL ze swojego folderu modów. Wszystkie jego kompilacje współdzielą ten folder.",
     warning: "Mod to program, który działa w grze z twoimi uprawnieniami. Dodawaj tylko pliki DLL od osób, którym ufasz.",
     folder: "Folder modów",

@@ -1,8 +1,7 @@
-import { Check, ChevronDown, Clock, Shuffle } from "lucide-react"
+import { Check, ChevronDown, Clock } from "lucide-react"
 import { useState } from "react"
 import { Row } from "@/components/ui/group"
 import { Select } from "@/components/ui/select"
-import { Switch } from "@/components/ui/switch"
 import { useT } from "@/i18n"
 import { SHOTS } from "@/lib/backdrop-shots"
 import { type Backdrop, BACKDROPS, setBackdrop, setBackdropRotateSec, useBackdropChoice, useBackdropRotateSec } from "@/lib/backdrops"
@@ -21,7 +20,7 @@ const SHOT_GROUPS = SHOTS.reduce<{ name: string; shots: Backdrop[] }[]>((groups,
 /** Which GTA VI picture sits behind the library, or a new one each launch: the artwork, then the screenshots. */
 export function BackdropPicker() {
   const t = useT()
-  const { lang } = useLegacyT()
+  const { t: tLegacy } = useLegacyT()
   const choice = useBackdropChoice()
   const rotateSec = useBackdropRotateSec()
   const own = useStore((s) => (s.snap?.backgrounds.length ?? 0) > 0)
@@ -73,28 +72,25 @@ export function BackdropPicker() {
           )}
         </div>
       </Row>
-      <Row label={<span className="inline-flex items-center gap-2"><Shuffle className="size-4 text-fg-3" /> {t("settings.appearance.shuffle")}</span>} hint={t("settings.appearance.shuffleHint")}>
-        <Switch checked={shuffle} onCheckedChange={(v) => setBackdrop(v ? "shuffle" : "vice-aurora")} aria-label={t("settings.appearance.shuffleLabel")} />
-      </Row>
       <Row
         label={
           <span className="inline-flex items-center gap-2">
             <Clock className="size-4 text-fg-3" />
-            {lang === "fr" ? "Changement automatique du fond" : "Auto-rotate background"}
+            {tLegacy.settingsAutoRotate}
           </span>
         }
-        hint={lang === "fr" ? "Fait défiler les fonds d'écran automatiquement à intervalle régulier." : "Automatically cycles backgrounds at a set interval."}
+        hint={tLegacy.settingsAutoRotateHint}
       >
         <Select
-          label={lang === "fr" ? "Intervalle" : "Interval"}
+          label={tLegacy.settingsAutoRotateInterval}
           value={String(rotateSec)}
           onChange={(v) => setBackdropRotateSec(Number(v))}
           options={[
-            { value: "0", label: lang === "fr" ? "Désactivé (fixe)" : "Off (fixed)" },
+            { value: "0", label: tLegacy.settingsAutoRotateOff },
             { value: "15", label: "15 s" },
             { value: "30", label: "30 s" },
-            { value: "60", label: "1 min" },
-            { value: "300", label: "5 min" },
+            { value: "60", label: tLegacy.settingsAutoRotate1min },
+            { value: "300", label: tLegacy.settingsAutoRotate5min },
           ]}
           className="h-8 w-40"
         />

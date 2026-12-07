@@ -401,7 +401,7 @@ export default {
     }
   },
   "mods": {
-    "title": "Modlar ve kontroller",
+    "title": "Modlar",
     "description": "VIctory-NVIDIA (v2026.11.29.01 ve sonrası), her başlangıçta oyun çalışmadan önce mods klasöründeki tüm DLL’leri yükler. Tüm VIctory-NVIDIA derlemeleri bu klasörü paylaşır.",
     "warning": "Mod, oyunun içinde senin yetkilerinle çalışan bir programdır. Yalnızca güvendiğin kişilerden gelen DLL’leri ekle.",
     "folder": "Mod klasörü",

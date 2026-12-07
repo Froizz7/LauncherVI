@@ -1,13 +1,9 @@
 import { useSyncExternalStore } from "react"
 
 export const THEMES = [
-  { id: "dark", label: "Cyber Cyan" },
-  { id: "crimson", label: "Scarlett" },
-  { id: "violet", label: "Violet" },
-  { id: "emerald", label: "Emerald" },
-  { id: "amber", label: "Amber" },
-  { id: "calm", label: "Calm" },
-  { id: "light", label: "Light" },
+  { id: "crimson", label: "Scarlett", swatch: "#e12d39" },
+  { id: "calm", label: "Calm", swatch: "#5b9aa5" },
+  { id: "emerald", label: "Emerald", swatch: "#059669" },
 ] as const
 
 export type Theme = (typeof THEMES)[number]["id"] | "paws"

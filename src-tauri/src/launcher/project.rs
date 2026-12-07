@@ -1,0 +1,173 @@
+//! Project and Listing: the data of a project on the list.
+
+use super::*;
+
+/// What VIPortLive's list says about a project beyond the play data: its id (its page is
+/// viportlive.com/projects/<id>), whether it was taken down (and why), its tier and activity.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub(crate) struct Listing {
+    pub id: Option<String>,
+    pub nuked: Option<String>,
+    /// A copy of the repository on another git host (the list's `mirror`), as a clone link.
+    /// While the GitHub repo is gone, installs and updates come from it and the project is not
+    /// marked down.
+    #[serde(default)]
+    pub mirror: Option<String>,
+    pub tier: Option<String>,
+    pub stars: Option<u64>,
+    pub commits7d: Option<u64>,
+}
+
+/// A project the player can pick.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub(crate) struct Project {
+    #[serde(default)]
+    pub listing: Listing,
+    pub(crate) name: String,
+    /// `owner/name` on GitHub.
+    pub(crate) repo: String,
+    pub(crate) branch: Option<String>,
+    pub(crate) gpu: Vec<String>,
+    pub(crate) fps: Option<f64>,
+    pub(crate) render: Option<f64>,
+    pub(crate) verified: bool,
+    pub(crate) summary: String,
+    pub(crate) custom: bool,
+    /// A build already on this PC (not downloaded or built by the launcher).
+    #[serde(default)]
+    pub(crate) local_exe: Option<String>,
+    #[serde(default)]
+    pub(crate) local_source: Option<PathBuf>,
+    #[serde(default)]
+    pub(crate) archive_exe: Option<PathBuf>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) home_url: Option<String>,
+    /// Added from a download link (download.rs): the file chosen in Add a build (its manifest
+    /// key or name), empty when the link's choice for this PC is taken.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) download: Option<String>,
+    /// What works, from the tracker.
+    #[serde(default)]
+    pub(crate) highlights: Vec<String>,
+    /// What still stops it, from the tracker.
+    #[serde(default)]
+    pub(crate) blockers: Vec<String>,
+}
+
+pub(crate) fn is_leonida_source(dir: &Path) -> bool {
+    dir.join(".leonida-root").is_file() || dir.join("apps").join("leonida").is_dir()
+}
+
+pub(crate) fn is_darner_source(dir: &Path) -> bool {
+    dir.join(".darner-root").is_file() || dir.join("apps").join("darner").is_dir()
+}
+
+pub(crate) fn is_darner_project(p: &Project, exe: Option<&Path>) -> bool {
+    is_darner_source(&p.source_dir())
+        || exe.is_some_and(|e| e.file_name().is_some_and(|n| n.eq_ignore_ascii_case("darner.exe")))
+        || p.local_exe
+            .as_deref()
+            .is_some_and(|e| Path::new(e).file_name().is_some_and(|n| n.eq_ignore_ascii_case("darner.exe")))
+}
+
+pub(crate) fn is_larp_source(dir: &Path) -> bool {
+    dir.join(".larp-root").is_file() || dir.join("apps").join("larp").is_dir()
+}
+
+pub(crate) fn is_larp_project(p: &Project, exe: Option<&Path>) -> bool {
+    is_larp_source(&p.source_dir())
+        || p.repo.to_ascii_lowercase().contains("larp-amd")
+        || exe.is_some_and(|e| e.file_name().is_some_and(|n| n.eq_ignore_ascii_case("larp.exe")))
+        || p.local_exe
+            .as_deref()
+            .is_some_and(|e| Path::new(e).file_name().is_some_and(|n| n.eq_ignore_ascii_case("larp.exe")))
+        || p.archive_exe
+            .as_deref()
+            .is_some_and(|e| Path::new(e).file_name().is_some_and(|n| n.eq_ignore_ascii_case("larp.exe")))
+}
+
+impl Project {
+    pub(crate) fn is_git(&self) -> bool {
+        self.local_exe.is_none() && self.archive_exe.is_none() && self.local_source.is_none()
+    }
+
+    pub(crate) fn source_dir(&self) -> PathBuf {
+        self.local_source
+            .clone()
+            .unwrap_or_else(|| repo_dir(&self.repo))
+    }
+
+    /// A source tree imported from a ZIP: built in its folder, with no git remote.
+    pub(crate) fn is_source_archive(&self) -> bool {
+        self.repo.starts_with("archive://") && self.is_git()
+    }
+
+    pub(crate) fn archive_program(&self) -> Option<PathBuf> {
+        self.archive_exe
+            .as_ref()
+            .map(|exe| repo_dir(&self.repo).join(exe))
+    }
+
+    pub(crate) fn runs_standalone(&self) -> bool {
+        self.archive_exe
+            .as_deref()
+            .is_some_and(|exe| !build_zip::is_victory(exe))
+            || self.local_exe.as_deref().is_some_and(|exe| {
+                !build_zip::is_victory(Path::new(exe))
+                    && crate::launch_profile::for_program(Path::new(exe)).is_none()
+            })
+            || rust_install(&self.repo).is_some_and(|install| {
+                !install.victory
+                    && !is_leonida_source(&self.source_dir())
+                    && !is_darner_source(&self.source_dir())
+                    && !is_larp_source(&self.source_dir())
+            })
+    }
+
+    /// Whether GitHub no longer has the repo: taken down, or only on a mirror now. Its releases
+    /// are not looked for there.
+    pub(crate) fn off_github(&self) -> bool {
+        self.listing.nuked.is_some() || self.listing.mirror.is_some()
+    }
+
+    pub(crate) fn web_url(&self) -> String {
+        if let Some(mirror) = &self.listing.mirror {
+            return mirror.clone();
+        }
+        if let Some(url) = &self.home_url {
+            if !url.trim().is_empty() {
+                return url.clone();
+            }
+        }
+        if self.repo.contains("://") {
+            repo_link_parts(&self.repo).0.to_owned()
+        } else {
+            format!("https://github.com/{}", self.repo)
+        }
+    }
+
+    pub(crate) fn clone_url(&self) -> String {
+        if let Some(mirror) = &self.listing.mirror {
+            return mirror.clone();
+        }
+        if self.repo.contains("://") {
+            repo_link_parts(&self.repo).0.to_owned()
+        } else {
+            format!("https://github.com/{}.git", self.repo)
+        }
+    }
+
+    /// The folder inside the repo the project lives in, for a link to one folder of a bigger repo.
+    pub(crate) fn subdir(&self) -> Option<&str> {
+        repo_link_parts(&self.repo).1
+    }
+}
+
+/// A link id is the clone URL, then `#folder` when the project is one folder of the repo.
+pub(crate) fn repo_link_parts(repo: &str) -> (&str, Option<&str>) {
+    match repo.split_once('#') {
+        Some((url, folder)) if repo.contains("://") && !folder.is_empty() => (url, Some(folder)),
+        _ => (repo, None),
+    }
+}
+

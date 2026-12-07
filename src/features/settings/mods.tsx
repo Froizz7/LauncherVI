@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
-import { AlertTriangle, ArrowDown, ArrowUp, Copy, FileText, FolderOpen, GripVertical, Plus, RefreshCw, SlidersHorizontal, Trash2 } from "lucide-react"
+import { AlertTriangle, ArrowDown, ArrowUp, Copy, FolderOpen, GripVertical, Plus, RefreshCw, SlidersHorizontal, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Group, Row } from "@/components/ui/group"
 import { Input } from "@/components/ui/input"
@@ -9,59 +9,60 @@ import { Segmented } from "@/components/ui/segmented"
 import { Switch } from "@/components/ui/switch"
 import { formatBytes, useT } from "@/i18n"
 import { act, pickFile } from "@/lib/api"
+import { type Dict, useT as useLegacyT } from "@/lib/i18n"
 import { run, useStore } from "@/lib/store"
 
-const MOD_CFG_SCHEMAS: Record<string, { id: string; title: string; fields: { key: string; label: string; def: string }[] }> = {
+const MOD_CFG_SCHEMAS: Record<string, { id: string; titleKey: keyof Dict; fields: { key: string; labelKey: keyof Dict; def: string }[] }> = {
   "scripthook_vi_trainer.dll": {
     id: "scripthook-vi-trainer",
-    title: "ScriptHook VI Trainer",
+    titleKey: "modsCfgTrainerTitle",
     fields: [
-      { key: "open_key", label: "Menu key", def: "F4" },
-      { key: "noclip_speed", label: "Noclip speed", def: "1.5" },
-      { key: "appearance.fov", label: "FOV", def: "75" },
-      { key: "appearance.preset", label: "Preset (0-2)", def: "0" },
-      { key: "feat.tp.noclip", label: "Noclip at start (0/1)", def: "0" },
+      { key: "open_key", labelKey: "modsCfgMenuKey", def: "F4" },
+      { key: "noclip_speed", labelKey: "modsCfgNoclipSpeed", def: "1.5" },
+      { key: "appearance.fov", labelKey: "modsCfgFov", def: "75" },
+      { key: "appearance.preset", labelKey: "modsCfgPreset", def: "0" },
+      { key: "feat.tp.noclip", labelKey: "modsCfgNoclipStart", def: "0" },
     ],
   },
   "g920_wheel.dll": {
     id: "g920-wheel",
-    title: "G920 Wheel",
+    titleKey: "modsCfgWheelTitle",
     fields: [
-      { key: "rotation_deg", label: "Rotation (°)", def: "900" },
-      { key: "deadzone", label: "Deadzone", def: "0.02" },
-      { key: "linearity", label: "Linearity", def: "1.15" },
-      { key: "ffb_gain", label: "FFB gain", def: "0.75" },
-      { key: "gta6_steer_scale", label: "Steer scale", def: "1.0" },
+      { key: "rotation_deg", labelKey: "modsCfgRotation", def: "900" },
+      { key: "deadzone", labelKey: "modsCfgDeadzone", def: "0.02" },
+      { key: "linearity", labelKey: "modsCfgLinearity", def: "1.15" },
+      { key: "ffb_gain", labelKey: "modsCfgFfbGain", def: "0.75" },
+      { key: "gta6_steer_scale", labelKey: "modsCfgSteerScale", def: "1.0" },
     ],
   },
   "chaos_mod_menu.dll": {
     id: "chaos-mod-menu",
-    title: "Chaos Mod Menu",
+    titleKey: "modsCfgChaosTitle",
     fields: [
-      { key: "open_key", label: "Menu key", def: "F11" },
-      { key: "auto_chaos", label: "Auto chaos (0/1)", def: "0" },
-      { key: "chaos_interval_secs", label: "Interval (sec)", def: "30" },
+      { key: "open_key", labelKey: "modsCfgMenuKey", def: "F11" },
+      { key: "auto_chaos", labelKey: "modsCfgAutoChaos", def: "0" },
+      { key: "chaos_interval_secs", labelKey: "modsCfgInterval", def: "30" },
     ],
   },
   "spotify_radio.dll": {
     id: "spotify-radio",
-    title: "Spotify Radio",
-    fields: [{ key: "radio_slot_index", label: "Radio slot index", def: "12" }],
+    titleKey: "modsCfgSpotifyTitle",
+    fields: [{ key: "radio_slot_index", labelKey: "modsCfgRadioSlot", def: "12" }],
   },
   "crosshair_hud.dll": {
     id: "crosshair-hud",
-    title: "Crosshair HUD",
+    titleKey: "modsCfgCrosshairTitle",
     fields: [
-      { key: "toggle_key", label: "Toggle key", def: "F3" },
-      { key: "size", label: "Size (px)", def: "6" },
-      { key: "style", label: "Style (dot/cross)", def: "dot" },
+      { key: "toggle_key", labelKey: "modsCfgToggleKey", def: "F3" },
+      { key: "size", labelKey: "modsCfgSize", def: "6" },
+      { key: "style", labelKey: "modsCfgStyle", def: "dot" },
     ],
   },
 }
 
 export function ModsGroups() {
   const t = useT()
-  const lang = useStore((s) => s.lang)
+  const { t: tLegacy } = useLegacyT()
   const mods = useStore((s) => s.snap)!.settings.mods
   const screenshot = useStore((s) => s.screenshot)
   const [removing, setRemoving] = useState<string | null>(null)
@@ -122,12 +123,8 @@ export function ModsGroups() {
     if (count !== undefined) {
       toast.success(
         count > 0
-          ? lang === "fr"
-            ? `${count} mod(s) copiés de ${active.label} vers ${toRuntime.label}.`
-            : `${count} mod(s) copied from ${active.label} to ${toRuntime.label}.`
-          : lang === "fr"
-            ? `Tous les mods de ${active.label} sont déjà présents dans ${toRuntime.label}.`
-            : `All mods from ${active.label} are already in ${toRuntime.label}.`,
+          ? tLegacy.modsCopiedToast.replace("{count}", String(count)).replace("{from}", active.label).replace("{to}", toRuntime.label)
+          : tLegacy.modsAlreadyToast.replace("{from}", active.label).replace("{to}", toRuntime.label),
       )
     }
   }
@@ -139,9 +136,9 @@ export function ModsGroups() {
         description={t("settings.mods.description")}
       >
         {runtimes.length > 1 && (
-          <Row label="Runtime">
+          <Row label={tLegacy.modsRuntime}>
             <Segmented
-              label="Mods runtime"
+              label={tLegacy.modsRuntimeLabel}
               size="sm"
               value={active.id}
               options={runtimes.map((r) => ({ value: r.id, label: `${r.label} (${r.items.length})` }))}
@@ -152,16 +149,16 @@ export function ModsGroups() {
             />
           </Row>
         )}
-        <Row label={t("settings.mods.folder")} hint={screenshot ? undefined : <span className="font-mono">{active.folder}</span>}>
+        <Row stacked label={t("settings.mods.folder")} hint={screenshot ? undefined : <span className="font-mono break-all" data-selectable>{active.folder}</span>}>
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="ghost" onClick={() => void useStore.getState().refresh()} aria-label={lang === "fr" ? "Actualiser" : "Refresh"}>
-              <RefreshCw /> {lang === "fr" ? "Actualiser" : "Refresh"}
+            <Button size="sm" variant="ghost" onClick={() => void useStore.getState().refresh()} aria-label={tLegacy.modsRefresh}>
+              <RefreshCw /> {tLegacy.modsRefresh}
             </Button>
             {runtimes.some((r) => r.id !== active.id) && (
               <Menu>
                 <MenuTrigger asChild>
                   <Button size="sm" variant="secondary" disabled={active.items.length === 0}>
-                    <Copy /> {lang === "fr" ? "Copier vers" : "Copy to"}
+                    <Copy /> {tLegacy.modsCopyTo}
                   </Button>
                 </MenuTrigger>
                 <MenuContent>
@@ -189,7 +186,7 @@ export function ModsGroups() {
             label={
               <span className="flex items-center gap-1.5 text-amber-400">
                 <AlertTriangle className="size-4 shrink-0" />
-                {lang === "fr" ? "Détecteur de conflits & priorité" : "Conflict & load order detector"}
+                {tLegacy.modsConflictsTitle}
               </span>
             }
             hint={
@@ -198,7 +195,7 @@ export function ModsGroups() {
                 {mods.conflicts.file_conflicts.map((c) => (
                   <div key={c.file}>
                     <span className="font-mono">{c.file}</span> ({c.mods.join(" vs ")}) →{" "}
-                    <strong>{c.winner}</strong> {lang === "fr" ? "gagne" : "wins"}
+                    <strong>{c.winner}</strong> {tLegacy.modsWins}
                   </div>
                 ))}
               </div>
@@ -246,10 +243,10 @@ export function ModsGroups() {
                 </>
               ) : (
                 <>
-                  <Button size="sm" variant="ghost" disabled={idx === 0} onClick={() => moveBy(mod.file, -1)} aria-label="Move up">
+                  <Button size="sm" variant="ghost" disabled={idx === 0} onClick={() => moveBy(mod.file, -1)} aria-label={tLegacy.modsMoveUp}>
                     <ArrowUp className="size-3.5" />
                   </Button>
-                  <Button size="sm" variant="ghost" disabled={idx === active.items.length - 1} onClick={() => moveBy(mod.file, 1)} aria-label="Move down">
+                  <Button size="sm" variant="ghost" disabled={idx === active.items.length - 1} onClick={() => moveBy(mod.file, 1)} aria-label={tLegacy.modsMoveDown}>
                     <ArrowDown className="size-3.5" />
                   </Button>
                   {MOD_CFG_SCHEMAS[mod.file.toLowerCase()] && (
@@ -258,7 +255,7 @@ export function ModsGroups() {
                       variant={editingMod === mod.file ? "secondary" : "ghost"}
                       onClick={() => setEditingMod(editingMod === mod.file ? null : mod.file)}
                     >
-                      <SlidersHorizontal className="size-3.5" /> {lang === "fr" ? "Config" : "Config"}
+                      <SlidersHorizontal className="size-3.5" /> {tLegacy.modsConfig}
                     </Button>
                   )}
                   <Button
@@ -283,11 +280,11 @@ export function ModsGroups() {
       </Group>
       {editingMod && MOD_CFG_SCHEMAS[editingMod.toLowerCase()] && (
         <Group
-          title={`${MOD_CFG_SCHEMAS[editingMod.toLowerCase()].title} (.cfg)`}
-          description={lang === "fr" ? "Réglages enregistrés directement dans le dossier mods du runtime." : "Settings saved directly into the runtime mods folder."}
+          title={tLegacy[MOD_CFG_SCHEMAS[editingMod.toLowerCase()].titleKey]}
+          description={tLegacy.modsCfgDescription}
         >
           {MOD_CFG_SCHEMAS[editingMod.toLowerCase()].fields.map((f) => (
-            <Row key={f.key} label={f.label} hint={f.key}>
+            <Row key={f.key} label={tLegacy[f.labelKey]} hint={f.key}>
               <Input
                 value={cfgDraft[f.key] ?? f.def}
                 onChange={(e) => setCfgDraft((prev) => ({ ...prev, [f.key]: e.target.value }))}
@@ -298,7 +295,7 @@ export function ModsGroups() {
           <Row label="">
             <div className="flex gap-2">
               <Button size="sm" variant="ghost" onClick={() => setEditingMod(null)}>
-                {lang === "fr" ? "Fermer" : "Close"}
+                {tLegacy.modsCfgClose}
               </Button>
               <Button
                 size="sm"
@@ -306,25 +303,17 @@ export function ModsGroups() {
                 onClick={async () => {
                   const schema = MOD_CFG_SCHEMAS[editingMod.toLowerCase()]
                   await act({ type: "set_mod_config", mod_id: schema.id, values: cfgDraft, runtime })
-                  toast.success(`${schema.id}.cfg saved (${active.id})`)
+                  toast.success(tLegacy.modsCfgSavedToast.replace("{id}", schema.id).replace("{runtime}", active.id))
                   setEditingMod(null)
                 }}
               >
-                {lang === "fr" ? "Enregistrer" : "Save"}
+                {tLegacy.modsCfgSave}
               </Button>
             </div>
           </Row>
         </Group>
       )}
       <p className="px-1 text-secondary text-fg-3">{t("settings.mods.warning")}</p>
-
-      <Group title={t("settings.mods.controlsTitle")} description={t("settings.mods.controlsDescription")}>
-        <Row label={t("settings.mods.mnk")} hint={mods.bindings ? t("settings.mods.mnkHint") : `${t("settings.mods.mnkHint")} ${t("settings.mods.noBindings")}`}>
-          <Button size="sm" variant="ghost" onClick={() => void run({ type: "open", what: "bindings" })}>
-            <FileText /> {t("settings.mods.openBindings")}
-          </Button>
-        </Row>
-      </Group>
     </>
   )
 }

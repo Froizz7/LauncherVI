@@ -385,7 +385,7 @@ export default {
     },
   },
   mods: {
-    title: "模组与操控",
+    title: "模组",
     description: "VIctory-NVIDIA（v2026.11.29.01 及以后）每次启动时、在游戏运行之前，都会加载其模组文件夹中的每个 DLL。它的所有构建共用这个文件夹。",
     warning: "模组是以你的权限在游戏内运行的程序。只添加你信任的人提供的 DLL。",
     folder: "模组文件夹",

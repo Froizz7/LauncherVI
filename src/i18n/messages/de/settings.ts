@@ -401,7 +401,7 @@ export default {
     }
   },
   "mods": {
-    "title": "Mods und Steuerung",
+    "title": "Mods",
     "description": "VIctory-NVIDIA (ab v2026.11.29.01) lädt bei jedem Start vor dem Spiel alle DLLs aus seinem mods-Ordner. Alle VIctory-NVIDIA-Builds verwenden denselben Mods-Ordner.",
     "warning": "Eine Mod ist ein Programm, das mit deinen Berechtigungen im Spiel läuft. Füge nur DLLs von Personen hinzu, denen du vertraust.",
     "folder": "Mods-Ordner",

@@ -3,7 +3,7 @@ import { useTheme } from "@/lib/theme"
 /** Clean dark surface backdrop with a soft, minimal top glow. */
 export function Aurora(_props: { seed?: string; still?: boolean }) {
   const theme = useTheme()
-  if (theme === "light" || theme === "calm" || theme === "paws") {
+  if (theme === "calm" || theme === "paws") {
     return <div className="pointer-events-none absolute inset-0 bg-ground" aria-hidden />
   }
   return (

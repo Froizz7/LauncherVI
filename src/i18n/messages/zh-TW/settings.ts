@@ -385,7 +385,7 @@ export default {
     },
   },
   mods: {
-    title: "模組與操控",
+    title: "模組",
     description: "VIctory-NVIDIA（v2026.11.29.01 及以後）每次啟動時、在遊戲執行之前，都會載入其模組資料夾中的每個 DLL。它的所有建置共用這個資料夾。",
     warning: "模組是以你的權限在遊戲內執行的程式。只加入你信任的人提供的 DLL。",
     folder: "模組資料夾",

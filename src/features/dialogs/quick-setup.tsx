@@ -330,7 +330,6 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                   value={uiMode}
                   options={[
                     { value: "simple", label: t.uiModeSimple },
-                    { value: "minimalist", label: "Minimalist" },
                     { value: "advanced", label: t.uiModeAdvanced },
                   ]}
                   onChange={(v) => setUiMode(v as UiMode)}

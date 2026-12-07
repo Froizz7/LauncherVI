@@ -8,20 +8,20 @@ import { WindowControls } from "@/components/shell/window-controls"
 import { Spinner } from "@/components/ui/spinner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { useLocale, useT as useT221 } from "@/i18n"
-import { DashboardView } from "@/features/dashboard/dashboard-view"
 import { Dialogs } from "@/features/dialogs/dialogs"
-import { LibrarySkeleton, LibraryView } from "@/features/library/library-view"
+import { LibrarySkeleton } from "@/features/library/fit-badge"
 import { startPlay } from "@/features/library/primary-action"
-import { MinimalShell } from "@/features/minimal/minimal-shell"
-import { SimpleShell } from "@/features/simple/simple-shell"
-import { StorageView } from "@/features/storage/storage-view"
-import { ToolsView } from "@/features/tools/tools-view"
 import { getBackend } from "@/lib/api"
 import { useT } from "@/lib/i18n"
 import { allProjects, scheduleRefresh, useStore } from "@/lib/store"
 
+const DashboardView = lazy(() => import("@/features/dashboard/dashboard-view").then((m) => ({ default: m.DashboardView })))
 const BuildView = lazy(() => import("@/features/build/build-view").then((m) => ({ default: m.BuildView })))
 const SettingsView = lazy(() => import("@/features/settings/settings-view").then((m) => ({ default: m.SettingsView })))
+const LibraryView = lazy(() => import("@/features/library/library-view").then((m) => ({ default: m.LibraryView })))
+const StorageView = lazy(() => import("@/features/storage/storage-view").then((m) => ({ default: m.StorageView })))
+const ToolsView = lazy(() => import("@/features/tools/tools-view").then((m) => ({ default: m.ToolsView })))
+const SimpleShell = lazy(() => import("@/features/simple/simple-shell").then((m) => ({ default: m.SimpleShell })))
 
 export function App() {
   const snap = useStore((s) => s.snap)
@@ -136,9 +136,9 @@ export function App() {
   return (
     <TooltipProvider>
       {snap && uiMode === "simple" ? (
-        <SimpleShell />
-      ) : snap && uiMode === "minimalist" ? (
-        <MinimalShell />
+        <Suspense fallback={null}>
+          <SimpleShell />
+        </Suspense>
       ) : (
         <div className="flex h-full">
         <Rail />
@@ -172,17 +172,25 @@ export function App() {
             {!snap ? (
               view !== "settings" && <LibrarySkeleton />
             ) : view === "dashboard" ? (
-              <DashboardView />
+              <Suspense fallback={<LibrarySkeleton />}>
+                <DashboardView />
+              </Suspense>
             ) : view === "library" ? (
-              <LibraryView />
+              <Suspense fallback={<LibrarySkeleton />}>
+                <LibraryView />
+              </Suspense>
             ) : view === "build" ? (
               <Suspense fallback={<div className="flex h-full items-center justify-center"><Spinner /></div>}>
                 <BuildView />
               </Suspense>
             ) : view === "tools" ? (
-              <ToolsView />
+              <Suspense fallback={<div className="flex h-full items-center justify-center"><Spinner /></div>}>
+                <ToolsView />
+              </Suspense>
             ) : view === "storage" ? (
-              <StorageView />
+              <Suspense fallback={<div className="flex h-full items-center justify-center"><Spinner /></div>}>
+                <StorageView />
+              </Suspense>
             ) : (
               <Suspense fallback={<div className="flex h-full items-center justify-center"><Spinner /></div>}>
                 <SettingsView />

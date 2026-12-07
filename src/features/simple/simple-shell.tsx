@@ -33,7 +33,7 @@ type SimpleFilter = "all" | "installed" | "fit" | "custom"
 const SettingsView = lazy(() => import("@/features/settings/settings-view").then((m) => ({ default: m.SettingsView })))
 type SimpleGpu = "all" | "nvidia" | "amd" | "intel"
 
-const MOD_RUNTIMES = ["VIctory-NVIDIA", "VIctory-Hydra", "VIctoryUnified", "Project Neptune", "Leonida family", "VIper"]
+const MOD_RUNTIMES = ["VIctory-NVIDIA", "VIctory-Hydra", "VIctoryUnified", "Project Neptune", "Leonida family"]
 
 export function SimpleShell() {
   const snap = useStore((s) => s.snap)!
@@ -533,8 +533,7 @@ function SimpleModsPage() {
   const { t } = useT()
   const [catalog, setCatalog] = useState<CatalogView | null>(null)
   const [modQuery, setModQuery] = useState("")
-  const [modFilter, setModFilter] = useState<"all" | "launchervi" | "gradeA" | "tool" | "menu">("all")
-  const [installingFw, setInstallingFw] = useState<string | null>(null)
+  const [modFilter, setModFilter] = useState<"all" | "launchervi" | "gradeA" | "gradeB" | "gradeC" | "gradeD" | "tool" | "menu">("all")
   const [installingMod, setInstallingMod] = useState<string | null>(null)
   const selectedRepo = useStore((s) => s.snap?.selected ?? null)
   const selectedProject = useMemo(
@@ -556,22 +555,6 @@ function SimpleModsPage() {
     () => (catalog?.mods ?? []).filter((m) => m.catalog === "launchervi").length,
     [catalog?.mods],
   )
-
-  const installFramework = async (fw: "viper" | "scripthook-vi") => {
-    setInstallingFw(fw)
-    try {
-      const res = await act<{ tag: string; dest: string; files: number }>({
-        type: "install_mod_framework",
-        framework: fw,
-        repo: selectedRepo ?? undefined,
-      })
-      toast.success(`${fw === "viper" ? "VIper" : "ScriptHook VI"} ${res.tag} installé (${res.files} fichiers)`)
-    } catch (e) {
-      toast.error(String(e))
-    } finally {
-      setInstallingFw(null)
-    }
-  }
 
   const loadCatalog = useCallback(async (refresh: boolean) => {
     try {
@@ -598,6 +581,9 @@ function SimpleModsPage() {
     return list.filter((m) => {
       if (modFilter === "launchervi" && m.catalog !== "launchervi") return false
       if (modFilter === "gradeA" && m.grade !== "A") return false
+      if (modFilter === "gradeB" && m.grade !== "B") return false
+      if (modFilter === "gradeC" && m.grade !== "C") return false
+      if (modFilter === "gradeD" && m.grade !== "D") return false
       if (modFilter === "tool" && m.kind !== "tool" && m.kind !== "utility") return false
       if (modFilter === "menu" && m.kind !== "menu" && m.kind !== "framework" && m.kind !== "script") return false
       if (!q) return true
@@ -635,38 +621,6 @@ function SimpleModsPage() {
               <RefreshCw className={cn(catalog?.fetching && "animate-spin")} />
             </Button>
           </div>
-        </div>
-
-        <div className="grid gap-3 md:grid-cols-2">
-          {[
-            {
-              id: "viper" as const,
-              name: "VIper",
-              desc: "Framework Rust pour mods & hot-reload (viper.exe + mods/*.dll)",
-              url: "https://github.com/viper-community/viper",
-            },
-            {
-              id: "scripthook-vi" as const,
-              name: "ScriptHook VI",
-              desc: "Hook C/C++ & SDK .asi avec NativeDB & overlay D3D12 (F4)",
-              url: "https://github.com/modpapi/scripthook-vi",
-            },
-          ].map((fw) => (
-            <div key={fw.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-              <div className="min-w-0">
-                <p className="text-body font-semibold text-white">{fw.name}</p>
-                <p className="mt-0.5 text-caption text-fg-3">{fw.desc}</p>
-              </div>
-              <div className="flex shrink-0 gap-2">
-                <Button size="sm" variant="primary" disabled={installingFw === fw.id} onClick={() => void installFramework(fw.id)}>
-                  {installingFw === fw.id ? <Spinner /> : "Installer"}
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => void openUrl(fw.url)}>
-                  GitHub ↗
-                </Button>
-              </div>
-            </div>
-          ))}
         </div>
 
         {modsView && modsView.items.length > 0 && (
@@ -730,6 +684,9 @@ function SimpleModsPage() {
                   ["all", `Tous (${catalog.mods.length})`],
                   ["launchervi", `LauncherVI (${launcherviCount})`],
                   ["gradeA", "Note A"],
+                  ["gradeB", "Note B"],
+                  ["gradeC", "Note C"],
+                  ["gradeD", "Note D"],
                   ["tool", "Outils"],
                   ["menu", "Menus & Scripts"],
                 ] as const).map(([id, label]) => (
@@ -756,16 +713,43 @@ function SimpleModsPage() {
                   <div className="flex items-start gap-3">
                     {m.icon ? (
                       <img src={m.icon} alt="" className="size-9 shrink-0 rounded-md bg-white/10 object-cover" />
-                    ) : (
-                      <div className="grid size-9 shrink-0 place-items-center rounded-md bg-white/10 text-sm font-semibold text-fg-2">
-                        {m.name.slice(0, 1).toUpperCase()}
-                      </div>
-                    )}
+                    ) : m.source?.startsWith("https://github.com/") ? (
+                      <img
+                        src={`https://github.com/${new URL(m.source).pathname.split("/")[1]}.png?size=72`}
+                        alt=""
+                        onError={(e) => {
+                          const el = e.currentTarget
+                          el.style.display = "none"
+                          el.nextElementSibling?.classList.remove("hidden")
+                        }}
+                        className="size-9 shrink-0 rounded-md bg-white/10 object-cover"
+                      />
+                    ) : null}
+                    <div
+                      className={cn(
+                        "grid size-9 shrink-0 place-items-center rounded-md bg-white/10 text-sm font-semibold text-fg-2",
+                        !m.icon && m.source?.startsWith("https://github.com/") && "hidden",
+                      )}
+                    >
+                      {m.name.slice(0, 1).toUpperCase()}
+                    </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <p className="truncate text-body font-medium text-white">{m.name}</p>
                         {m.version && <span className="shrink-0 font-mono text-caption text-fg-3">v{m.version}</span>}
-                        {m.grade && <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[11px] font-medium text-white">Note {m.grade}</span>}
+                        {m.grade && (
+                          <span
+                            className={cn(
+                              "shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium text-white",
+                              m.grade === "A" ? "bg-emerald-500/25 text-emerald-300" :
+                              m.grade === "B" ? "bg-sky-500/25 text-sky-300" :
+                              m.grade === "C" ? "bg-amber-500/25 text-amber-300" :
+                              m.grade === "D" ? "bg-rose-500/25 text-rose-300" : "bg-white/10 text-white",
+                            )}
+                          >
+                            Note {m.grade}
+                          </span>
+                        )}
                       </div>
                       {m.authors.length > 0 && (
                         <p className="truncate text-caption text-fg-3">par {m.authors.map((a) => a.name).join(", ")}</p>

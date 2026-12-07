@@ -385,7 +385,7 @@ export default {
     },
   },
   mods: {
-    title: "Mods e controles",
+    title: "Mods",
     description: "O VIctory-NVIDIA (v2026.11.29.01 e posteriores) carrega toda DLL da pasta de mods a cada início, antes de o jogo rodar. Todas as compilações dele usam esta mesma pasta.",
     warning: "Um mod é um programa que roda dentro do jogo com as suas permissões. Só adicione DLLs de pessoas em quem você confia.",
     folder: "Pasta de mods",

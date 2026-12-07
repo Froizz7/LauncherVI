@@ -1,0 +1,136 @@
+import { Bookmark, Check, Download, FolderOpen } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { formatBytes, formatSaveSlotTitle } from "@/lib/format"
+import { useT } from "@/lib/i18n"
+import { run } from "@/lib/store"
+import { saveFile } from "@/lib/api"
+import { cn } from "@/lib/utils"
+import type { VictoryHomeView } from "@/lib/types"
+
+interface SavesTabProps {
+  screenshot: boolean
+  view: VictoryHomeView | null
+  checkpointName: string | null
+  setCheckpointName: React.Dispatch<React.SetStateAction<string | null>>
+}
+
+export function SavesTab({ screenshot, view, checkpointName, setCheckpointName }: SavesTabProps) {
+  const { lang, t } = useT()
+
+  return (
+    <section className="space-y-4 rounded-2xl border border-line bg-fill-1 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span className="flex items-center gap-2 text-body font-semibold text-fg">
+            <Bookmark className="size-4 text-accent-fg" /> {t.buildTabSaves}
+          </span>
+          <p className="mt-0.5 font-mono text-caption text-fg-3" data-selectable>
+            {screenshot ? t.hiddenInScreenshot : view?.saves_dir ?? "%LOCALAPPDATA%\\victory\\data\\7952987A\\saves"}
+          </p>
+        </div>
+        {!screenshot && (
+          <div className="flex flex-wrap gap-2">
+            {view?.saves_dir && (
+              <>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setCheckpointName((cur) => (cur == null ? "" : null))}
+                >
+                  <Bookmark /> {t.saveCheckpointHereBtn}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={async () => {
+                    const path = await saveFile("Export Victory saves", "Victory-Saves.zip", [{ name: "ZIP archive", extensions: ["zip"] }])
+                    if (path && view.saves_dir) void run({ type: "export_save", source: view.saves_dir, path }, t.savedToast)
+                  }}
+                >
+                  <Download /> {t.export}
+                </Button>
+              </>
+            )}
+            <Button size="sm" variant="primary" onClick={() => void run({ type: "open", what: "victory_saves" })}>
+              <FolderOpen /> {t.openFolder}
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {checkpointName != null && view?.saves_dir && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault()
+            if (!checkpointName.trim()) return
+            const ok = await run({ type: "checkpoint", name: checkpointName, source: view.saves_dir! }, t.savedToast)
+            if (ok !== undefined) setCheckpointName(null)
+          }}
+          className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-fill-1 p-3"
+        >
+          <Input
+            autoFocus
+            value={checkpointName}
+            onChange={(e) => setCheckpointName(e.target.value)}
+            placeholder={t.checkpointNameShortPlaceholder}
+            className="h-8 min-w-[220px] flex-1 text-secondary"
+          />
+          <Button type="submit" size="sm" variant="primary" disabled={!checkpointName.trim()}>
+            <Check /> {t.saveBtn}
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setCheckpointName(null)}>
+            {t.cancelBtn}
+          </Button>
+        </form>
+      )}
+
+      {!view || view.save_slots.length === 0 ? (
+        <p className="py-6 text-center text-body text-fg-3">{t.noBuildSaves}</p>
+      ) : (
+        <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-fill-1">
+          {view.save_slots.map((slot, i) => (
+            <div key={slot.path} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-body font-medium text-fg">
+                    {screenshot ? `Save slot ${String(i + 1).padStart(2, "0")}` : formatSaveSlotTitle(slot, lang)}
+                  </span>
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase",
+                      slot.kind === "autosave"
+                        ? "bg-accent-soft text-accent-fg"
+                        : slot.kind === "slot"
+                          ? "bg-ok/15 text-ok"
+                          : "bg-fill-3 text-fg-3",
+                    )}
+                  >
+                    {slot.kind}
+                  </span>
+                </div>
+                <p className="mt-0.5 truncate font-mono text-caption text-fg-3" data-selectable>
+                  {screenshot ? t.hiddenInScreenshot : slot.path}
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-caption text-fg-2 tabular-nums">
+                  {[slot.modified_text, formatBytes(slot.size)].filter(Boolean).join(" · ")}
+                </span>
+                {!screenshot && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => void run({ type: "open", what: "save_slot", repo: slot.path })}
+                  >
+                    <FolderOpen /> {t.openFolder}
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}

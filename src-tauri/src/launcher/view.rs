@@ -1,4 +1,4 @@
-//! What the window shows, in one snapshot: the window asks for it again
+﻿//! What the window shows, in one snapshot: the window asks for it again
 //! each time the launcher says something changed. Taking one also moves the
 //! launcher along (finished jobs, update checks, the game folder check).
 
@@ -10,7 +10,7 @@ use serde::Serialize;
 #[derive(Serialize)]
 pub(crate) struct Snapshot {
     version: &'static str,
-    /// The language the launcher's messages below are in: "en", "zh-TW" or "zh-CN".
+    /// The language the launcher's messages below are in: "en", "ja" or "zh-CN".
     locale: &'static str,
     /// Whether the player agreed to the current legal notice.
     notice_accepted: bool,

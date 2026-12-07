@@ -15,25 +15,37 @@
 import { Fragment, type ReactNode, useSyncExternalStore } from "react"
 import { isLocale, isRtl, type Locale, systemLocale } from "./locales"
 import { en, type Messages } from "./messages/en"
-import { de } from "./messages/de"
-import { fa } from "./messages/fa"
-import { es } from "./messages/es"
-import { fr } from "./messages/fr"
-import { hu } from "./messages/hu"
-import { pl } from "./messages/pl"
-import { ptBR } from "./messages/pt-BR"
-import { ru } from "./messages/ru"
-import { tr } from "./messages/tr"
-import { zhCN } from "./messages/zh-CN"
-import { zhTW } from "./messages/zh-TW"
 import type { MessageAt, MessageKey, MessageTree, ParamNames, ParamValue, PluralForms } from "./types"
 
 export { isRtl, LOCALE_NAMES, LOCALES, type Locale, matchLocale, systemLocale } from "./locales"
 
-const CATALOGS: Record<Locale, MessageTree> = { en, de, "zh-TW": zhTW, "zh-CN": zhCN, fr, hu, es, ru, "pt-BR": ptBR, pl, tr, fa }
+/** English is bundled (the runtime fallback); the other catalogs load on demand. */
+const CATALOG_LOADERS: Record<Exclude<Locale, "en">, () => Promise<{ [k: string]: MessageTree }>> = {
+  es: () => import("./messages/es"),
+  fr: () => import("./messages/fr"),
+  ja: () => import("./messages/ja"),
+  "zh-CN": () => import("./messages/zh-CN"),
+}
+const loaded: Partial<Record<Locale, MessageTree>> = {}
+const pending = new Set<Locale>()
 
-/** The tag Intl formats with: Persian keeps Latin digits and the Gregorian calendar. */
-const INTL_TAGS: Readonly<Record<string, string>> = { fa: "fa-u-ca-gregory-nu-latn" }
+/** Starts loading a non-English catalog; re-renders listeners once it arrives. */
+function ensureCatalog(locale: Locale) {
+  if (locale === "en" || loaded[locale] || pending.has(locale)) return
+  pending.add(locale)
+  void CATALOG_LOADERS[locale as Exclude<Locale, "en">]()
+    .then((mod) => {
+      loaded[locale] = Object.values(mod)[0]
+      listeners.forEach((listener) => listener())
+    })
+    .catch(() => {
+      // Network or chunk failure: keep the English fallback.
+    })
+    .finally(() => pending.delete(locale))
+}
+
+/** The tag Intl formats with, per language (empty today). */
+const INTL_TAGS: Readonly<Record<string, string>> = {}
 const intlTag = (locale: Locale) => INTL_TAGS[locale] ?? locale
 const STORAGE_KEY = "vilauncher.locale"
 
@@ -98,7 +110,7 @@ export function useLocale(): Locale {
   return useSyncExternalStore(subscribe, getLocale, getLocale)
 }
 
-function lookup(tree: MessageTree, key: string): string | PluralForms | undefined {
+function lookup(tree: MessageTree | undefined, key: string): string | PluralForms | undefined {
   let node: MessageTree | string | PluralForms | undefined = tree
   for (const part of key.split(".")) {
     if (!node || typeof node === "string") return undefined
@@ -124,7 +136,8 @@ function numberFormat(locale: Locale, options?: Intl.NumberFormatOptions) {
 
 /** The message's text for this language: the plural form for `count` when it has forms. */
 function template(locale: Locale, key: string, params?: Record<string, unknown>): string {
-  const found = lookup(CATALOGS[locale], key) ?? lookup(en, key)
+  ensureCatalog(locale)
+  const found = lookup(loaded[locale], key) ?? lookup(en, key)
   if (found === undefined) {
     if (import.meta.env.DEV) console.warn(`[i18n] no message "${key}"`)
     return key

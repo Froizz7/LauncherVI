@@ -1,0 +1,19 @@
+// Japanese: translated from the English source. Each namespace is its own
+// file, mirroring en/index.ts.
+import type { Messages } from "../en"
+import type { Translation } from "../../types"
+import common from "./common"
+import shell from "./shell"
+import dialogs from "./dialogs"
+import legal from "./legal"
+import library from "./library"
+import settings from "./settings"
+import format from "./format"
+import bench from "./bench"
+import progress from "./progress"
+import versions from "./versions"
+import hardware from "./hardware"
+import overlay from "./overlay"
+import saveImport from "./saveImport"
+
+export const ja = { common, shell, dialogs, legal, library, settings, format, bench, progress, versions, hardware, overlay, saveImport } satisfies Translation<Messages>

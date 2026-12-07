@@ -383,7 +383,7 @@ export default {
     },
   },
   mods: {
-    title: "Mods & controls",
+    title: "Mods",
     description: "VIctory-NVIDIA (v2026.11.29.01 and later) loads every DLL in its mods folder at each start, before the game runs. Every build of it shares this folder.",
     warning: "A mod is a program that runs inside the game with your rights. Only add DLLs from people you trust.",
     folder: "Mods folder",

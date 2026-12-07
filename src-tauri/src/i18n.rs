@@ -42,56 +42,36 @@ macro_rules! msg_str {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Locale {
     En,
-    De,
-    ZhTw,
-    ZhCn,
-    Fr,
-    Hu,
     Es,
-    Ru,
-    PtBr,
-    Pl,
-    Tr,
-    Fa,
+    Fr,
+    Ja,
+    ZhCn,
 }
 
 impl Locale {
-    pub const ALL: [Locale; 12] = [
+    pub const ALL: [Locale; 5] = [
         Locale::En,
-        Locale::De,
-        Locale::ZhTw,
-        Locale::ZhCn,
-        Locale::Fr,
-        Locale::Hu,
         Locale::Es,
-        Locale::Ru,
-        Locale::PtBr,
-        Locale::Pl,
-        Locale::Tr,
-        Locale::Fa,
+        Locale::Fr,
+        Locale::Ja,
+        Locale::ZhCn,
     ];
 
     /// The language's BCP 47 tag, as the window and settings.json use it.
     pub fn tag(self) -> &'static str {
         match self {
             Locale::En => "en",
-            Locale::De => "de",
-            Locale::ZhTw => "zh-TW",
-            Locale::ZhCn => "zh-CN",
-            Locale::Fr => "fr",
-            Locale::Hu => "hu",
             Locale::Es => "es",
-            Locale::Ru => "ru",
-            Locale::PtBr => "pt-BR",
-            Locale::Pl => "pl",
-            Locale::Tr => "tr",
-            Locale::Fa => "fa",
+            Locale::Fr => "fr",
+            Locale::Ja => "ja",
+            Locale::ZhCn => "zh-CN",
         }
     }
 
-    /// Languages written right to left (fa today).
+    /// Languages written right to left (none today).
     pub fn is_rtl(self) -> bool {
-        matches!(self, Locale::Fa)
+        let _ = self;
+        false
     }
 
     /// One of the tags [`Locale::tag`] gives (any case); none for others.
@@ -102,29 +82,19 @@ impl Locale {
     }
 
     /// The closest language for any BCP 47 tag, such as `zh-Hant-HK` or
-    /// `en-GB`: traditional Chinese for Taiwan, Hong Kong, Macau and `Hant`,
-    /// simplified for the rest of Chinese. None when the launcher doesn't speak it.
+    /// `en-GB`: any Chinese, traditional included, falls back to simplified
+    /// Chinese. None when the launcher doesn't speak it.
     pub fn matching(tag: &str) -> Option<Locale> {
         let tag = tag.trim().to_ascii_lowercase().replace('_', "-");
         let mut parts = tag.split('-');
         match parts.next()? {
             "en" => Some(Locale::En),
-            "de" => Some(Locale::De),
             "fr" => Some(Locale::Fr),
-            "hu" => Some(Locale::Hu),
             "es" => Some(Locale::Es),
-            "ru" => Some(Locale::Ru),
-            "pt" => Some(Locale::PtBr),
-            "pl" => Some(Locale::Pl),
-            "tr" => Some(Locale::Tr),
-            "fa" => Some(Locale::Fa),
+            "ja" => Some(Locale::Ja),
             "zh" => {
-                let traditional = parts.any(|p| matches!(p, "hant" | "tw" | "hk" | "mo"));
-                Some(if traditional {
-                    Locale::ZhTw
-                } else {
-                    Locale::ZhCn
-                })
+                let _ = parts;
+                Some(Locale::ZhCn)
             }
             _ => None,
         }
@@ -177,49 +147,19 @@ pub fn localize_opt(text: Option<&str>) -> Option<String> {
 /// so that changes in one area don't touch the others.
 const CATALOG_FILES: &[(Locale, &str, &str)] = &[
     (
-        Locale::De,
-        "de/core.json",
-        include_str!("../locales/de/core.json"),
+        Locale::Es,
+        "es/core.json",
+        include_str!("../locales/es/core.json"),
     ),
     (
-        Locale::De,
-        "de/launcher.json",
-        include_str!("../locales/de/launcher.json"),
+        Locale::Es,
+        "es/launcher.json",
+        include_str!("../locales/es/launcher.json"),
     ),
     (
-        Locale::De,
-        "de/services.json",
-        include_str!("../locales/de/services.json"),
-    ),
-    (
-        Locale::ZhTw,
-        "zh-TW/core.json",
-        include_str!("../locales/zh-TW/core.json"),
-    ),
-    (
-        Locale::ZhTw,
-        "zh-TW/launcher.json",
-        include_str!("../locales/zh-TW/launcher.json"),
-    ),
-    (
-        Locale::ZhTw,
-        "zh-TW/services.json",
-        include_str!("../locales/zh-TW/services.json"),
-    ),
-    (
-        Locale::ZhCn,
-        "zh-CN/core.json",
-        include_str!("../locales/zh-CN/core.json"),
-    ),
-    (
-        Locale::ZhCn,
-        "zh-CN/launcher.json",
-        include_str!("../locales/zh-CN/launcher.json"),
-    ),
-    (
-        Locale::ZhCn,
-        "zh-CN/services.json",
-        include_str!("../locales/zh-CN/services.json"),
+        Locale::Es,
+        "es/services.json",
+        include_str!("../locales/es/services.json"),
     ),
     (
         Locale::Fr,
@@ -237,109 +177,34 @@ const CATALOG_FILES: &[(Locale, &str, &str)] = &[
         include_str!("../locales/fr/services.json"),
     ),
     (
-        Locale::Hu,
-        "hu/core.json",
-        include_str!("../locales/hu/core.json"),
+        Locale::Ja,
+        "ja/core.json",
+        include_str!("../locales/ja/core.json"),
     ),
     (
-        Locale::Hu,
-        "hu/launcher.json",
-        include_str!("../locales/hu/launcher.json"),
+        Locale::Ja,
+        "ja/launcher.json",
+        include_str!("../locales/ja/launcher.json"),
     ),
     (
-        Locale::Hu,
-        "hu/services.json",
-        include_str!("../locales/hu/services.json"),
+        Locale::Ja,
+        "ja/services.json",
+        include_str!("../locales/ja/services.json"),
     ),
     (
-        Locale::Es,
-        "es/core.json",
-        include_str!("../locales/es/core.json"),
+        Locale::ZhCn,
+        "zh-CN/core.json",
+        include_str!("../locales/zh-CN/core.json"),
     ),
     (
-        Locale::Es,
-        "es/launcher.json",
-        include_str!("../locales/es/launcher.json"),
+        Locale::ZhCn,
+        "zh-CN/launcher.json",
+        include_str!("../locales/zh-CN/launcher.json"),
     ),
     (
-        Locale::Es,
-        "es/services.json",
-        include_str!("../locales/es/services.json"),
-    ),
-    (
-        Locale::Ru,
-        "ru/core.json",
-        include_str!("../locales/ru/core.json"),
-    ),
-    (
-        Locale::Ru,
-        "ru/launcher.json",
-        include_str!("../locales/ru/launcher.json"),
-    ),
-    (
-        Locale::Ru,
-        "ru/services.json",
-        include_str!("../locales/ru/services.json"),
-    ),
-    (
-        Locale::PtBr,
-        "pt-BR/core.json",
-        include_str!("../locales/pt-BR/core.json"),
-    ),
-    (
-        Locale::PtBr,
-        "pt-BR/launcher.json",
-        include_str!("../locales/pt-BR/launcher.json"),
-    ),
-    (
-        Locale::PtBr,
-        "pt-BR/services.json",
-        include_str!("../locales/pt-BR/services.json"),
-    ),
-    (
-        Locale::Pl,
-        "pl/core.json",
-        include_str!("../locales/pl/core.json"),
-    ),
-    (
-        Locale::Pl,
-        "pl/launcher.json",
-        include_str!("../locales/pl/launcher.json"),
-    ),
-    (
-        Locale::Pl,
-        "pl/services.json",
-        include_str!("../locales/pl/services.json"),
-    ),
-    (
-        Locale::Tr,
-        "tr/core.json",
-        include_str!("../locales/tr/core.json"),
-    ),
-    (
-        Locale::Tr,
-        "tr/launcher.json",
-        include_str!("../locales/tr/launcher.json"),
-    ),
-    (
-        Locale::Tr,
-        "tr/services.json",
-        include_str!("../locales/tr/services.json"),
-    ),
-    (
-        Locale::Fa,
-        "fa/core.json",
-        include_str!("../locales/fa/core.json"),
-    ),
-    (
-        Locale::Fa,
-        "fa/launcher.json",
-        include_str!("../locales/fa/launcher.json"),
-    ),
-    (
-        Locale::Fa,
-        "fa/services.json",
-        include_str!("../locales/fa/services.json"),
+        Locale::ZhCn,
+        "zh-CN/services.json",
+        include_str!("../locales/zh-CN/services.json"),
     ),
 ];
 
@@ -635,72 +500,38 @@ mod tests {
 
     #[test]
     fn languages_follow_the_choice_then_the_system() {
-        assert_eq!(resolve(Some("zh-TW"), &["en-US".into()]), Locale::ZhTw);
+        assert_eq!(resolve(Some("zh-CN"), &["en-US".into()]), Locale::ZhCn);
         assert_eq!(resolve(Some("zh-cn"), &[]), Locale::ZhCn);
-        assert_eq!(
-            resolve(None, &["ja-JP".into(), "zh-Hant-HK".into()]),
-            Locale::ZhTw
-        );
+        // Traditional Chinese falls back to simplified now that zh-TW is gone.
+        assert_eq!(resolve(None, &["zh-Hant-HK".into()]), Locale::ZhCn);
         assert_eq!(resolve(None, &["zh-SG".into()]), Locale::ZhCn);
         assert_eq!(resolve(None, &["zh".into()]), Locale::ZhCn);
-        assert_eq!(resolve(None, &["zh_TW".into()]), Locale::ZhTw);
-        assert_eq!(resolve(Some("klingon"), &["ja".into()]), Locale::En);
+        assert_eq!(resolve(None, &["zh_TW".into()]), Locale::ZhCn);
         assert_eq!(resolve(Some("fr"), &["en-US".into()]), Locale::Fr);
         assert_eq!(resolve(None, &["fr-BE".into(), "en".into()]), Locale::Fr);
         assert_eq!(resolve(None, &["fr_CA".into()]), Locale::Fr);
-        assert_eq!(resolve(Some("hu"), &["en-US".into()]), Locale::Hu);
-        assert_eq!(resolve(None, &["hu-HU".into(), "en".into()]), Locale::Hu);
         assert_eq!(resolve(Some("es"), &["en-US".into()]), Locale::Es);
         assert_eq!(resolve(None, &["es-MX".into(), "en".into()]), Locale::Es);
         assert_eq!(resolve(None, &["es_ES".into()]), Locale::Es);
-        assert_eq!(resolve(Some("ru"), &["en-US".into()]), Locale::Ru);
-        assert_eq!(resolve(None, &["ru-RU".into(), "en".into()]), Locale::Ru);
-        assert_eq!(resolve(None, &["ru_RU".into()]), Locale::Ru);
-        assert_eq!(resolve(Some("pt-BR"), &["en-US".into()]), Locale::PtBr);
-        assert_eq!(resolve(None, &["pt-BR".into(), "en".into()]), Locale::PtBr);
-        assert_eq!(resolve(None, &["pt_PT".into()]), Locale::PtBr);
-        assert_eq!(resolve(Some("pl"), &["en-US".into()]), Locale::Pl);
-        assert_eq!(resolve(None, &["pl-PL".into(), "en".into()]), Locale::Pl);
-        assert_eq!(resolve(None, &["pl_PL".into()]), Locale::Pl);
-        assert_eq!(resolve(Some("tr"), &["en-US".into()]), Locale::Tr);
-        assert_eq!(resolve(None, &["tr-TR".into(), "en".into()]), Locale::Tr);
-        assert_eq!(resolve(None, &["tr_CY".into()]), Locale::Tr);
-        assert_eq!(Locale::from_tag(" FA "), Some(Locale::Fa));
-        assert_eq!(Locale::matching("fa-AF"), Some(Locale::Fa));
-        assert_eq!(Locale::matching("fa_IR"), Some(Locale::Fa));
-        assert_eq!(resolve(None, &["ja".into(), "fa-IR".into()]), Locale::Fa);
-        assert_eq!(resolve(Some("fa"), &["en-US".into()]), Locale::Fa);
+        assert_eq!(resolve(Some("ja"), &["en-US".into()]), Locale::Ja);
+        assert_eq!(resolve(None, &["ja-JP".into(), "en".into()]), Locale::Ja);
+        assert_eq!(resolve(None, &["ja_JP".into()]), Locale::Ja);
+        assert_eq!(resolve(None, &["zh-Hant-HK".into(), "ja".into()]), Locale::ZhCn);
+        assert_eq!(resolve(Some("klingon"), &["de".into()]), Locale::En);
+        assert_eq!(resolve(None, &["en-US".into(), "fr".into()]), Locale::En);
         assert_eq!(resolve(None, &[]), Locale::En);
     }
 
     #[test]
-    fn german_tags_follow_system_order_and_explicit_choice() {
-        assert_eq!(Locale::from_tag(" DE "), Some(Locale::De));
-        for tag in ["de", "de-DE", "de-AT", "de-CH", "de-LU", "de_Latn_DE"] {
-            assert_eq!(Locale::matching(tag), Some(Locale::De));
-        }
-        assert_eq!(resolve(Some("de"), &["en-US".into()]), Locale::De);
-        assert_eq!(resolve(None, &["ja".into(), "de-CH".into()]), Locale::De);
-        assert_eq!(resolve(None, &["en-US".into(), "de-DE".into()]), Locale::En);
-        assert_eq!(resolve(Some("klingon"), &["de-DE".into()]), Locale::De);
-    }
-
-    #[test]
-    fn german_catalog_localizes_relative_times_and_nested_errors_only() {
-        let c = catalog(Locale::De).unwrap();
-        assert_eq!(
-            c.localize("Updated 3 days ago", 0),
-            "Aktualisiert: vor 3 Tagen"
-        );
-        assert_eq!(
-            c.localize("Installed 1 minute ago", 0),
-            "Installiert: vor 1 Minute"
-        );
-        assert_eq!(c.localize("1 hour ago", 0), "vor 1 Stunde");
-        assert_eq!(c.localize("2 hours ago", 0), "vor 2 Stunden");
+    fn japanese_catalog_localizes_relative_times_and_nested_errors_only() {
+        let c = catalog(Locale::Ja).unwrap();
+        assert_eq!(c.localize("Updated 3 days ago", 0), "3 日前 に更新");
+        assert_eq!(c.localize("Installed 1 minute ago", 0), "1 分前 にインストール");
+        assert_eq!(c.localize("1 hour ago", 0), "1 時間前");
+        assert_eq!(c.localize("2 hours ago", 0), "2 時間前");
         assert_eq!(
             c.localize("Could not open the link: Stopped", 0),
-            "Der Link konnte nicht geöffnet werden: Gestoppt"
+            "リンクを開けませんでした: 停止中"
         );
         assert_eq!(
             c.localize("git: external diagnostic", 0),
@@ -711,7 +542,6 @@ mod tests {
             "Game-requests workflow: original commit title"
         );
     }
-
     #[test]
     fn messages_are_found_with_their_values() {
         let c = catalog_of(&[
