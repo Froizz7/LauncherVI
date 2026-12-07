@@ -47,6 +47,33 @@ const MOD_CFG_SCHEMAS: Record<string, { id: string; title: string; fields: { key
     title: "Spotify Radio",
     fields: [{ key: "radio_slot_index", label: "Radio slot index", def: "12" }],
   },
+  "autosave_guard.dll": {
+    id: "autosave-guard",
+    title: "AutoSave Guard",
+    fields: [
+      { key: "interval_secs", label: "Interval (sec)", def: "300" },
+      { key: "max_backups", label: "Max backups", def: "5" },
+      { key: "backup_key", label: "Backup key", def: "F12" },
+    ],
+  },
+  "crosshair_hud.dll": {
+    id: "crosshair-hud",
+    title: "Crosshair HUD",
+    fields: [
+      { key: "toggle_key", label: "Toggle key", def: "F3" },
+      { key: "size", label: "Size (px)", def: "6" },
+      { key: "style", label: "Style (dot/cross)", def: "dot" },
+    ],
+  },
+  "perf_overlay.dll": {
+    id: "perf-overlay",
+    title: "Performance HUD",
+    fields: [
+      { key: "toggle_key", label: "Toggle key", def: "F2" },
+      { key: "refresh_ms", label: "Refresh (ms)", def: "500" },
+      { key: "start_open", label: "Open at start (0/1)", def: "0" },
+    ],
+  },
 }
 
 export function ModsGroups() {
