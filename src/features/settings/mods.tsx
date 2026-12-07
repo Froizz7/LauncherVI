@@ -16,18 +16,21 @@ const MOD_CFG_SCHEMAS: Record<string, { id: string; title: string; fields: { key
     title: "ScriptHook VI Trainer",
     fields: [
       { key: "open_key", label: "Menu key", def: "F4" },
-      { key: "noclip_speed", label: "Noclip speed", def: "2.5" },
-      { key: "fov", label: "FOV", def: "75" },
-      { key: "weather", label: "Weather", def: "CLEAR_SUNSET" },
+      { key: "noclip_speed", label: "Noclip speed", def: "1.5" },
+      { key: "appearance.fov", label: "FOV", def: "75" },
+      { key: "appearance.preset", label: "Preset (0-2)", def: "0" },
+      { key: "feat.tp.noclip", label: "Noclip at start (0/1)", def: "0" },
     ],
   },
   "g920_wheel.dll": {
     id: "g920-wheel",
     title: "G920 Wheel",
     fields: [
-      { key: "wheel_degrees", label: "Rotation (°)", def: "900" },
+      { key: "rotation_deg", label: "Rotation (°)", def: "900" },
       { key: "deadzone", label: "Deadzone", def: "0.02" },
-      { key: "ffb_strength", label: "FFB strength", def: "0.8" },
+      { key: "linearity", label: "Linearity", def: "1.15" },
+      { key: "ffb_gain", label: "FFB gain", def: "0.75" },
+      { key: "gta6_steer_scale", label: "Steer scale", def: "1.0" },
     ],
   },
   "chaos_mod_menu.dll": {
@@ -36,7 +39,7 @@ const MOD_CFG_SCHEMAS: Record<string, { id: string; title: string; fields: { key
     fields: [
       { key: "open_key", label: "Menu key", def: "F11" },
       { key: "auto_chaos", label: "Auto chaos (0/1)", def: "0" },
-      { key: "chaos_interval_sec", label: "Interval (sec)", def: "45" },
+      { key: "chaos_interval_secs", label: "Interval (sec)", def: "30" },
     ],
   },
   "spotify_radio.dll": {
