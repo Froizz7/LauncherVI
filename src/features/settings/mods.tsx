@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
-import { AlertTriangle, ArrowDown, ArrowUp, Copy, FileText, FolderOpen, GripVertical, Plus, SlidersHorizontal, Trash2 } from "lucide-react"
+import { AlertTriangle, ArrowDown, ArrowUp, Copy, FileText, FolderOpen, GripVertical, Plus, RefreshCw, SlidersHorizontal, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Group, Row } from "@/components/ui/group"
 import { Input } from "@/components/ui/input"
@@ -154,6 +154,9 @@ export function ModsGroups() {
         )}
         <Row label={t("settings.mods.folder")} hint={screenshot ? undefined : <span className="font-mono">{active.folder}</span>}>
           <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="ghost" onClick={() => void useStore.getState().refresh()} aria-label={lang === "fr" ? "Actualiser" : "Refresh"}>
+              <RefreshCw /> {lang === "fr" ? "Actualiser" : "Refresh"}
+            </Button>
             {runtimes.some((r) => r.id !== active.id) && (
               <Menu>
                 <MenuTrigger asChild>
