@@ -373,6 +373,26 @@ pub(crate) struct Saved {
     /// Per-project image & engine overrides keyed by `project_key`.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     custom_meta: std::collections::BTreeMap<String, CustomMeta>,
+    /// Hotkey to toggle the in-game overlay menu (default "F8").
+    #[serde(default = "default_overlay_hotkey")]
+    pub(crate) overlay_hotkey: String,
+    /// Discord Rich Presence while playing.
+    #[serde(default = "default_true")]
+    pub(crate) discord_rpc: bool,
+    /// Show the active build name in Discord Rich Presence.
+    #[serde(default = "default_true")]
+    pub(crate) discord_rpc_show_build: bool,
+    /// Priority order for mods (earliest wins on conflicting files).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) mod_load_order: Vec<String>,
+}
+
+fn default_overlay_hotkey() -> String {
+    "F8".to_owned()
+}
+
+fn default_true() -> bool {
+    true
 }
 
 impl Saved {
@@ -1022,6 +1042,8 @@ struct Launch {
     pipelines: bool,
     /// Show the in-game bar over the game (ingame_bar.rs).
     ingame_bar: bool,
+    /// Launch without mods enabled (temporarily suspends active mods for this session).
+    safe_launch: bool,
     args: Vec<String>,
     program_args: Vec<String>,
     /// The project's settings, so a fix can lower them and have them saved.
@@ -1258,6 +1280,8 @@ pub(crate) struct App {
     next_generation: u64,
     /// The same job for several projects, one after another (bulk.rs).
     pub(crate) bulk: Option<bulk::Bulk>,
+    /// Next Play session starts in Safe Launch mode (mods suspended).
+    pub(crate) pending_safe_launch: bool,
     files: Vec<(&'static str, bool)>,
     files_for: String,
     /// A new install folder waiting for "move the projects there?" (from, to).
@@ -3129,6 +3153,7 @@ impl App {
             builds: ProjectBuilds::default(),
             next_generation: 0,
             bulk: None,
+            pending_safe_launch: false,
             files: Vec::new(),
             files_for: String::new(),
             pending_move: None,
@@ -3168,6 +3193,9 @@ impl App {
     }
 
     pub(crate) fn new(ctx: Ctx, mut saved: Saved) -> App {
+        crate::mods::restore_safe_mode();
+        crate::discord_rpc::configure(saved.discord_rpc, saved.discord_rpc_show_build);
+        crate::ingame_bar::set_hotkey(&saved.overlay_hotkey);
         crate::controller_keys::configure(saved.controller_keys_on, &saved.controller_key_bindings);
         crate::pad_bridge::configure(saved.ps_pads_on);
         if saved.render_scale <= 0.0 {
@@ -3490,6 +3518,7 @@ impl App {
             warm_first: self.saved.warm_before_play,
             pipelines: self.saved.warm_pipelines,
             ingame_bar: self.saved.ingame_bar,
+            safe_launch: matches!(kind, Kind::Play(_)) && std::mem::take(&mut self.pending_safe_launch),
             args,
             program_args: settings
                 .and_then(|settings| settings.args.as_deref())
@@ -5974,6 +6003,7 @@ fn test_launch(dir: PathBuf) -> Launch {
         warm_first: false,
         pipelines: false,
         ingame_bar: false,
+        safe_launch: false,
         args: Vec::new(),
         program_args: Vec::new(),
         graphics: GraphicsSettings {
@@ -9187,6 +9217,23 @@ fn play(
     l: &mut Launch,
     choice: &saves::LaunchSave,
 ) -> Result<(), String> {
+    let _safe_guard = if l.safe_launch {
+        job.lock()
+            .unwrap()
+            .log
+            .push("Safe Launch: active mods temporarily suspended for this session.".into());
+        Some(crate::mods::safe_mode_suspend())
+    } else {
+        None
+    };
+    struct RpcGuard;
+    impl Drop for RpcGuard {
+        fn drop(&mut self) {
+            crate::discord_rpc::set_playing(None);
+        }
+    }
+    crate::discord_rpc::set_playing(Some(&p.name));
+    let _rpc_guard = RpcGuard;
     job.lock().unwrap().telemetry =
         Some(crate::telemetry::Observer::new(crate::telemetry::Context {
             slug: slug(&p.repo),
@@ -9539,13 +9586,10 @@ fn prepare_linux_runner(
 const FIRST_RUNNER_START: &str = msg_str!("First start through Proton: the shaders are translated while the game loads, so this launch can take several minutes. Later launches reuse them.");
 
 fn follow_with_bar(job: &Arc<Mutex<Job>>, p: &Project, on: bool, pid: u32, started: u64) {
-    if !on {
-        return;
-    }
     let built = std::fs::read_to_string(built_file(&p.repo)).ok();
     let build = crate::ingame_bar::build_label(built.as_deref());
     let job = job.clone();
-    crate::ingame_bar::follow(pid, p.name.clone(), build, started, move || {
+    crate::ingame_bar::follow(pid, p.repo.clone(), p.name.clone(), build, started, on, move || {
         job.lock().unwrap().pid == Some(pid)
     });
 }

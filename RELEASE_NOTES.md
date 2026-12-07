@@ -1,8 +1,7 @@
-## What's New in LauncherVI v2.5.1
+## What's New in LauncherVI v2.5.3
 
-### Fixes & Improvements
-- **UI Scale Dropdown Positioning Fixed**: switched UI scaling from CSS `zoom` to root `rem` font-size scaling so Radix `Select`, menus, and popovers stay properly aligned at `85%`, `90%`, `110%`, and `125%`.
-- **New Backdrops**: replaced `Deep Ocean` and `Amber Horizon` with **`Vice Aurora`** and **`Sunset Silk`**.
-- **Linux Support (`.AppImage` & `.deb`)**: added native Linux builds (`ubuntu-24.04` / WebKitGTK 4.1) to the release pipeline alongside Windows (`LauncherVI.exe` + NSIS installer), plus Linux/Proton mods folder support.
+### New Features
+- **Mods LauncherVI (`Froizz7/mod-launchervi`)**: integrated the `Froizz7/mod-launchervi` mod catalog directly into the **Mods** tab with a GitHub link and one-click **Install / Install All / Update** into the active runtime's mods folder (`VIctory-NVIDIA`, `Darner`, `Larp (CNF)`).
+- **Multi-Runtime Mods & Discord RPC**: full multi-runtime mod management, conflict detection, drag-and-drop load order, and Discord Rich Presence.
 
-**Full Changelog**: https://github.com/Froizz7/LauncherVI/compare/v2.5.0...v2.5.1
+**Full Changelog**: https://github.com/Froizz7/LauncherVI/compare/v2.5.2...v2.5.3

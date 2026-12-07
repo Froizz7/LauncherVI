@@ -212,11 +212,24 @@ export interface RuntimeModsView {
   items: ModEntry[]
 }
 
+export interface FileConflict {
+  file: string
+  mods: string[]
+  winner: string
+}
+
+export interface ModConflictReport {
+  file_conflicts: FileConflict[]
+  scripthook_warning: string | null
+}
+
 export interface ModsView {
   folder: string
   items: ModEntry[]
   bindings: boolean
   runtimes?: RuntimeModsView[]
+  order?: string[]
+  conflicts?: ModConflictReport
 }
 
 export interface CatalogRuntime {
@@ -243,7 +256,8 @@ export interface CatalogMod {
   icon: string | null
   translations: Record<string, { name?: string | null; summary?: string | null }>
   installed: boolean
-  catalog: "vil" | "feed"
+  catalog: "vil" | "feed" | "launchervi"
+  file?: string | null
   grade: string | null
   thumbnail: string | null
 }
@@ -411,6 +425,9 @@ export interface Snapshot {
     play_on_open: boolean
     auto_play: boolean
     ingame_bar?: boolean
+    overlay_hotkey?: string
+    discord_rpc?: boolean
+    discord_rpc_show_build?: boolean
     warm_pipelines: boolean
     launch_args: string
     extra_env: string
@@ -791,9 +808,9 @@ export type Action =
   | { type: "move_queued"; repo: string; up: boolean }
   | { type: "unqueue"; repo: string }
   | { type: "cancel_autoplay" }
-  | { type: "play"; repo: string }
-  | { type: "confirm_preset"; repo: string; index: number | null }
-  | { type: "start_with_save"; repo: string; choice: SaveChoice }
+  | { type: "play"; repo: string; safe?: boolean }
+  | { type: "confirm_preset"; repo: string; index: number | null; safe?: boolean }
+  | { type: "start_with_save"; repo: string; choice: SaveChoice; safe?: boolean }
   | { type: "warm"; repo: string }
   | { type: "open_own_launcher"; repo: string }
   | { type: "fix"; repo: string }
@@ -957,7 +974,12 @@ export type Action =
   | { type: "mod_set_on"; entry: string; on: boolean; runtime?: string }
   | { type: "mod_remove"; entry: string; runtime?: string }
   | { type: "mod_sync"; runtime: string }
+  | { type: "set_mod_order"; order: string[] }
+  | { type: "check_mod_conflicts"; repo: string }
+  | { type: "set_overlay_hotkey"; hotkey: string }
+  | { type: "set_discord_rpc"; enabled: boolean; show_build: boolean }
   | { type: "install_mod_framework"; framework: "viper" | "scripthook-vi"; repo?: string }
+  | { type: "install_launchervi_mod"; file?: string; runtime?: string }
   | { type: "send_job_input"; text: string }
   | { type: "mod_catalog"; refresh?: boolean }
   | { type: "get_nvidia_files" }

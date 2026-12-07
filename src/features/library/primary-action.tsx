@@ -8,8 +8,9 @@ import { progressLabel, progressShare } from "@/components/shell/job-progress"
 import { useT as useT221 } from "@/i18n"
 import { shortCommit } from "@/lib/format"
 import { shortStageT, useT } from "@/lib/i18n"
+import { act } from "@/lib/api"
 import { allProjects, run, useAlias, useStore } from "@/lib/store"
-import type { PlayNext, Project, Snapshot } from "@/lib/types"
+import type { ModConflictReport, PlayNext, Project, Snapshot } from "@/lib/types"
 import { UpdateButton } from "./update-button"
 
 export type ActionState =
@@ -100,13 +101,44 @@ export function InstallAction({ project: p, needsTrust }: { project: Project; ne
   )
 }
 
-export async function startPlay(repo: string) {
-  const next = await run<PlayNext>({ type: "play", repo })
+export async function startPlay(repo: string, opts?: { safe?: boolean; skipConflictCheck?: boolean }) {
+  const safe = opts?.safe ?? false
+  if (!safe && !opts?.skipConflictCheck) {
+    try {
+      const report = await act<ModConflictReport>({ type: "check_mod_conflicts", repo })
+      if (report?.scripthook_warning) {
+        const isFr = useStore.getState().lang === "fr"
+        toast.warning(report.scripthook_warning, {
+          duration: 9000,
+          action: {
+            label: isFr ? "Safe Launch (sans mods)" : "Safe Launch (no mods)",
+            onClick: () => void startPlay(repo, { safe: true }),
+          },
+        })
+        return
+      }
+      if (report?.file_conflicts?.length) {
+        const isFr = useStore.getState().lang === "fr"
+        const summary = report.file_conflicts
+          .slice(0, 2)
+          .map((c) => `${c.file} → ${c.winner}`)
+          .join(", ")
+        toast.info(
+          isFr
+            ? `Priorité des mods appliquée : ${summary}`
+            : `Mod load order applied: ${summary}`,
+        )
+      }
+    } catch {
+      // Non-fatal: continue launching even if conflict check fails
+    }
+  }
+  const next = await run<PlayNext>({ type: "play", repo, safe })
   if (!next) return
   const open = useStore.getState().open
   if (next.next === "presets") open({ kind: "presets", repo, choice: next.choice })
   else if (next.next === "saves") open({ kind: "saves", repo })
-  else toast("Starting…")
+  else toast(safe ? "Safe Launch…" : "Starting…")
 }
 
 export function PrimaryAction({ project: p }: { project: Project }) {

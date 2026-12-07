@@ -5,15 +5,21 @@
 
 use std::time::Duration;
 
-use windows_sys::Win32::Foundation::HWND;
+use windows_sys::Win32::Foundation::{BOOL, HWND, LPARAM, RECT};
+use windows_sys::Win32::Graphics::Gdi::{
+    GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    RegisterHotKey, UnregisterHotKey, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT,
+    RegisterHotKey, UnregisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, VK_F1,
+    VK_F12, VK_HOME, VK_INSERT,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetForegroundWindow, GetWindowLongPtrW, GetWindowThreadProcessId, MsgWaitForMultipleObjects,
-    PeekMessageW, SetWindowLongPtrW, SetWindowPos, ShowWindowAsync, GWL_EXSTYLE, HWND_TOPMOST, MSG,
-    PM_NOREMOVE, PM_REMOVE, QS_HOTKEY, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_SHOWWINDOW, SW_HIDE,
-    WM_HOTKEY, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    EnumWindows, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId,
+    IsWindowVisible, MsgWaitForMultipleObjects, PeekMessageW, SetWindowLongPtrW, SetWindowPos,
+    ShowWindowAsync, GWL_EXSTYLE, GWL_STYLE, HWND_TOP, HWND_TOPMOST, MSG, PM_NOREMOVE, PM_REMOVE,
+    QS_HOTKEY, SWP_ASYNCWINDOWPOS, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER,
+    SWP_SHOWWINDOW, SW_HIDE, WM_HOTKEY, WS_CAPTION, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
+    WS_THICKFRAME, WS_VISIBLE,
 };
 
 /// The id the bar's hot key is registered under on its thread.
@@ -95,18 +101,44 @@ pub(crate) fn hide_bar(hwnd: isize) {
 pub(crate) struct Hotkey(std::marker::PhantomData<*const ()>);
 
 impl Hotkey {
-    pub(crate) fn ctrl_shift(key: char) -> Option<Self> {
+    pub(crate) fn parse(spec: &str) -> (u32, u32) {
+        let mut mods = MOD_NOREPEAT;
+        let mut vk = 0x77u32; // VK_F8
+        for part in spec.split('+').map(|s| s.trim()).filter(|s| !s.is_empty()) {
+            let up = part.to_ascii_uppercase();
+            match up.as_str() {
+                "CTRL" | "CONTROL" => mods |= MOD_CONTROL,
+                "SHIFT" => mods |= MOD_SHIFT,
+                "ALT" => mods |= MOD_ALT,
+                "INSERT" | "INS" => vk = VK_INSERT as u32,
+                "HOME" => vk = VK_HOME as u32,
+                _ if up.starts_with('F') => {
+                    if let Ok(n) = up[1..].parse::<u32>() {
+                        if (1..=12).contains(&n) {
+                            vk = (VK_F1 as u32) + (n - 1);
+                        } else if (13..=24).contains(&n) {
+                            vk = (VK_F12 as u32) + (n - 12);
+                        }
+                    }
+                }
+                _ if up.len() == 1 => {
+                    let ch = up.as_bytes()[0];
+                    if ch.is_ascii_alphanumeric() {
+                        vk = ch as u32;
+                    }
+                }
+                _ => {}
+            }
+        }
+        (mods, vk)
+    }
+
+    pub(crate) fn from_spec(spec: &str) -> Option<Self> {
+        let (mods, vk) = Self::parse(spec);
         let mut msg: MSG = unsafe { std::mem::zeroed() };
-        // SAFETY: the first peek gives this thread its message queue, where the key's
-        // messages arrive (a null window: the thread's own queue).
         let ok = unsafe {
             PeekMessageW(&mut msg, std::ptr::null_mut(), 0, 0, PM_NOREMOVE);
-            RegisterHotKey(
-                std::ptr::null_mut(),
-                HOTKEY_ID,
-                MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT,
-                key.to_ascii_uppercase() as u32,
-            )
+            RegisterHotKey(std::ptr::null_mut(), HOTKEY_ID, mods, vk)
         };
         (ok != 0).then_some(Self(std::marker::PhantomData))
     }
@@ -138,5 +170,149 @@ impl Drop for Hotkey {
     fn drop(&mut self) {
         // SAFETY: the registration this thread made.
         unsafe { UnregisterHotKey(std::ptr::null_mut(), HOTKEY_ID) };
+    }
+}
+
+fn find_game_window(pid: u32) -> HWND {
+    struct Search {
+        pid: u32,
+        found: HWND,
+    }
+    unsafe extern "system" fn cb(hwnd: HWND, lparam: LPARAM) -> BOOL {
+        let state = &mut *(lparam as *mut Search);
+        if IsWindowVisible(hwnd) == 0 {
+            return 1;
+        }
+        let mut owner = 0u32;
+        GetWindowThreadProcessId(hwnd, &mut owner);
+        if owner == state.pid {
+            let mut r: RECT = std::mem::zeroed();
+            if GetWindowRect(hwnd, &mut r) != 0 && (r.right - r.left) > 100 && (r.bottom - r.top) > 100 {
+                state.found = hwnd;
+                return 0;
+            }
+        }
+        1
+    }
+    let mut search = Search {
+        pid,
+        found: std::ptr::null_mut(),
+    };
+    unsafe {
+        EnumWindows(Some(cb), &mut search as *mut Search as LPARAM);
+    }
+    search.found
+}
+
+/// Applies `"fullscreen"`, `"borderless"`, or `"recenter"` to the game's main window.
+pub(crate) fn set_game_display(pid: u32, mode: &str) {
+    let hwnd = find_game_window(pid);
+    if hwnd.is_null() {
+        return;
+    }
+    unsafe {
+        let mon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        let mut info: MONITORINFO = std::mem::zeroed();
+        info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+        if GetMonitorInfoW(mon, &mut info) == 0 {
+            return;
+        }
+        let mr = info.rcMonitor;
+        let mw = mr.right - mr.left;
+        let mh = mr.bottom - mr.top;
+        match mode {
+            "fullscreen" | "borderless" => {
+                let style = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32;
+                let clean = (style & !(WS_CAPTION | WS_THICKFRAME)) | WS_POPUP | WS_VISIBLE;
+                SetWindowLongPtrW(hwnd, GWL_STYLE, clean as isize);
+                SetWindowPos(
+                    hwnd,
+                    HWND_TOP,
+                    mr.left,
+                    mr.top,
+                    mw,
+                    mh,
+                    SWP_FRAMECHANGED | SWP_SHOWWINDOW | SWP_ASYNCWINDOWPOS,
+                );
+            }
+            "recenter" => {
+                let mut wr: RECT = std::mem::zeroed();
+                if GetWindowRect(hwnd, &mut wr) != 0 {
+                    let w = wr.right - wr.left;
+                    let h = wr.bottom - wr.top;
+                    let x = mr.left + (mw - w) / 2;
+                    let y = mr.top + (mh - h) / 2;
+                    SetWindowPos(
+                        hwnd,
+                        std::ptr::null_mut(),
+                        x,
+                        y,
+                        0,
+                        0,
+                        SWP_NOSIZE | SWP_NOZORDER | SWP_ASYNCWINDOWPOS,
+                    );
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Mutes or unmutes audio sessions belonging to `pid`. Returns `true` if applied.
+pub(crate) fn set_game_mute(pid: u32, mute: bool) -> bool {
+    use windows::core::Interface;
+    use windows::Win32::Media::Audio::{
+        eMultimedia, eRender, IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator,
+        ISimpleAudioVolume, MMDeviceEnumerator,
+    };
+    use windows::Win32::System::Com::{
+        CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED,
+    };
+
+    unsafe {
+        let init = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let res = (|| -> windows::core::Result<bool> {
+            let enumerator: IMMDeviceEnumerator =
+                CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
+            let device = enumerator.GetDefaultAudioEndpoint(eRender, eMultimedia)?;
+            let mgr: IAudioSessionManager2 = device.Activate(CLSCTX_ALL, None)?;
+            let sessions = mgr.GetSessionEnumerator()?;
+            let count = sessions.GetCount()?;
+            let mut applied = false;
+            for i in 0..count {
+                if let Ok(ctrl) = sessions.GetSession(i) {
+                    if let Ok(ctrl2) = ctrl.cast::<IAudioSessionControl2>() {
+                        if ctrl2.GetProcessId().unwrap_or(0) == pid {
+                            if let Ok(vol) = ctrl.cast::<ISimpleAudioVolume>() {
+                                let _ = vol.SetMute(mute, std::ptr::null());
+                                applied = true;
+                            }
+                        }
+                    }
+                }
+            }
+            Ok(applied)
+        })();
+        if init.is_ok() {
+            CoUninitialize();
+        }
+        res.unwrap_or(false)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Hotkey;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+        MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, VK_F8,
+    };
+
+    #[test]
+    fn parses_overlay_hotkeys() {
+        assert_eq!(Hotkey::parse("F8"), (MOD_NOREPEAT, VK_F8 as u32));
+        assert_eq!(
+            Hotkey::parse("Ctrl+Shift+H"),
+            (MOD_NOREPEAT | MOD_CONTROL | MOD_SHIFT, b'H' as u32)
+        );
     }
 }

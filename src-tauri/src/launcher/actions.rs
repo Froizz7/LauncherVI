@@ -86,15 +86,21 @@ pub(crate) enum Action {
     /// The first step of Play: answers what to ask before the game starts.
     Play {
         repo: String,
+        #[serde(default)]
+        safe: bool,
     },
     /// A launch preset picked (or none: the current settings), then on to the saves.
     ConfirmPreset {
         repo: String,
         index: Option<usize>,
+        #[serde(default)]
+        safe: bool,
     },
     StartWithSave {
         repo: String,
         choice: SaveChoice,
+        #[serde(default)]
+        safe: bool,
     },
     Warm {
         repo: String,
@@ -582,11 +588,35 @@ pub(crate) enum Action {
     ModSync {
         runtime: String,
     },
+    /// Sets the mod load priority order (earliest entry wins on overlapping files).
+    SetModOrder {
+        order: Vec<String>,
+    },
+    /// Checks enabled mods and ScriptHook VI compatibility for `repo`.
+    CheckModConflicts {
+        repo: String,
+    },
+    /// Sets the in-game overlay hotkey (default "F8").
+    SetOverlayHotkey {
+        hotkey: String,
+    },
+    /// Configures Discord Rich Presence.
+    SetDiscordRpc {
+        enabled: bool,
+        show_build: bool,
+    },
     /// Downloads and installs a modding framework (`viper` or `scripthook-vi`).
     InstallModFramework {
         framework: String,
         #[serde(default)]
         repo: Option<String>,
+    },
+    /// Downloads and installs one or all mods from `Froizz7/mod-launchervi` into the runtime's mods folder.
+    InstallLauncherviMod {
+        #[serde(default)]
+        file: Option<String>,
+        #[serde(default)]
+        runtime: Option<String>,
     },
     /// Sends a line of text to the running foreground process's stdin.
     SendJobInput {
@@ -834,21 +864,25 @@ impl App {
                 mark(&mut self.saved.watched, &repo, on);
                 Value::Null
             }
-            Action::Play { repo } => {
+            Action::Play { repo, safe } => {
                 let p = self.project(&repo)?;
                 if self.job_running().0 {
                     return Err(msg_str!("Wait for the current job to finish.").into());
                 }
+                self.pending_safe_launch = safe;
                 let launch = self.saved.project_launch.get(&project_key(&p.repo));
                 match PlayPresetPicker::for_project(&p, &self.saved.launch_presets, launch) {
                     Some(picker) => json!({ "next": "presets", "choice": picker.describe() }),
                     None => self.continue_play(&p),
                 }
             }
-            Action::ConfirmPreset { repo, index } => {
+            Action::ConfirmPreset { repo, index, safe } => {
                 let p = self.project(&repo)?;
                 if self.job_running().0 {
                     return Err(msg_str!("Wait for the current job to finish.").into());
+                }
+                if safe {
+                    self.pending_safe_launch = true;
                 }
                 let launch = self.saved.project_launch.get(&project_key(&p.repo));
                 let preset = PlayPresetPicker::for_project(&p, &self.saved.launch_presets, launch)
@@ -862,10 +896,13 @@ impl App {
                 launch.preset_choice_confirmed = true;
                 self.continue_play(&p)
             }
-            Action::StartWithSave { repo, choice } => {
+            Action::StartWithSave { repo, choice, safe } => {
                 let p = self.project(&repo)?;
                 if self.job_running().0 {
                     return Err(msg_str!("Wait for the current job to finish.").into());
+                }
+                if safe {
+                    self.pending_safe_launch = true;
                 }
                 // Looked at right now: the drive may have been unplugged since the last check.
                 self.files_checked = None;
@@ -2516,6 +2553,54 @@ impl App {
             Action::ModSync { runtime } => {
                 json!(crate::mods::sync_to(&runtime)?)
             }
+            Action::SetModOrder { order } => {
+                self.saved.mod_load_order = order;
+                Value::Null
+            }
+            Action::CheckModConflicts { repo } => {
+                let p = self.project(&repo)?;
+                let target = p
+                    .local_exe
+                    .as_deref()
+                    .and_then(|e| Path::new(e).parent().map(Path::to_path_buf))
+                    .unwrap_or_else(|| target_dir(&p.repo));
+                let built_ms = std::fs::metadata(built_file(&p.repo))
+                    .and_then(|m| m.modified())
+                    .ok()
+                    .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                    .map(|d| d.as_millis() as u64);
+                let report = crate::mods::victory_home()
+                    .map(|h| {
+                        crate::mods::detect_conflicts(
+                            &h.join("mods"),
+                            target.is_dir().then_some(target.as_path()),
+                            built_ms,
+                            &self.saved.mod_load_order,
+                        )
+                    })
+                    .unwrap_or_default();
+                json!(report)
+            }
+            Action::SetOverlayHotkey { hotkey } => {
+                let clean = hotkey.trim();
+                self.saved.overlay_hotkey = if clean.is_empty() {
+                    "F8".to_owned()
+                } else {
+                    clean.to_owned()
+                };
+                crate::ingame_bar::set_hotkey(&self.saved.overlay_hotkey);
+                Value::Null
+            }
+            Action::SetDiscordRpc {
+                enabled,
+                show_build,
+            } => {
+                self.saved.discord_rpc = enabled;
+                self.saved.discord_rpc_show_build = show_build;
+                crate::discord_rpc::configure(enabled, show_build);
+                crate::ingame_bar::sync_rpc_flags(enabled, show_build);
+                Value::Null
+            }
             Action::InstallModFramework { framework, repo } => {
                 let dest = repo
                     .as_deref()
@@ -2533,6 +2618,12 @@ impl App {
                 let res = crate::mods::install_framework(&framework, &dest)?;
                 let _ = open_folder(&dest);
                 json!(res)
+            }
+            Action::InstallLauncherviMod { file, runtime } => {
+                let folder = crate::mods::runtime_folder(runtime.as_deref()).ok_or(NO_MODS)?;
+                let installed =
+                    crate::mods::install_launchervi_mods(&folder, file.as_deref())?;
+                json!({ "installed": installed, "folder": folder.display().to_string() })
             }
             Action::SendJobInput { text } => {
                 let stdin = {

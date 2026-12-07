@@ -660,12 +660,12 @@ fn version_parts(version: &str) -> Vec<u64> {
         .collect()
 }
 
-/// A helper shipped beside the build (a launcher, scripts, tools), not offered by default.
+/// A helper shipped beside the build (a launcher, scripts, tools, update-only patch), not offered by default.
 fn is_extra(name: &str) -> bool {
     words_of(name).iter().any(|word| {
         matches!(
             word.as_str(),
-            "launcher" | "scripts" | "script" | "tools" | "symbols" | "pdb" | "debug"
+            "launcher" | "scripts" | "script" | "tools" | "symbols" | "pdb" | "debug" | "update"
         )
     })
 }
@@ -2093,5 +2093,38 @@ mod tests {
             .contains("SHA-256"));
         assert!(!bad.exists());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn full_zip_is_preferred_over_update_zip() {
+        assert!(is_extra("larp-v1.2.3-windows-UPDATE.zip"));
+        assert!(!is_extra("larp-v1.2.3-windows-FULL.zip"));
+        let files = vec![
+            Candidate {
+                key: Some("full".into()),
+                name: "larp-v1.2.3-windows-FULL.zip".into(),
+                url: "https://example.invalid/full.zip".into(),
+                size: Some(127_000_000),
+                sha256: None,
+                format: Format::Zip,
+                version: None,
+                clues: vec![],
+                leans: None,
+                extra: is_extra("larp-v1.2.3-windows-FULL.zip"),
+            },
+            Candidate {
+                key: Some("update".into()),
+                name: "larp-v1.2.3-windows-UPDATE.zip".into(),
+                url: "https://example.invalid/update.zip".into(),
+                size: Some(17_000_000),
+                sha256: None,
+                format: Format::Zip,
+                version: None,
+                clues: vec![],
+                leans: None,
+                extra: is_extra("larp-v1.2.3-windows-UPDATE.zip"),
+            },
+        ];
+        assert_eq!(decide(&files, Some(Vendor::Nvidia)), (Some(0), Decision::Only));
     }
 }

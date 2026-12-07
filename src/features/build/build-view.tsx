@@ -658,12 +658,82 @@ const LARP_ONLY_SPECS: Record<string, VictorySettingSpec> = {
       { value: "0", label: "OFF" },
     ],
   },
-  LARP_KEEP_GAME_TAA: {
-    label: { en: "Keep Game TAA (with DLSS/FSR)", fr: "Garder le TAA du jeu" },
+  LARP_UPSCALER: {
+    label: { en: "Upscaler Override (v1.2.3+)", fr: "Forcer l'upscaler (v1.2.3+)" },
     options: [
-      { value: UNSET_TOKEN, label: "Auto Bypass (Recommended)" },
-      { value: "1", label: "Keep Game TAA" },
+      { value: UNSET_TOKEN, label: "Default (F10)" },
+      { value: "off", label: "Off (Game own)" },
+      { value: "dlss", label: "DLSS" },
+      { value: "fsr", label: "FSR" },
+      { value: "dittosr", label: "DittoSR" },
     ],
+  },
+  LARP_UPSCALER_SCALE: {
+    label: { en: "Upscaler Quality Mode (v1.2.3+)", fr: "Qualité upscaler (v1.2.3+)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default (F10)" },
+      { value: "quality", label: "Quality" },
+      { value: "balanced", label: "Balanced" },
+      { value: "performance", label: "Performance" },
+      { value: "ultra_performance", label: "Ultra Performance" },
+    ],
+  },
+  LARP_FSR_FG_VERSION: {
+    label: { en: "FSR Frame Gen Version (AMD RX 9000)", fr: "Version FSR Frame Gen (AMD RX 9000)" },
+    options: [
+      { value: UNSET_TOKEN, label: "Auto (Newest)" },
+      { value: "3.1", label: "3.1 (Stable RX 9000)" },
+      { value: "4.0.2", label: "4.0.2" },
+    ],
+  },
+  LARP_DS_LIGHTBAR: {
+    label: { en: "DualSense / DS4 Light Bar (v1.2.3+)", fr: "Barre lumineuse DualSense / DS4" },
+    options: [
+      { value: UNSET_TOKEN, label: "Dynamic (Default)" },
+      { value: "off", label: "OFF" },
+      { value: "#ff2a85", label: "Vice Pink" },
+      { value: "#00b4ff", label: "Cyan" },
+    ],
+  },
+  LARP_DESCRIPTOR_STRIPES: {
+    label: { en: "Descriptor Heap Lock Stripes (v1.2.3)", fr: "Bandes de verrous Descriptor Heap" },
+    options: [
+      { value: UNSET_TOKEN, label: "Default" },
+      { value: "1", label: "1 (1,024 locks)" },
+      { value: "2", label: "2 (16,384 locks)" },
+    ],
+  },
+  LARP_QUAD_VARIANT_WAIT: {
+    label: { en: "Wait for quad_mask Variants (v1.2.1+)", fr: "Attendre variantes quad_mask" },
+    options: [
+      { value: UNSET_TOKEN, label: "Fallback (No Freeze)" },
+      { value: "1", label: "Wait (Opt-out)" },
+    ],
+  },
+  LARP_WAIT_SPIN_US: {
+    label: { en: "Worker Wait Spin (µs) (v1.2.1+)", fr: "Spin d'attente worker (µs)" },
+    options: [
+      { value: UNSET_TOKEN, label: "OFF (Default)" },
+      { value: "10", label: "10 µs" },
+      { value: "50", label: "50 µs" },
+      { value: "100", label: "100 µs" },
+    ],
+  },
+  LARP_TEXTURE_AT_CACHE: {
+    label: { en: "Texture-at-Cache Opt-in (v1.2.0+)", fr: "Texture-at-Cache (v1.2.0+)" },
+    options: YES_NO_UNSET,
+  },
+  LARP_COPY_MEMO: {
+    label: { en: "Copy Memoization Opt-in (v1.2.0+)", fr: "Mémoïsation des copies (v1.2.0+)" },
+    options: YES_NO_UNSET,
+  },
+  LARP_NO_TEARING: {
+    label: { en: "Fix Sync 1-4 Tearing (v1.2.3-amd)", fr: "Fix tearing Sync 1-4" },
+    options: YES_NO_UNSET,
+  },
+  LARP_AMD_GLASS_PREPASS: {
+    label: { en: "Linux RADV Glass Prepass (v1.2.3-linux)", fr: "Pré-passe verre Linux RADV" },
+    options: YES_NO_UNSET,
   },
   LARP_ANTILAG2: {
     label: { en: "AMD Radeon Anti-Lag 2", fr: "AMD Radeon Anti-Lag 2" },
@@ -721,9 +791,10 @@ const LARP_ONLY_SPECS: Record<string, VictorySettingSpec> = {
     options: YES_NO_UNSET,
   },
   LARP_CORES: {
-    label: { en: "Dual-CCD Ryzen Placement (v1.1.12)", fr: "Placement CPU Ryzen Dual-CCD (v1.1.12)" },
+    label: { en: "Dual-CCD Ryzen Placement (v1.2.3+)", fr: "Placement CPU Ryzen Dual-CCD (v1.2.3+)" },
     options: [
-      { value: UNSET_TOKEN, label: "Default" },
+      { value: UNSET_TOKEN, label: "All Cores (Default)" },
+      { value: "ccd", label: "Single-CCD Pin (ccd)" },
       { value: "fast", label: "Fast (1 L3 domain)" },
       { value: "free", label: "Free" },
     ],
@@ -747,9 +818,10 @@ const LARP_ONLY_SPECS: Record<string, VictorySettingSpec> = {
     ],
   },
   LARP_MAP_MOUSE: {
-    label: { en: "Mouse on World Map", fr: "Souris sur la carte" },
+    label: { en: "Mouse on World Map (v1.2.3+)", fr: "Souris sur la carte (v1.2.3+)" },
     options: [
       { value: UNSET_TOKEN, label: "ON (Default)" },
+      { value: "wheel", label: "Wheel Zoom Only (wheel)" },
       { value: "0", label: "OFF" },
     ],
   },
@@ -816,25 +888,6 @@ const LARP_ONLY_SPECS: Record<string, VictorySettingSpec> = {
       { value: "30", label: "30 FPS" },
       { value: "40", label: "40 FPS" },
       { value: "60", label: "60 FPS" },
-    ],
-  },
-  LARP_UPSCALER: {
-    label: { en: "Upscaler (CNF)", fr: "Upscaler (CNF)" },
-    options: [
-      { value: UNSET_TOKEN, label: "Default" },
-      { value: "off", label: "Off (Native / Title)" },
-      { value: "dlss", label: "NVIDIA DLSS" },
-      { value: "fsr", label: "AMD FSR" },
-    ],
-  },
-  LARP_UPSCALER_SCALE: {
-    label: { en: "Upscaler Quality (CNF)", fr: "Qualité Upscaler (CNF)" },
-    options: [
-      { value: UNSET_TOKEN, label: "Default" },
-      { value: "quality", label: "Quality" },
-      { value: "balanced", label: "Balanced" },
-      { value: "performance", label: "Performance" },
-      { value: "ultra performance", label: "Ultra Performance" },
     ],
   },
   LARP_SHARPENING: {
@@ -1049,14 +1102,6 @@ const LARP_ONLY_SPECS: Record<string, VictorySettingSpec> = {
   },
   LARP_WHEEL_SCROLL_INVERT: {
     label: { en: "Invert Mouse Wheel Scroll", fr: "Inverser molette souris" },
-    options: YES_NO_UNSET,
-  },
-  LARP_DS_LIGHTBAR: {
-    label: { en: "DualSense Lightbar", fr: "Barre lumineuse DualSense" },
-    options: ON_UNSET,
-  },
-  LARP_AMD_GLASS_PREPASS: {
-    label: { en: "AMD Glass Prepass", fr: "Pré-passe verre AMD" },
     options: YES_NO_UNSET,
   },
   LARP_FAST_HEAP_TABLES: {
@@ -1378,6 +1423,7 @@ export function BuildView() {
   const [modQuery, setModQuery] = useState("")
   const [modFilter, setModFilter] = useState<"all" | "gradeA" | "tool" | "menu">("all")
   const [installingFw, setInstallingFw] = useState<string | null>(null)
+  const [installingMod, setInstallingMod] = useState<string | null>(null)
   const modsView = snap.settings.mods
   const activeRuntime =
     selected?.is_larp || selected?.engine === "larp"
@@ -1392,8 +1438,13 @@ export function BuildView() {
   const activeModsFolder = activeRuntimeMods?.folder ?? modsView?.folder ?? ""
   const activeModItems = activeRuntimeMods?.items ?? modsView?.items ?? []
 
+  const launcherviMods = useMemo(
+    () => (catalog?.mods ?? []).filter((m) => m.catalog === "launchervi"),
+    [catalog?.mods],
+  )
+
   const filteredMods = useMemo(() => {
-    const list = catalog?.mods ?? []
+    const list = (catalog?.mods ?? []).filter((m) => m.catalog !== "launchervi")
     const q = modQuery.trim().toLowerCase()
     return list.filter((m) => {
       if (modFilter === "gradeA" && m.grade !== "A") return false
@@ -2347,6 +2398,128 @@ export function BuildView() {
                   </div>
                 ))}
               </div>
+            </section>
+            <section className="space-y-3 rounded-2xl border border-line bg-fill-1 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-body font-semibold text-fg">Mods LauncherVI</span>
+                  <span className="rounded bg-accent-soft px-2 py-0.5 font-mono text-[11px] text-accent-fg">
+                    Froizz7/mod-launchervi
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    disabled={installingMod !== null}
+                    onClick={async () => {
+                      setInstallingMod("all")
+                      try {
+                        const res = await act<{ installed: string[]; folder: string }>({
+                          type: "install_launchervi_mod",
+                          runtime: activeRuntime,
+                        })
+                        toast.success(`${res.installed.length} mod(s) installé(s) (${activeRuntime})`)
+                        void loadCatalog(false)
+                      } catch (e) {
+                        toast.error(String(e))
+                      } finally {
+                        setInstallingMod(null)
+                      }
+                    }}
+                  >
+                    {installingMod === "all" ? <Spinner /> : <Download />} Tout installer
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => void openUrl("https://github.com/Froizz7/mod-launchervi")}
+                  >
+                    GitHub ↗
+                  </Button>
+                </div>
+              </div>
+              {!catalog || (catalog.status === "loading" && launcherviMods.length === 0) ? (
+                <div className="flex items-center gap-2 py-3 text-secondary text-fg-3">
+                  <Spinner /> {t.scanning}
+                </div>
+              ) : launcherviMods.length === 0 ? (
+                <p className="py-2 text-secondary text-fg-3">
+                  Catalogue Froizz7/mod-launchervi indisponible hors ligne.
+                </p>
+              ) : (
+                <div className="grid gap-3 md:grid-cols-2">
+                  {launcherviMods.map((m) => {
+                    const isInstalled =
+                      !!m.file &&
+                      activeModItems.some((item) => item.file.toLowerCase() === m.file!.toLowerCase())
+                    return (
+                      <div
+                        key={m.id}
+                        className="flex flex-col justify-between gap-3 rounded-xl border border-line bg-bg-1 p-4 transition-colors hover:border-fg-4"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="truncate text-body font-semibold text-fg">{m.name}</p>
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              {m.version && (
+                                <span className="font-mono text-caption text-fg-3">v{m.version}</span>
+                              )}
+                              {isInstalled && (
+                                <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[11px] font-medium text-emerald-400">
+                                  Installé
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <p className="mt-1 text-caption text-fg-3">{m.summary}</p>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 pt-1">
+                          <span className="truncate font-mono text-[11px] text-fg-3">
+                            {m.file ?? m.kind}
+                          </span>
+                          <div className="flex shrink-0 items-center gap-2">
+                            <Button
+                              size="sm"
+                              variant={isInstalled ? "secondary" : "primary"}
+                              disabled={installingMod !== null}
+                              onClick={async () => {
+                                setInstallingMod(m.id)
+                                try {
+                                  const res = await act<{ installed: string[] }>({
+                                    type: "install_launchervi_mod",
+                                    file: m.file ?? undefined,
+                                    runtime: activeRuntime,
+                                  })
+                                  toast.success(`${res.installed.join(", ")} installé dans ${activeRuntime}`)
+                                  void loadCatalog(false)
+                                } catch (e) {
+                                  toast.error(String(e))
+                                } finally {
+                                  setInstallingMod(null)
+                                }
+                              }}
+                            >
+                              {installingMod === m.id ? (
+                                <Spinner />
+                              ) : isInstalled ? (
+                                "Mettre à jour"
+                              ) : (
+                                "Installer"
+                              )}
+                            </Button>
+                            {m.source && (
+                              <Button size="sm" variant="ghost" onClick={() => void openUrl(m.source!)}>
+                                GitHub ↗
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
             </section>
             <section className="space-y-3 rounded-2xl border border-line bg-fill-1 p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">

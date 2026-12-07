@@ -69,6 +69,18 @@ export function App() {
   }, [snap, t])
 
   useEffect(() => {
+    if (!snap) return
+    if (!snap.files.chosen && !allProjects(snap).some((p) => p.installed)) {
+      if (!localStorage.getItem("launchervi.quickSetupPrompted")) {
+        localStorage.setItem("launchervi.quickSetupPrompted", "1")
+        if (!useStore.getState().dialog) {
+          useStore.getState().open({ kind: "quickSetup" })
+        }
+      }
+    }
+  }, [snap])
+
+  useEffect(() => {
     let off: (() => void) | undefined
     void getBackend().then(async (b) => {
       off = await b.onChange(scheduleRefresh)

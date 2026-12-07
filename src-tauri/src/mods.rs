@@ -14,6 +14,86 @@ use std::path::{Path, PathBuf};
 
 /// The suffix a turned-off mod gets after `.dll`.
 const OFF: &str = ".off";
+/// Temporary suffix while Safe Launch suspends active mods for one run.
+const SAFE_OFF: &str = ".safe";
+const MANIFEST_FILE: &str = ".manifests.json";
+const SCRIPTHOOK_TAG_FILE: &str = ".scripthook-tag";
+
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+pub(crate) struct FileConflict {
+    pub file: String,
+    pub mods: Vec<String>,
+    pub winner: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize)]
+pub(crate) struct ModConflictReport {
+    pub file_conflicts: Vec<FileConflict>,
+    pub scripthook_warning: Option<String>,
+}
+
+/// Temporarily renames active mods to `.safe` for Safe Launch and restores them on drop.
+pub(crate) struct SafeLaunchGuard {
+    moved: Vec<(PathBuf, PathBuf)>,
+}
+
+impl Drop for SafeLaunchGuard {
+    fn drop(&mut self) {
+        for (original, backup) in self.moved.drain(..) {
+            if backup.is_file() && !original.exists() {
+                let _ = std::fs::rename(&backup, &original);
+            }
+        }
+    }
+}
+
+/// Suspends every active `.dll`/`.asi` mod across all runtime mod folders until the returned guard drops.
+pub(crate) fn safe_mode_suspend() -> SafeLaunchGuard {
+    let mut moved = Vec::new();
+    for id in ["victory", "darner", "larp"] {
+        let Some(dir) = runtime_folder(Some(id)) else {
+            continue;
+        };
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            if !entry.file_type().is_ok_and(|k| k.is_file()) {
+                continue;
+            }
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if parse_name(&name).is_some_and(|(_, on)| on) {
+                let orig = entry.path();
+                let backup = dir.join(format!("{name}{SAFE_OFF}"));
+                if !backup.exists() && std::fs::rename(&orig, &backup).is_ok() {
+                    moved.push((orig, backup));
+                }
+            }
+        }
+    }
+    SafeLaunchGuard { moved }
+}
+
+/// Restores any `.safe` mod files left behind if the launcher closed mid-Safe-Launch.
+pub(crate) fn restore_safe_mode() {
+    for id in ["victory", "darner", "larp"] {
+        let Some(dir) = runtime_folder(Some(id)) else {
+            continue;
+        };
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if let Some(orig_name) = name.strip_suffix(SAFE_OFF) {
+                let orig = dir.join(orig_name);
+                if !orig.exists() {
+                    let _ = std::fs::rename(entry.path(), orig);
+                }
+            }
+        }
+    }
+}
 
 /// One mod in the folder.
 #[derive(Clone, Debug, PartialEq, serde::Serialize)]
@@ -158,6 +238,26 @@ pub(crate) fn list(dir: &Path) -> Vec<Mod> {
     mods
 }
 
+/// Orders `mods` by `order` (earliest entry = highest priority). Unlisted mods stay after, sorted alphabetically.
+pub(crate) fn apply_order(mut mods: Vec<Mod>, order: &[String]) -> Vec<Mod> {
+    if order.is_empty() {
+        return mods;
+    }
+    let rank = |file: &str| -> usize {
+        order
+            .iter()
+            .position(|o| o.eq_ignore_ascii_case(file))
+            .unwrap_or(usize::MAX)
+    };
+    mods.sort_by(|a, b| {
+        rank(&a.file)
+            .cmp(&rank(&b.file))
+            .then_with(|| a.file.cmp(&b.file))
+            .then_with(|| b.on.cmp(&a.on))
+    });
+    mods
+}
+
 /// A plain file name of a DLL: no folder, no `..`, ends in `.dll`.
 fn checked_name(file: &str) -> Result<&str, String> {
     let plain = !file.is_empty()
@@ -223,9 +323,15 @@ pub(crate) fn add(dir: &Path, source: &Path) -> Result<String, String> {
     }
     if crate::build_zip::is_archive(source) {
         std::fs::create_dir_all(dir).map_err(|e| msg!("Could not make the mods folder: {e}"))?;
+        let before = snapshot_rel_files(dir);
         let count = crate::build_zip::unpack_archive_raw(source, dir)?;
         if count == 0 {
             return Err(format!("Archive {file} is empty."));
+        }
+        let after = snapshot_rel_files(dir);
+        let added_files: Vec<String> = after.difference(&before).cloned().collect();
+        if !added_files.is_empty() {
+            record_manifest(dir, &file, &added_files);
         }
         return Ok(format!("{file} ({count} files)"));
     }
@@ -336,12 +442,238 @@ pub(crate) fn install_framework(
         files += 1;
     }
 
+    if framework == "scripthook-vi" {
+        let _ = std::fs::write(dest_dir.join(SCRIPTHOOK_TAG_FILE), tag.as_bytes());
+    }
+
     Ok(FrameworkInstall {
         framework: framework.to_owned(),
         tag,
         dest: dest_dir.display().to_string(),
         files,
     })
+}
+
+/// Downloads and installs one or all mods from `Froizz7/mod-launchervi` into `dest_dir`.
+/// Checks GitHub Releases first, then falls back to the latest `main` CI artifact.
+pub(crate) fn install_launchervi_mods(
+    dest_dir: &Path,
+    file_filter: Option<&str>,
+) -> Result<Vec<String>, String> {
+    use std::io::Read as _;
+
+    let zip_url = crate::github::get(
+        "https://api.github.com/repos/Froizz7/mod-launchervi/releases/latest",
+        2 * 1024 * 1024,
+    )
+    .ok()
+    .and_then(|raw| serde_json::from_slice::<serde_json::Value>(&raw).ok())
+    .and_then(|json| {
+        let assets = json["assets"].as_array()?;
+        assets
+            .iter()
+            .filter_map(|a| Some((a["name"].as_str()?, a["browser_download_url"].as_str()?)))
+            .find(|(name, _)| name.to_ascii_lowercase().ends_with(".zip"))
+            .map(|(_, url)| url.to_owned())
+    })
+    .unwrap_or_else(|| crate::brand::MOD_LAUNCHERVI_ARTIFACT.to_owned());
+
+    let resp = crate::download::agent()
+        .get(&zip_url)
+        .call()
+        .map_err(|e| format!("Échec du téléchargement depuis GitHub : {e}"))?;
+    let mut zip_bytes = Vec::new();
+    resp.into_reader()
+        .take(128 * 1024 * 1024)
+        .read_to_end(&mut zip_bytes)
+        .map_err(|e| format!("Impossible de lire l'archive des mods : {e}"))?;
+
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(zip_bytes))
+        .map_err(|e| format!("Archive ZIP invalide : {e}"))?;
+    std::fs::create_dir_all(dest_dir)
+        .map_err(|e| format!("Impossible de créer {} : {e}", dest_dir.display()))?;
+
+    let mut installed = Vec::new();
+    for i in 0..archive.len() {
+        let mut entry = archive
+            .by_index(i)
+            .map_err(|e| format!("Erreur lecture ZIP : {e}"))?;
+        if entry.is_dir() {
+            continue;
+        }
+        let Some(name) = entry
+            .enclosed_name()
+            .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
+        else {
+            continue;
+        };
+        let low = name.to_ascii_lowercase();
+        let wanted = match file_filter {
+            Some(target) => low == target.to_ascii_lowercase(),
+            None => low.ends_with(".dll"),
+        };
+        if !wanted {
+            continue;
+        }
+        let out = dest_dir.join(&name);
+        let mut f = std::fs::File::create(&out)
+            .map_err(|e| format!("Impossible d'écrire {} : {e}", out.display()))?;
+        std::io::copy(&mut entry, &mut f)
+            .map_err(|e| format!("Impossible d'extraire {} : {e}", out.display()))?;
+        let off = dest_dir.join(format!("{name}{OFF}"));
+        if off.is_file() {
+            let _ = std::fs::remove_file(off);
+        }
+        installed.push(name);
+    }
+
+    if installed.is_empty() {
+        return Err(match file_filter {
+            Some(target) => format!("{target} introuvable dans l'archive GitHub."),
+            None => "Aucun fichier .dll trouvé dans l'archive GitHub.".to_owned(),
+        });
+    }
+    Ok(installed)
+}
+
+fn snapshot_rel_files(root: &Path) -> std::collections::BTreeSet<String> {
+    let mut out = std::collections::BTreeSet::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                stack.push(path);
+            } else if path.is_file() {
+                if let Ok(rel) = path.strip_prefix(root) {
+                    let s = rel.to_string_lossy().replace('\\', "/");
+                    if s != MANIFEST_FILE && s != SCRIPTHOOK_TAG_FILE {
+                        out.insert(s);
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+fn load_manifests(dir: &Path) -> std::collections::BTreeMap<String, Vec<String>> {
+    std::fs::read_to_string(dir.join(MANIFEST_FILE))
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default()
+}
+
+fn record_manifest(dir: &Path, mod_name: &str, files: &[String]) {
+    let mut map = load_manifests(dir);
+    map.insert(mod_name.to_owned(), files.to_vec());
+    if let Ok(json) = serde_json::to_string_pretty(&map) {
+        let _ = std::fs::write(dir.join(MANIFEST_FILE), json);
+    }
+}
+
+/// Checks for overlapping files between enabled mods (using `.manifests.json` and duplicate DLL/ASI stems)
+/// and warns if `ScriptHookVI.dll` appears older than the selected build by >30 days.
+pub(crate) fn detect_conflicts(
+    runtime_dir: &Path,
+    target_dir: Option<&Path>,
+    build_built_ms: Option<u64>,
+    order: &[String],
+) -> ModConflictReport {
+    let mut report = ModConflictReport::default();
+    let enabled: Vec<Mod> = apply_order(list(runtime_dir), order)
+        .into_iter()
+        .filter(|m| m.on)
+        .collect();
+
+    // 1) Overlapping files from archive manifests (mods/<name> -> relative paths)
+    let manifests = load_manifests(runtime_dir);
+    let mut by_file: std::collections::BTreeMap<String, Vec<String>> =
+        std::collections::BTreeMap::new();
+    for (mod_name, files) in &manifests {
+        for f in files {
+            by_file
+                .entry(f.to_ascii_lowercase())
+                .or_default()
+                .push(mod_name.clone());
+        }
+    }
+
+    // 2) Same-stem DLL/ASI conflicts among enabled mods (e.g. modA.dll + modA.asi)
+    let mut by_stem: std::collections::BTreeMap<String, Vec<String>> =
+        std::collections::BTreeMap::new();
+    for m in &enabled {
+        let stem = Path::new(&m.file)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or(&m.file)
+            .to_ascii_lowercase();
+        by_stem.entry(stem).or_default().push(m.file.clone());
+    }
+    for (stem, mods_list) in by_stem {
+        if mods_list.len() > 1 {
+            by_file.insert(format!("{stem}.*"), mods_list);
+        }
+    }
+
+    let rank = |name: &str| -> usize {
+        order
+            .iter()
+            .position(|o| o.eq_ignore_ascii_case(name))
+            .unwrap_or(usize::MAX)
+    };
+    for (file, mut mods_list) in by_file {
+        mods_list.sort_by(|a, b| rank(a).cmp(&rank(b)).then_with(|| a.cmp(b)));
+        mods_list.dedup();
+        if mods_list.len() > 1 {
+            let winner = mods_list[0].clone();
+            report.file_conflicts.push(FileConflict {
+                file,
+                mods: mods_list,
+                winner,
+            });
+        }
+    }
+
+    // 3) ScriptHook VI version/age check against the selected build
+    let mut scripthook_path = [runtime_dir]
+        .into_iter()
+        .chain(target_dir)
+        .find_map(|d| {
+            let p = d.join("ScriptHookVI.dll");
+            p.is_file().then_some(p)
+        });
+    if scripthook_path.is_none() {
+        scripthook_path = enabled
+            .iter()
+            .find(|m| m.file.to_ascii_lowercase().contains("scripthook"))
+            .map(|m| runtime_dir.join(&m.entry));
+    }
+    if let (Some(sh_path), Some(build_ms)) = (scripthook_path, build_built_ms) {
+        if let Ok(meta) = std::fs::metadata(&sh_path) {
+            if let Ok(mtime) = meta.modified() {
+                if let Ok(dur) = mtime.duration_since(std::time::UNIX_EPOCH) {
+                    let sh_ms = dur.as_millis() as u64;
+                    let thirty_days_ms = 30u64 * 24 * 3600 * 1000;
+                    if build_ms > sh_ms.saturating_add(thirty_days_ms) {
+                        let tag = sh_path
+                            .parent()
+                            .and_then(|p| std::fs::read_to_string(p.join(SCRIPTHOOK_TAG_FILE)).ok())
+                            .map(|t| format!(" ({})", t.trim()))
+                            .unwrap_or_default();
+                        report.scripthook_warning = Some(format!(
+                            "ScriptHookVI.dll{tag} appears older than this build by more than 30 days and may crash or fail to hook."
+                        ));
+                    }
+                }
+            }
+        }
+    }
+
+    report
 }
 
 #[cfg(test)]
@@ -469,5 +801,36 @@ mod tests {
     #[test]
     fn tests_never_see_the_players_own_folder() {
         assert!(folder().is_none());
+    }
+
+    #[test]
+    fn load_order_places_listed_mods_first_and_detects_conflicts() {
+        let dir = temp("conflicts");
+        std::fs::write(dir.join("alpha.dll"), b"1").unwrap();
+        std::fs::write(dir.join("alpha.asi"), b"2").unwrap();
+        std::fs::write(dir.join("zeta.dll"), b"3").unwrap();
+        record_manifest(&dir, "mod_a.zip", &["scripts/menu.ini".into()]);
+        record_manifest(&dir, "mod_b.zip", &["scripts/menu.ini".into()]);
+
+        let order = vec!["zeta.dll".into(), "mod_b.zip".into(), "alpha.asi".into()];
+        let ordered = apply_order(list(&dir), &order);
+        assert_eq!(ordered[0].file, "zeta.dll");
+        assert_eq!(ordered[1].file, "alpha.asi");
+
+        let report = detect_conflicts(&dir, None, None, &order);
+        assert_eq!(report.file_conflicts.len(), 2);
+        let menu_conflict = report
+            .file_conflicts
+            .iter()
+            .find(|c| c.file == "scripts/menu.ini")
+            .unwrap();
+        assert_eq!(menu_conflict.winner, "mod_b.zip");
+        let stem_conflict = report
+            .file_conflicts
+            .iter()
+            .find(|c| c.file == "alpha.*")
+            .unwrap();
+        assert_eq!(stem_conflict.winner, "alpha.asi");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

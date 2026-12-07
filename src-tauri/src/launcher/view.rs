@@ -126,16 +126,27 @@ pub(crate) struct ModsView {
     /// `bindings.ini`, the game's own mouse and keyboard keys, is in the runtime's home.
     bindings: bool,
     runtimes: Vec<crate::mods::RuntimeMods>,
+    order: Vec<String>,
+    conflicts: crate::mods::ModConflictReport,
 }
 
-fn mods_view() -> Option<ModsView> {
+fn mods_view(order: &[String]) -> Option<ModsView> {
     let home = crate::mods::victory_home()?;
     let folder = home.join("mods");
+    let runtimes = crate::mods::runtime_mods_list()
+        .into_iter()
+        .map(|mut rt| {
+            rt.items = crate::mods::apply_order(rt.items, order);
+            rt
+        })
+        .collect();
     Some(ModsView {
-        items: crate::mods::list(&folder),
+        items: crate::mods::apply_order(crate::mods::list(&folder), order),
         folder: folder.display().to_string(),
         bindings: home.join("bindings.ini").is_file(),
-        runtimes: crate::mods::runtime_mods_list(),
+        runtimes,
+        order: order.to_vec(),
+        conflicts: crate::mods::detect_conflicts(&folder, None, None, order),
     })
 }
 
@@ -306,6 +317,9 @@ struct SettingsView {
     warm_pipelines: bool,
     /// The in-game bar over the game while it plays (ingame_bar.rs).
     ingame_bar: bool,
+    overlay_hotkey: String,
+    discord_rpc: bool,
+    discord_rpc_show_build: bool,
     launch_args: String,
     extra_env: String,
     graphics: GraphicsSettings,
@@ -726,6 +740,9 @@ impl App {
                 auto_play: self.saved.play_on_open,
                 warm_pipelines: self.saved.warm_pipelines,
                 ingame_bar: self.saved.ingame_bar,
+                overlay_hotkey: self.saved.overlay_hotkey.clone(),
+                discord_rpc: self.saved.discord_rpc,
+                discord_rpc_show_build: self.saved.discord_rpc_show_build,
                 launch_args: self.saved.launch_args.clone(),
                 extra_env: self.saved.extra_env.clone(),
                 graphics: self.saved.default_graphics(),
@@ -746,7 +763,7 @@ impl App {
                 developer: self.developer_view(),
                 never_ask_share: self.saved.never_ask_share,
                 controller_keys: controller_keys_view(&self.saved),
-                mods: mods_view(),
+                mods: mods_view(&self.saved.mod_load_order),
                 ps_pads: PsPadsView {
                     on: self.saved.ps_pads_on,
                     available: crate::pad_bridge::available(),

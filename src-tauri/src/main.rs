@@ -23,6 +23,7 @@ mod dev_kit;
 mod dev_run;
 mod dev_tools;
 mod diagnose;
+mod discord_rpc;
 mod download;
 mod env_preset;
 mod fullscreen;
@@ -239,6 +240,59 @@ async fn ingame_bar_do(what: String, handle: tauri::AppHandle) -> Result<(), Str
             ingame_bar::mark_stopping();
             off_window(handle, |state, handle| {
                 act_now(Action::Stop, state, handle).map(|_| ())
+            })
+            .await
+        }
+        "restart" => {
+            let repo = ingame_bar::current_repo().ok_or("no active game")?;
+            ingame_bar::mark_stopping();
+            off_window(handle, move |state, handle| {
+                let _ = act_now(Action::Stop, state, handle);
+                for _ in 0..40 {
+                    std::thread::sleep(std::time::Duration::from_millis(150));
+                    if !state.app.lock().unwrap().job_running().0 {
+                        break;
+                    }
+                }
+                let _ = act_now(Action::Play { repo: repo.clone(), safe: false }, state, handle);
+                let _ = act_now(
+                    Action::StartWithSave {
+                        repo,
+                        choice: launcher::SaveChoice::Continue,
+                        safe: false,
+                    },
+                    state,
+                    handle,
+                );
+                Ok(())
+            })
+            .await
+        }
+        "fullscreen" | "borderless" | "recenter" => {
+            ingame_bar::set_display(&what);
+            Ok(())
+        }
+        "mute" => {
+            ingame_bar::toggle_mute();
+            Ok(())
+        }
+        "hide" => {
+            ingame_bar::set_hidden(true);
+            Ok(())
+        }
+        "rpc_toggle" | "rpc_build_toggle" => {
+            off_window(handle, move |state, _| {
+                let mut app = state.app.lock().unwrap();
+                if what == "rpc_toggle" {
+                    app.saved.discord_rpc = !app.saved.discord_rpc;
+                } else {
+                    app.saved.discord_rpc_show_build = !app.saved.discord_rpc_show_build;
+                }
+                let (en, sb) = (app.saved.discord_rpc, app.saved.discord_rpc_show_build);
+                crate::discord_rpc::configure(en, sb);
+                crate::ingame_bar::sync_rpc_flags(en, sb);
+                state.persist(&app);
+                Ok(())
             })
             .await
         }

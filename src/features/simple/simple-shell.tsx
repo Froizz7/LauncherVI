@@ -20,6 +20,7 @@ import { act, openUrl, pickFile } from "@/lib/api"
 import { useBackdrop } from "@/lib/backdrops"
 import { assess, sortProjects, withSpec } from "@/lib/compat"
 import { formatBytes, fps } from "@/lib/format"
+import { useGamepadNavigation } from "@/lib/gamepad"
 import { sortLabel, stageLabel, useT } from "@/lib/i18n"
 import { allProjects, run, useAlias, useSelected, useStore } from "@/lib/store"
 import type { CatalogView } from "@/lib/types"
@@ -92,6 +93,22 @@ export function SimpleShell() {
   const hasUpdateNotice = snap.updater.state === "available" || snap.updater.state === "downloaded"
   const filterActive = filterMode !== "all" || gpuFilter !== "all" || sortIdx !== 0
   const stage = active ? stageLabel(active.listing.stage, t) : null
+
+  useGamepadNavigation({
+    onBack: () => {
+      const store = useStore.getState()
+      if (store.dialog) {
+        store.open(null)
+      } else if (page !== "builds") {
+        setPage("builds")
+      }
+    },
+    onShoulder: (dir) => {
+      const pages: SimplePage[] = ["builds", "mods", "settings"]
+      const idx = pages.indexOf(page)
+      setPage(pages[(idx + dir + pages.length) % pages.length])
+    },
+  })
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[#0e0e11] text-fg select-none">

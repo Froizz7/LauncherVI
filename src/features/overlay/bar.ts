@@ -3,13 +3,30 @@ import { inTauri } from "@/lib/api"
 /** What the in-game bar shows (src-tauri/src/ingame_bar.rs `Info`); null once the game has ended. */
 export interface BarInfo {
   name: string
+  repo: string
   build: string | null
   /** When Play started the game, in milliseconds since 1970. */
   started_at: number
   stopping: boolean
-  /** Ctrl+Shift+H works: no other program holds those keys. */
+  /** Hotkey works: no other program holds those keys. */
   hotkey: boolean
+  hotkey_label: string
+  muted: boolean
+  rpc_enabled: boolean
+  rpc_show_build: boolean
 }
+
+export type BarAction =
+  | "launcher"
+  | "stop"
+  | "restart"
+  | "fullscreen"
+  | "borderless"
+  | "recenter"
+  | "mute"
+  | "hide"
+  | "rpc_toggle"
+  | "rpc_build_toggle"
 
 /** How long the game has run, as the bar says it: under a minute, minutes, then hours and minutes. */
 export type Played = { kind: "justStarted" } | { kind: "minutes"; minutes: number } | { kind: "hours"; hours: number; minutes: number }
@@ -28,8 +45,8 @@ export async function barInfo(): Promise<BarInfo | null> {
   return invoke<BarInfo | null>("ingame_bar_info")
 }
 
-/** The bar's two buttons (main.rs ingame_bar_do): bring the launcher back, or stop the game as the launcher's Stop does. */
-export async function barDo(what: "launcher" | "stop"): Promise<void> {
+/** Sends an action from the F8 in-game overlay menu to the launcher. */
+export async function barDo(what: BarAction): Promise<void> {
   if (!inTauri) return (await import("@/dev/mock-overlay")).mockBarDo(what)
   const { invoke } = await import("@tauri-apps/api/core")
   await invoke("ingame_bar_do", { what })

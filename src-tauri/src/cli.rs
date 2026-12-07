@@ -1012,12 +1012,16 @@ fn run_job(app: &mut App, kind: JobKind, repo: &str, json: bool, private: &[Stri
         JobKind::Install | JobKind::Update => app.act(Action::Install { repo: repo.clone() }),
         JobKind::Fix => app.act(Action::Fix { repo: repo.clone() }),
         JobKind::DevRun => app.act(Action::DevRun { repo: repo.clone() }),
-        JobKind::Play => match app.act(Action::Play { repo: repo.clone() }) {
+        JobKind::Play => match app.act(Action::Play {
+            repo: repo.clone(),
+            safe: false,
+        }) {
             Ok(Outcome::Value(answer)) => match play_next(&answer) {
                 PlayNext::Started => Ok(Outcome::Value(Value::Null)),
                 PlayNext::Saves => app.act(Action::StartWithSave {
                     repo: repo.clone(),
                     choice: SaveChoice::Continue,
+                    safe: false,
                 }),
                 PlayNext::Refuse(reason) => return fail(REFUSED, &reason, json),
             },

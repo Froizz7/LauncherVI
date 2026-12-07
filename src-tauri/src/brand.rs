@@ -32,6 +32,11 @@ pub const MOD_FEED: &str =
 pub const MOD_CATALOG_REPO: &str = "https://github.com/dazacode/ViL-mods";
 pub const MOD_CATALOG_CONTRIBUTE: &str =
     "https://github.com/dazacode/ViL-mods/blob/main/CONTRIBUTING.md";
+pub const MOD_LAUNCHERVI_REPO: &str = "https://github.com/Froizz7/mod-launchervi";
+pub const MOD_LAUNCHERVI_CATALOG: &str =
+    "https://raw.githubusercontent.com/Froizz7/mod-launchervi/main/catalog/index.json";
+pub const MOD_LAUNCHERVI_ARTIFACT: &str =
+    "https://nightly.link/Froizz7/mod-launchervi/workflows/ci/main/launchervi-mods-win64.zip";
 
 /// The folder under %LOCALAPPDATA% (projects, pictures) and %APPDATA% (settings).
 pub const FOLDER: &str = "LauncherVI";

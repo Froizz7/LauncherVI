@@ -21,35 +21,47 @@ pub const LABEL: &str = "ingame-bar";
 
 /// The bar's size and its gap from the top of the screen, in logical pixels. Kept in step
 /// with the page's layout.
-const WIDTH: f64 = 520.0;
-const HEIGHT: f64 = 40.0;
+const WIDTH: f64 = 540.0;
+const HEIGHT: f64 = 215.0;
 const TOP_GAP: f64 = 12.0;
 /// How often the game's window and the hot key are looked at.
 const POLL: Duration = Duration::from_millis(250);
 
 static APP: OnceLock<AppHandle> = OnceLock::new();
 static SHOWN: Mutex<Showing> = Mutex::new(Showing::new());
+static HOTKEY_SPEC: Mutex<Option<String>> = Mutex::new(None);
 
 /// What the bar's page shows.
 #[derive(Clone, Serialize, Debug, PartialEq)]
 pub struct Info {
     /// The build's name, as the library shows it.
     name: String,
+    /// Project repo identifier, used by Restart.
+    repo: String,
     /// The build's version: a short commit or a release's tag; none for a build found on the PC.
     build: Option<String>,
     /// When Play started the game, in milliseconds since 1970: the page counts the time from it.
     started_at: u64,
     /// The player pressed Stop: the game is closing.
     stopping: bool,
-    /// Ctrl+Shift+H works (another program may hold those keys).
+    /// Hotkey works (another program may hold those keys).
     hotkey: bool,
+    /// Configured hotkey label (e.g. "F8").
+    hotkey_label: String,
+    /// Game audio is currently muted.
+    muted: bool,
+    /// Discord Rich Presence enabled.
+    rpc_enabled: bool,
+    /// Discord Rich Presence shows build name.
+    rpc_show_build: bool,
 }
 
 struct Showing {
     /// Which showing is current: an F1 restart's new start takes over from the old one.
     generation: u64,
+    pid: Option<u32>,
     info: Option<Info>,
-    /// Hidden with Ctrl+Shift+H.
+    /// Hidden until toggled by the hotkey (e.g. F8).
     hidden: bool,
 }
 
@@ -57,17 +69,18 @@ impl Showing {
     const fn new() -> Self {
         Self {
             generation: 0,
+            pid: None,
             info: None,
             hidden: false,
         }
     }
 
-    fn begin(&mut self, info: Info) -> u64 {
-        // A restart keeps what the player chose: hidden stays hidden.
+    fn begin(&mut self, pid: u32, info: Info, start_hidden: bool) -> u64 {
         if self.info.is_none() {
-            self.hidden = false;
+            self.hidden = start_hidden;
         }
         self.generation += 1;
+        self.pid = Some(pid);
         self.info = Some(info);
         self.generation
     }
@@ -81,9 +94,63 @@ impl Showing {
         if !self.current(showing) {
             return false;
         }
+        self.pid = None;
         self.info = None;
         self.hidden = false;
         true
+    }
+}
+
+pub fn set_hotkey(spec: &str) {
+    let clean = spec.trim();
+    let val = if clean.is_empty() { "F8" } else { clean }.to_owned();
+    *HOTKEY_SPEC.lock().unwrap() = Some(val.clone());
+    if let Some(info) = SHOWN.lock().unwrap().info.as_mut() {
+        info.hotkey_label = val;
+    }
+}
+
+fn current_hotkey_spec() -> String {
+    HOTKEY_SPEC
+        .lock()
+        .unwrap()
+        .clone()
+        .unwrap_or_else(|| "F8".to_owned())
+}
+
+pub fn current_repo() -> Option<String> {
+    SHOWN.lock().unwrap().info.as_ref().map(|i| i.repo.clone())
+}
+
+pub fn set_hidden(hidden: bool) {
+    SHOWN.lock().unwrap().hidden = hidden;
+}
+
+pub fn set_display(mode: &str) {
+    if let Some(pid) = SHOWN.lock().unwrap().pid {
+        crate::platform::set_game_display(pid, mode);
+    }
+}
+
+pub fn toggle_mute() -> bool {
+    let (pid, next_mute) = {
+        let mut s = SHOWN.lock().unwrap();
+        let next = s.info.as_ref().is_some_and(|i| !i.muted);
+        if let Some(info) = s.info.as_mut() {
+            info.muted = next;
+        }
+        (s.pid, next)
+    };
+    if let Some(pid) = pid {
+        crate::platform::set_game_mute(pid, next_mute);
+    }
+    next_mute
+}
+
+pub fn sync_rpc_flags(enabled: bool, show_build: bool) {
+    if let Some(info) = SHOWN.lock().unwrap().info.as_mut() {
+        info.rpc_enabled = enabled;
+        info.rpc_show_build = show_build;
     }
 }
 
@@ -139,9 +206,11 @@ pub fn show_launcher(app: &AppHandle) {
 /// while it has the keyboard, until `running` says the game has ended. Returns at once.
 pub fn follow(
     pid: u32,
+    repo: String,
     name: String,
     build: Option<String>,
     started_at: u64,
+    start_visible: bool,
     running: impl Fn() -> bool + Send + 'static,
 ) {
     if !cfg!(windows) {
@@ -150,25 +219,38 @@ pub fn follow(
     let Some(app) = APP.get().cloned() else {
         return;
     };
-    let showing = SHOWN.lock().unwrap().begin(Info {
-        name,
-        build,
-        started_at,
-        stopping: false,
-        hotkey: false,
-    });
+    let (rpc_enabled, rpc_show_build) = crate::discord_rpc::status();
+    let showing = SHOWN.lock().unwrap().begin(
+        pid,
+        Info {
+            name,
+            repo,
+            build,
+            started_at,
+            stopping: false,
+            hotkey: false,
+            hotkey_label: current_hotkey_spec(),
+            muted: false,
+            rpc_enabled,
+            rpc_show_build,
+        },
+        !start_visible,
+    );
     std::thread::spawn(move || watch(&app, pid, showing, &running));
 }
 
 fn watch(app: &AppHandle, pid: u32, showing: u64, running: &impl Fn() -> bool) {
     let mut hotkey: Option<crate::platform::Hotkey> = None;
+    let mut active_spec = String::new();
     let mut window: Option<isize> = None;
     let mut placed: Option<Rect> = None;
     let mut visible = false;
     while SHOWN.lock().unwrap().current(showing) && running() {
-        // An F1 restart's old watcher may still hold the keys for a moment: asked again.
-        if hotkey.is_none() {
-            hotkey = crate::platform::Hotkey::ctrl_shift('H');
+        let wanted_spec = current_hotkey_spec();
+        if hotkey.is_none() || active_spec != wanted_spec {
+            drop(hotkey.take());
+            hotkey = crate::platform::Hotkey::from_spec(&wanted_spec);
+            active_spec = wanted_spec;
             if let Some(info) = SHOWN.lock().unwrap().info.as_mut() {
                 info.hotkey = hotkey.is_some();
             }
@@ -322,17 +404,17 @@ fn the_bar_sits_at_the_top_middle_of_the_games_screen() {
     // A fullscreen game on the second screen, scaled 150 %.
     assert_eq!(
         place((1920, -200, 2560, 1440), &[left, right]),
-        Some((1920 + (2560 - 780) / 2, -200 + 18, 780, 60))
+        Some((1920 + (2560 - 810) / 2, -200 + 18, 810, 323))
     );
     // A window whose middle is on the first screen.
     assert_eq!(
         place((100, 100, 1280, 720), &[left, right]),
-        Some(((1920 - 520) / 2, 12, 520, 40))
+        Some(((1920 - 540) / 2, 12, 540, 215))
     );
     // Its middle off every screen: the one it overlaps most.
     assert_eq!(
         place((1800, 1000, 400, 400), &[left, right]).map(|r| r.0),
-        Some(1920 + (2560 - 780) / 2)
+        Some(1920 + (2560 - 810) / 2)
     );
     assert_eq!(place((0, 0, 10, 10), &[]), None);
 }
@@ -353,16 +435,21 @@ fn the_version_is_short() {
 fn a_restart_keeps_the_bar_and_its_choice() {
     let info = |name: &str| Info {
         name: name.into(),
+        repo: format!("owner/{name}"),
         build: None,
         started_at: 1,
         stopping: false,
         hotkey: false,
+        hotkey_label: "F8".into(),
+        muted: false,
+        rpc_enabled: true,
+        rpc_show_build: true,
     };
     let mut shown = Showing::new();
-    let first = shown.begin(info("a"));
+    let first = shown.begin(1, info("a"), false);
     shown.hidden = true;
     // The F1 menu's restart: a new start before the first watcher ends.
-    let second = shown.begin(info("a"));
+    let second = shown.begin(2, info("a"), false);
     assert!(shown.hidden, "hidden stays hidden across a restart");
     assert!(
         !shown.end(first),
@@ -374,6 +461,6 @@ fn a_restart_keeps_the_bar_and_its_choice() {
     // The next Play starts shown again.
     let mut shown = Showing::new();
     shown.hidden = true;
-    let third = shown.begin(info("b"));
+    let third = shown.begin(3, info("b"), false);
     assert!(!shown.hidden && shown.current(third));
 }

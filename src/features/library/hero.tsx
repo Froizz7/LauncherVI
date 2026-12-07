@@ -1,4 +1,4 @@
-import { BadgeCheck, Check, Copy, ExternalLink, Eye, EyeOff, FolderOpen, MoreHorizontal, Pencil, RefreshCw, RotateCcw, SlidersHorizontal, Star, Trash2, Wrench, X } from "lucide-react"
+import { BadgeCheck, Check, Copy, ExternalLink, Eye, EyeOff, FolderOpen, MoreHorizontal, Pencil, RefreshCw, RotateCcw, Shield, SlidersHorizontal, Star, Trash2, Wrench, X } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 import { Aurora } from "@/components/art/aurora"
@@ -14,7 +14,7 @@ import { stageLabel, useT } from "@/lib/i18n"
 import { run, useAlias, useStore } from "@/lib/store"
 import type { Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
-import { ActionNote, PrimaryAction } from "./primary-action"
+import { ActionNote, PrimaryAction, startPlay } from "./primary-action"
 import { useUpdateWarning } from "./update-button"
 
 export function leadSentence(summary: string): string | null {
@@ -193,6 +193,14 @@ export function MoreMenu({ project: p, onRename }: { project: Project; onRename?
         </MenuTrigger>
       </Tooltip>
       <MenuContent>
+        {p.installed && p.runnable && (
+          <>
+            <MenuItem disabled={busy} onSelect={() => void startPlay(p.repo, { safe: true })}>
+              <Shield /> {useStore.getState().lang === "fr" ? "Safe Launch (sans mods)" : "Safe Launch (no mods)"}
+            </MenuItem>
+            <MenuSeparator />
+          </>
+        )}
         <MenuItem onSelect={() => void run({ type: "set_favorite", repo: p.repo, on: !p.favorite })}>
           <Star className={p.favorite ? "fill-current" : undefined} /> {t221(p.favorite ? "library.menu.unfavorite" : "library.menu.favorite")}
         </MenuItem>

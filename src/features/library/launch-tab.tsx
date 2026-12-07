@@ -368,6 +368,48 @@ export function LaunchTab({ project: p }: { project: Project }) {
               aria-label="LARP_COMPILE_THREADS"
             />
           </Row>
+          <Row
+            label={lang === "fr" ? "Zoom carte à la molette (v1.2.3)" : "World Map Wheel Zoom (v1.2.3)"}
+            hint="LARP_MAP_MOUSE=wheel"
+          >
+            <Switch
+              checked={readSwitch(switches, "LARP_MAP_MOUSE") === "wheel"}
+              onCheckedChange={(on) => {
+                const next = patchSwitches(switches, [["LARP_MAP_MOUSE", on ? "wheel" : null]])
+                setSwitches(next)
+                void run({ type: "set_project_switches", repo: p.repo, value: next || null })
+              }}
+              aria-label="LARP_MAP_MOUSE"
+            />
+          </Row>
+          <Row
+            label={lang === "fr" ? "FSR Frame Gen 3.1 (Fix RX 9000)" : "FSR Frame Gen 3.1 (RX 9000 Fix)"}
+            hint="LARP_FSR_FG_VERSION=3.1"
+          >
+            <Switch
+              checked={readSwitch(switches, "LARP_FSR_FG_VERSION") === "3.1"}
+              onCheckedChange={(on) => {
+                const next = patchSwitches(switches, [["LARP_FSR_FG_VERSION", on ? "3.1" : null]])
+                setSwitches(next)
+                void run({ type: "set_project_switches", repo: p.repo, value: next || null })
+              }}
+              aria-label="LARP_FSR_FG_VERSION"
+            />
+          </Row>
+          <Row
+            label={lang === "fr" ? "Anti-tearing Sync 1-4 (AMD)" : "Fix Sync 1-4 Tearing (AMD)"}
+            hint="LARP_NO_TEARING=1"
+          >
+            <Switch
+              checked={readSwitch(switches, "LARP_NO_TEARING") === "1"}
+              onCheckedChange={(on) => {
+                const next = patchSwitches(switches, [["LARP_NO_TEARING", on ? "1" : null]])
+                setSwitches(next)
+                void run({ type: "set_project_switches", repo: p.repo, value: next || null })
+              }}
+              aria-label="LARP_NO_TEARING"
+            />
+          </Row>
         </Group>
       )}
       {!p.standalone && (
