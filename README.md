@@ -21,9 +21,10 @@
 
 ## ✨ Highlights
 
-- **Simple & Advanced UI + Big Picture Gamepad Mode**: defaults to a clean hero view with smooth crossfade backgrounds and full controller navigation (D-Pad / Left Stick, `A`/`B`/`X`/`Y`, `LB`/`RB`), or switch anytime to the full technical dashboard.
+- **Essential & Standard UI + Streamlined Themes**: defaults to the **Essential** hero view with smooth crossfade backgrounds and Big Picture gamepad navigation (`A`/`B`/`X`/`Y`, `LB`/`RB`), or switch anytime to the unified `#0e0e11` **Standard** dashboard with **Scarlett**, **Calm**, and **Emerald** themes.
 - **In-Game `F8` Overlay Menu & Discord Rich Presence**: configurable hotkey (`F8` default) to Quit, Restart, toggle Fullscreen / Borderless / Recenter, Mute/Unmute game audio, control **Spotify Radio**, and toggle Discord Rich Presence.
-- **Multi-Runtime Mods, Conflict Detector & Load Order**: 1-click installer for `Froizz7/mod-launchervi`, **VIper**, and **ScriptHook VI**, built-in `.cfg` mod editor, drag-and-drop load order, `ScriptHookVI.dll` age check, and **Safe Launch (No Mods)**.
+- **Multi-Runtime Mods, Grade Filters & Load Order**: 1-click installer for `Froizz7/mod-launchervi` with **Grade A/B/C/D** filters and colored badges, built-in `.cfg` mod editor, drag-and-drop load order, `ScriptHookVI.dll` age check, and **Safe Launch (No Mods)**.
+- **5 Languages & Instant Storage Cache**: full localization in **English**, **Français**, **Español**, **简体中文**, and **日本語 (Japanese)** with lazy-loaded bundles, plus instant disk scan cache and project search in **Settings › Storage**.
 - **Quick Setup Wizard & Profile Migration**: auto-prompted first-install wizard, bundled chapter saves, `.zip`/`.7z`/`.rar` archive import, and 1-click full profile Export/Import.
 - **Command Hub (`Build`) & Extended Runtime Support**: structured & raw editors for `settings.ini`, `darner-settings.txt`, `victory-settings.txt`, and `bindings.ini`, plus **LARP / CNF v1.2.3** (`-amd` / `-linux`) compatibility.
 
@@ -55,7 +56,7 @@ pnpm tauri build                 # Build release (.exe + NSIS installer / AppIma
 ## 🙌 Credits
 
 - **Froizz** — LauncherVI
-- **Gemini** — AI Developer
+- **Gemini, GLM** — AI Dev
 - **[VILauncher](https://github.com/dazacode/vilauncher)** & all its contributors (and **[Mandyhub](https://github.com/TheGameOnAddict/mandyhub-sinkfinger)**)
 - **[AmericasLauncher](https://github.com/isaac-btw/AmericasLauncher)** — bundled chapter saves
 - **VIctory**, **PortWatch**, and **VIPortLive**
