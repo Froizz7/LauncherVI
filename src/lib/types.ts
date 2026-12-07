@@ -974,6 +974,7 @@ export type Action =
   | { type: "mod_set_on"; entry: string; on: boolean; runtime?: string }
   | { type: "mod_remove"; entry: string; runtime?: string }
   | { type: "mod_sync"; runtime: string }
+  | { type: "mod_copy_to"; from: string; to: string }
   | { type: "set_mod_order"; order: string[] }
   | { type: "check_mod_conflicts"; repo: string }
   | { type: "set_overlay_hotkey"; hotkey: string }

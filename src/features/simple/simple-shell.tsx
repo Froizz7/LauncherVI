@@ -778,46 +778,51 @@ function SimpleModsPage() {
                       {[m.kind, m.license && m.license !== "NOASSERTION" ? m.license : null, m.size > 0 ? formatBytes(m.size) : null, m.installed ? t.modsCatalogInstalled : null].filter(Boolean).join(" · ")}
                     </span>
                     <div className="flex shrink-0 items-center gap-1.5">
-                      {m.catalog === "launchervi" && (
-                        <Button
-                          size="sm"
-                          variant={
-                            m.file && activeModItems.some((item) => item.file.toLowerCase() === m.file!.toLowerCase())
-                              ? "secondary"
-                              : "primary"
-                          }
-                          disabled={
-                            installingMod !== null ||
-                            Boolean(m.file && activeModItems.some((item) => item.file.toLowerCase() === m.file!.toLowerCase()))
-                          }
-                          onClick={async () => {
-                            setInstallingMod(m.id)
-                            try {
-                              const res = await act<{ installed: string[] }>({
-                                type: "install_launchervi_mod",
-                                file: m.file ?? undefined,
-                                runtime: activeRuntime,
-                              })
-                              toast.success(`${res.installed.join(", ")} installé dans ${activeRuntime}`)
-                              void loadCatalog(false)
-                            } catch (e) {
-                              toast.error(String(e))
-                            } finally {
-                              setInstallingMod(null)
-                            }
-                          }}
-                        >
-                          {installingMod === m.id ? (
-                            <Spinner />
-                          ) : m.file && activeModItems.some((item) => item.file.toLowerCase() === m.file!.toLowerCase()) ? (
-                            <>
+                      {m.catalog === "launchervi" && (() => {
+                        const installedItem = m.file
+                          ? activeModItems.find((item) => item.file.toLowerCase() === m.file!.toLowerCase())
+                          : undefined
+                        return installedItem ? (
+                          <>
+                            <Button size="sm" variant="secondary" disabled>
                               <Check className="size-3.5" /> Installé
-                            </>
-                          ) : (
-                            "Installer"
-                          )}
-                        </Button>
-                      )}
+                            </Button>
+                            <Button
+                              size="icon-sm"
+                              variant="ghost"
+                              aria-label="Désinstaller"
+                              title="Désinstaller"
+                              onClick={() => void run({ type: "mod_remove", entry: installedItem.entry, runtime: activeRuntime })}
+                            >
+                              <Trash2 className="size-3.5 text-rose-400" />
+                            </Button>
+                          </>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            disabled={installingMod !== null}
+                            onClick={async () => {
+                              setInstallingMod(m.id)
+                              try {
+                                const res = await act<{ installed: string[] }>({
+                                  type: "install_launchervi_mod",
+                                  file: m.file ?? undefined,
+                                  runtime: activeRuntime,
+                                })
+                                toast.success(`${res.installed.join(", ")} installé dans ${activeRuntime}`)
+                                void loadCatalog(false)
+                              } catch (e) {
+                                toast.error(String(e))
+                              } finally {
+                                setInstallingMod(null)
+                              }
+                            }}
+                          >
+                            {installingMod === m.id ? <Spinner /> : "Installer"}
+                          </Button>
+                        )
+                      })()}
                       {m.source && (
                         <Button
                           size="icon-sm"

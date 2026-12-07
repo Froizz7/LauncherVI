@@ -183,6 +183,18 @@ pub(crate) fn sync_to(target_runtime: &str) -> Result<usize, String> {
     sync_dirs(&sources, &dest)
 }
 
+/// Copies mod DLLs/ASIs from `from_runtime` into `to_runtime` (skipping mods already present).
+pub(crate) fn copy_between(from_runtime: &str, to_runtime: &str) -> Result<usize, String> {
+    if from_runtime == to_runtime {
+        return Ok(0);
+    }
+    let src = runtime_folder(Some(from_runtime))
+        .ok_or_else(|| format!("Unsupported runtime: {from_runtime}"))?;
+    let dest = runtime_folder(Some(to_runtime))
+        .ok_or_else(|| format!("Unsupported runtime: {to_runtime}"))?;
+    sync_dirs(&[src], &dest)
+}
+
 fn sync_dirs(sources: &[PathBuf], dest: &Path) -> Result<usize, String> {
     let mut copied = 0usize;
     for src_dir in sources {

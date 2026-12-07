@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
-import { AlertTriangle, ArrowDown, ArrowUp, FileText, FolderOpen, GripVertical, Plus, RefreshCw, SlidersHorizontal, Trash2 } from "lucide-react"
+import { AlertTriangle, ArrowDown, ArrowUp, Copy, FileText, FolderOpen, GripVertical, Plus, SlidersHorizontal, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Group, Row } from "@/components/ui/group"
 import { Input } from "@/components/ui/input"
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
 import { Segmented } from "@/components/ui/segmented"
 import { Switch } from "@/components/ui/switch"
 import { formatBytes, useT } from "@/i18n"
@@ -116,17 +117,17 @@ export function ModsGroups() {
     if (file) toast.success(t("settings.mods.added", { file }))
   }
 
-  const sync = async () => {
-    const count = await run<number>({ type: "mod_sync", runtime: active.id })
+  const copyTo = async (toRuntime: { id: string; label: string }) => {
+    const count = await run<number>({ type: "mod_copy_to", from: active.id, to: toRuntime.id })
     if (count !== undefined) {
       toast.success(
         count > 0
           ? lang === "fr"
-            ? `${count} mod(s) copiés vers ${active.label}.`
-            : `${count} mod(s) copied to ${active.label}.`
+            ? `${count} mod(s) copiés de ${active.label} vers ${toRuntime.label}.`
+            : `${count} mod(s) copied from ${active.label} to ${toRuntime.label}.`
           : lang === "fr"
-            ? `Tous les mods sont déjà présents dans ${active.label}.`
-            : `All mods are already present in ${active.label}.`,
+            ? `Tous les mods de ${active.label} sont déjà présents dans ${toRuntime.label}.`
+            : `All mods from ${active.label} are already in ${toRuntime.label}.`,
       )
     }
   }
@@ -153,9 +154,24 @@ export function ModsGroups() {
         )}
         <Row label={t("settings.mods.folder")} hint={screenshot ? undefined : <span className="font-mono">{active.folder}</span>}>
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="secondary" onClick={() => void sync()}>
-              <RefreshCw /> {lang === "fr" ? "Actualiser" : "Refresh"}
-            </Button>
+            {runtimes.some((r) => r.id !== active.id) && (
+              <Menu>
+                <MenuTrigger asChild>
+                  <Button size="sm" variant="secondary" disabled={active.items.length === 0}>
+                    <Copy /> {lang === "fr" ? "Copier vers" : "Copy to"}
+                  </Button>
+                </MenuTrigger>
+                <MenuContent>
+                  {runtimes
+                    .filter((r) => r.id !== active.id)
+                    .map((r) => (
+                      <MenuItem key={r.id} onSelect={() => void copyTo(r)}>
+                        {r.label}
+                      </MenuItem>
+                    ))}
+                </MenuContent>
+              </Menu>
+            )}
             <Button size="sm" onClick={() => void add()}>
               <Plus /> {t("settings.mods.add")}
             </Button>
@@ -242,8 +258,14 @@ export function ModsGroups() {
                       <SlidersHorizontal className="size-3.5" /> {lang === "fr" ? "Config" : "Config"}
                     </Button>
                   )}
-                  <Button size="sm" variant="ghost" onClick={() => setRemoving(mod.entry)}>
-                    {t("settings.mods.remove")}
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={t("settings.mods.remove")}
+                    title={t("settings.mods.remove")}
+                    onClick={() => setRemoving(mod.entry)}
+                  >
+                    <Trash2 className="size-3.5 text-rose-400" />
                   </Button>
                   <Switch
                     checked={mod.on}

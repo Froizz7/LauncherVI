@@ -99,6 +99,8 @@ struct Entry {
     #[serde(default)]
     images: Option<Images>,
     #[serde(default)]
+    icon: Option<String>,
+    #[serde(default)]
     translations: BTreeMap<String, Translation>,
 }
 
@@ -234,18 +236,20 @@ fn card(entry: Entry, runtimes: &[Runtime], installed: &[String]) -> ModCard {
             let name = file_name(f).to_ascii_lowercase();
             name.ends_with(".dll") && installed.iter().any(|i| i.eq_ignore_ascii_case(&name))
         });
-    let icon = entry
-        .images
-        .as_ref()
-        .and_then(|i| i.icon.as_deref())
-        .filter(|icon| *icon == "icon.png")
-        .filter(|_| {
-            entry
-                .id
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
-        })
-        .map(|icon| format!("{}mods/{}/{icon}", site(), entry.id));
+    let icon = https(entry.icon).or_else(|| {
+        entry
+            .images
+            .as_ref()
+            .and_then(|i| i.icon.as_deref())
+            .filter(|icon| *icon == "icon.png")
+            .filter(|_| {
+                entry
+                    .id
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
+            })
+            .map(|icon| format!("{}mods/{}/{icon}", site(), entry.id))
+    });
     let delivery = if entry.files.is_empty() && entry.build_from_source.is_some() {
         "source"
     } else {

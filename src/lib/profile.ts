@@ -163,7 +163,7 @@ export async function importFullProfile(file: File, fr: boolean) {
     const st = useStore.getState()
     const app = raw.appearance
     const uiMode = app?.uiMode ?? raw.uiMode
-    if (uiMode === "simple" || uiMode === "advanced") st.setUiMode(uiMode)
+    if (uiMode === "simple" || uiMode === "minimalist" || uiMode === "advanced") st.setUiMode(uiMode)
     if (typeof app?.uiScale === "number") st.setUiScale(app.uiScale)
     if (typeof app?.wideLayout === "boolean") st.setWideLayout(app.wideLayout)
     if (app?.theme) setTheme(app.theme)

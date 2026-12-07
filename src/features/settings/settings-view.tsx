@@ -236,6 +236,7 @@ export function SettingsView() {
                     value={uiMode}
                     options={[
                       { value: "simple", label: t.uiModeSimple },
+                      { value: "minimalist", label: "Minimalist" },
                       { value: "advanced", label: t.uiModeAdvanced },
                     ]}
                     onChange={(v) => setUiMode(v as UiMode)}

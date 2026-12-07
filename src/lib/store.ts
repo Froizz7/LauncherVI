@@ -8,7 +8,7 @@ import type { Action, BulkKind, PlayChoice, Project, Snapshot } from "./types"
 export type View = "dashboard" | "library" | "build" | "tools" | "storage" | "settings"
 export type LibraryMode = "browse" | "detail"
 export type ProjectTab = "overview" | "files" | "graphics" | "launch" | "notes" | "changes" | "activity"
-export type UiMode = "simple" | "advanced"
+export type UiMode = "simple" | "minimalist" | "advanced"
 
 const UI_MODE_KEY = "launchervi.uiMode"
 const UI_SCALE_KEY = "launchervi.uiScale"
@@ -55,7 +55,8 @@ applyDisplayPrefs(loadUiScale(), loadWideLayout())
 function loadUiMode(): UiMode {
   try {
     const v = localStorage.getItem(UI_MODE_KEY)
-    return v === "advanced" ? "advanced" : "simple"
+    if (v === "advanced" || v === "minimalist" || v === "simple") return v
+    return "simple"
   } catch {
     return "simple"
   }

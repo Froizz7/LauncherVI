@@ -588,6 +588,11 @@ pub(crate) enum Action {
     ModSync {
         runtime: String,
     },
+    /// Copies mods from `from` runtime to `to` runtime.
+    ModCopyTo {
+        from: String,
+        to: String,
+    },
     /// Sets the mod load priority order (earliest entry wins on overlapping files).
     SetModOrder {
         order: Vec<String>,
@@ -2565,6 +2570,9 @@ impl App {
             }
             Action::ModSync { runtime } => {
                 json!(crate::mods::sync_to(&runtime)?)
+            }
+            Action::ModCopyTo { from, to } => {
+                json!(crate::mods::copy_between(&from, &to)?)
             }
             Action::SetModOrder { order } => {
                 self.saved.mod_load_order = order;

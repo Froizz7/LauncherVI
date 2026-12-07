@@ -12,6 +12,7 @@ import { DashboardView } from "@/features/dashboard/dashboard-view"
 import { Dialogs } from "@/features/dialogs/dialogs"
 import { LibrarySkeleton, LibraryView } from "@/features/library/library-view"
 import { startPlay } from "@/features/library/primary-action"
+import { MinimalShell } from "@/features/minimal/minimal-shell"
 import { SimpleShell } from "@/features/simple/simple-shell"
 import { StorageView } from "@/features/storage/storage-view"
 import { ToolsView } from "@/features/tools/tools-view"
@@ -136,6 +137,8 @@ export function App() {
     <TooltipProvider>
       {snap && uiMode === "simple" ? (
         <SimpleShell />
+      ) : snap && uiMode === "minimalist" ? (
+        <MinimalShell />
       ) : (
         <div className="flex h-full">
         <Rail />
