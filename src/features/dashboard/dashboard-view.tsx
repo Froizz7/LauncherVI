@@ -21,6 +21,7 @@ import { motion, useReducedMotion } from "motion/react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import { ProjectAvatar } from "@/components/art/project-avatar"
+import { SmoothBackdrop } from "@/components/art/smooth-backdrop"
 import { Button } from "@/components/ui/button"
 import { Segmented } from "@/components/ui/segmented"
 import { Spinner } from "@/components/ui/spinner"
@@ -115,13 +116,7 @@ export function DashboardView() {
 
         {/* 1. Active Build Hero (Simple-mode inspired sharp GTA VI backdrop) */}
         <section className="relative isolate overflow-hidden rounded-2xl border border-line bg-raised shadow-[var(--shadow-card)]">
-          <img
-            src={bgSrc}
-            alt=""
-            draggable={false}
-            style={{ objectPosition: bgPos }}
-            className="pointer-events-none absolute inset-0 size-full object-cover"
-          />
+          <SmoothBackdrop src={bgSrc} objectPosition={bgPos} />
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0"

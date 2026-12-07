@@ -55,9 +55,9 @@ applyDisplayPrefs(loadUiScale(), loadWideLayout())
 function loadUiMode(): UiMode {
   try {
     const v = localStorage.getItem(UI_MODE_KEY)
-    return v === "simple" ? "simple" : "advanced"
+    return v === "advanced" ? "advanced" : "simple"
   } catch {
-    return "advanced"
+    return "simple"
   }
 }
 

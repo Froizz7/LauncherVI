@@ -1,7 +1,12 @@
-## What's New in LauncherVI v2.5.3
+## What's New in LauncherVI v2.5.4
 
-### New Features
-- **Mods LauncherVI (`Froizz7/mod-launchervi`)**: integrated the `Froizz7/mod-launchervi` mod catalog directly into the **Mods** tab with a GitHub link and one-click **Install / Install All / Update** into the active runtime's mods folder (`VIctory-NVIDIA`, `Darner`, `Larp (CNF)`).
-- **Multi-Runtime Mods & Discord RPC**: full multi-runtime mod management, conflict detection, drag-and-drop load order, and Discord Rich Presence.
+### Improvements & Fixes
+- **Mods Tab UI**:
+  - Replaced the `"Ouvrir"` button on mod cards with a clean **GitHub** icon button.
+  - Added a dedicated **LauncherVI** category tab beside **Tous**, **Note A**, **Outils**, and **Menus & Scripts** for `Froizz7/mod-launchervi` mods, with one-click **Install / Update** buttons in both Simple and Advanced UIs.
+- **Default Simple Interface**:
+  - **Simple** mode is now the default interface on fresh installs (previously Advanced).
+- **Smooth Library Backdrop Transitions**:
+  - Added a smooth crossfade animation (`SmoothBackdrop`) when switching between library backgrounds.
 
-**Full Changelog**: https://github.com/Froizz7/LauncherVI/compare/v2.5.2...v2.5.3
+**Full Changelog**: https://github.com/Froizz7/LauncherVI/compare/v2.5.3...v2.5.4

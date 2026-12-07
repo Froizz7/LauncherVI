@@ -3,6 +3,7 @@ import { Check, CheckCircle2, Eye, FolderOpen, PanelLeftClose, PanelLeftOpen, Pl
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import { ProjectAvatar } from "@/components/art/project-avatar"
+import { GitHubIcon, SmoothBackdrop } from "@/components/art/smooth-backdrop"
 import { JobCard } from "@/components/shell/job-card"
 import { WindowControls } from "@/components/shell/window-controls"
 import { Button } from "@/components/ui/button"
@@ -329,13 +330,7 @@ export function SimpleShell() {
         {page === "builds" ? (
           <div className="relative flex-1 overflow-y-auto">
             <div className="relative flex min-h-[78vh] w-full flex-col justify-end overflow-hidden">
-              <img
-                src={bgSrc}
-                alt=""
-                draggable={false}
-                style={{ objectPosition: bgPos }}
-                className="pointer-events-none absolute inset-0 size-full object-cover"
-              />
+              <SmoothBackdrop src={bgSrc} objectPosition={bgPos} />
               {/* Edge vignette only behind text/bottom seam — keeps the artwork crisp with zero blur */}
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#0e0e11] via-[#0e0e11]/65 to-transparent" />
               <div
@@ -514,10 +509,29 @@ function SimpleModsPage() {
   const { t } = useT()
   const [catalog, setCatalog] = useState<CatalogView | null>(null)
   const [modQuery, setModQuery] = useState("")
-  const [modFilter, setModFilter] = useState<"all" | "gradeA" | "tool" | "menu">("all")
+  const [modFilter, setModFilter] = useState<"all" | "launchervi" | "gradeA" | "tool" | "menu">("all")
   const [installingFw, setInstallingFw] = useState<string | null>(null)
+  const [installingMod, setInstallingMod] = useState<string | null>(null)
   const selectedRepo = useStore((s) => s.snap?.selected ?? null)
+  const selectedProject = useMemo(
+    () => (selectedRepo ? allProjects(snap).find((p) => p.repo === selectedRepo) ?? null : null),
+    [snap, selectedRepo],
+  )
+  const activeRuntime =
+    selectedProject?.is_larp || selectedProject?.engine === "larp"
+      ? "larp"
+      : selectedProject?.is_darner || selectedProject?.engine === "darner"
+        ? "darner"
+        : "victory"
   const modsView = snap.settings.mods
+  const activeModItems = useMemo(
+    () => modsView?.runtimes?.find((r) => r.id === activeRuntime)?.items ?? modsView?.items ?? [],
+    [modsView, activeRuntime],
+  )
+  const launcherviCount = useMemo(
+    () => (catalog?.mods ?? []).filter((m) => m.catalog === "launchervi").length,
+    [catalog?.mods],
+  )
 
   const installFramework = async (fw: "viper" | "scripthook-vi") => {
     setInstallingFw(fw)
@@ -558,6 +572,7 @@ function SimpleModsPage() {
     const list = catalog?.mods ?? []
     const q = modQuery.trim().toLowerCase()
     return list.filter((m) => {
+      if (modFilter === "launchervi" && m.catalog !== "launchervi") return false
       if (modFilter === "gradeA" && m.grade !== "A") return false
       if (modFilter === "tool" && m.kind !== "tool" && m.kind !== "utility") return false
       if (modFilter === "menu" && m.kind !== "menu" && m.kind !== "framework" && m.kind !== "script") return false
@@ -689,6 +704,7 @@ function SimpleModsPage() {
               <div className="flex flex-wrap gap-1.5 text-caption">
                 {([
                   ["all", `Tous (${catalog.mods.length})`],
+                  ["launchervi", `LauncherVI (${launcherviCount})`],
                   ["gradeA", "Note A"],
                   ["tool", "Outils"],
                   ["menu", "Menus & Scripts"],
@@ -737,9 +753,54 @@ function SimpleModsPage() {
                     <span className="truncate text-caption text-fg-3">
                       {[m.kind, m.license && m.license !== "NOASSERTION" ? m.license : null, m.size > 0 ? formatBytes(m.size) : null, m.installed ? t.modsCatalogInstalled : null].filter(Boolean).join(" · ")}
                     </span>
-                    {m.source && (
-                      <Button size="sm" variant="secondary" onClick={() => void openUrl(m.source!)}>Ouvrir ↗</Button>
-                    )}
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {m.catalog === "launchervi" && (
+                        <Button
+                          size="sm"
+                          variant={
+                            m.file && activeModItems.some((item) => item.file.toLowerCase() === m.file!.toLowerCase())
+                              ? "secondary"
+                              : "primary"
+                          }
+                          disabled={installingMod !== null}
+                          onClick={async () => {
+                            setInstallingMod(m.id)
+                            try {
+                              const res = await act<{ installed: string[] }>({
+                                type: "install_launchervi_mod",
+                                file: m.file ?? undefined,
+                                runtime: activeRuntime,
+                              })
+                              toast.success(`${res.installed.join(", ")} installé dans ${activeRuntime}`)
+                              void loadCatalog(false)
+                            } catch (e) {
+                              toast.error(String(e))
+                            } finally {
+                              setInstallingMod(null)
+                            }
+                          }}
+                        >
+                          {installingMod === m.id ? (
+                            <Spinner />
+                          ) : m.file && activeModItems.some((item) => item.file.toLowerCase() === m.file!.toLowerCase()) ? (
+                            "Mettre à jour"
+                          ) : (
+                            "Installer"
+                          )}
+                        </Button>
+                      )}
+                      {m.source && (
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label="GitHub"
+                          title={m.source}
+                          onClick={() => void openUrl(m.source!)}
+                        >
+                          <GitHubIcon />
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))}

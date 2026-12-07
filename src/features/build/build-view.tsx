@@ -23,6 +23,7 @@ import { Select } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { VictoryLogBrowser } from "@/features/shared/victory-log-browser"
+import { GitHubIcon } from "@/components/art/smooth-backdrop"
 import { act, openUrl, pickFile, saveFile } from "@/lib/api"
 import { formatBytes, formatSaveSlotTitle } from "@/lib/format"
 import { useT } from "@/lib/i18n"
@@ -1421,7 +1422,7 @@ export function BuildView() {
   const [checkpointName, setCheckpointName] = useState<string | null>(null)
   const [catalog, setCatalog] = useState<CatalogView | null>(null)
   const [modQuery, setModQuery] = useState("")
-  const [modFilter, setModFilter] = useState<"all" | "gradeA" | "tool" | "menu">("all")
+  const [modFilter, setModFilter] = useState<"all" | "launchervi" | "gradeA" | "tool" | "menu">("all")
   const [installingFw, setInstallingFw] = useState<string | null>(null)
   const [installingMod, setInstallingMod] = useState<string | null>(null)
   const modsView = snap.settings.mods
@@ -1444,9 +1445,10 @@ export function BuildView() {
   )
 
   const filteredMods = useMemo(() => {
-    const list = (catalog?.mods ?? []).filter((m) => m.catalog !== "launchervi")
+    const list = catalog?.mods ?? []
     const q = modQuery.trim().toLowerCase()
     return list.filter((m) => {
+      if (modFilter === "launchervi" && m.catalog !== "launchervi") return false
       if (modFilter === "gradeA" && m.grade !== "A") return false
       if (modFilter === "tool" && m.kind !== "tool" && m.kind !== "utility") return false
       if (modFilter === "menu" && m.kind !== "menu" && m.kind !== "framework" && m.kind !== "script") return false
@@ -2553,6 +2555,7 @@ export function BuildView() {
                     <div className="flex flex-wrap gap-1.5 text-caption">
                       {([
                         ["all", `Tous (${catalog.mods.length})`],
+                        ["launchervi", `LauncherVI (${launcherviMods.length})`],
                         ["gradeA", "Note A"],
                         ["tool", "Outils"],
                         ["menu", "Menus & Scripts"],
@@ -2601,11 +2604,54 @@ export function BuildView() {
                           <span className="truncate text-caption text-fg-3">
                             {[m.kind, m.license && m.license !== "NOASSERTION" ? m.license : null, m.size > 0 ? formatBytes(m.size) : null, m.installed ? t.modsCatalogInstalled : null].filter(Boolean).join(" · ")}
                           </span>
-                          {m.source && (
-                            <Button size="sm" variant="secondary" onClick={() => void openUrl(m.source!)}>
-                              Ouvrir ↗
-                            </Button>
-                          )}
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            {m.catalog === "launchervi" && (
+                              <Button
+                                size="sm"
+                                variant={
+                                  m.file && activeModItems.some((item) => item.file.toLowerCase() === m.file!.toLowerCase())
+                                    ? "secondary"
+                                    : "primary"
+                                }
+                                disabled={installingMod !== null}
+                                onClick={async () => {
+                                  setInstallingMod(m.id)
+                                  try {
+                                    const res = await act<{ installed: string[] }>({
+                                      type: "install_launchervi_mod",
+                                      file: m.file ?? undefined,
+                                      runtime: activeRuntime,
+                                    })
+                                    toast.success(`${res.installed.join(", ")} installé dans ${activeRuntime}`)
+                                    void loadCatalog(false)
+                                  } catch (e) {
+                                    toast.error(String(e))
+                                  } finally {
+                                    setInstallingMod(null)
+                                  }
+                                }}
+                              >
+                                {installingMod === m.id ? (
+                                  <Spinner />
+                                ) : m.file && activeModItems.some((item) => item.file.toLowerCase() === m.file!.toLowerCase()) ? (
+                                  "Mettre à jour"
+                                ) : (
+                                  "Installer"
+                                )}
+                              </Button>
+                            )}
+                            {m.source && (
+                              <Button
+                                size="icon-sm"
+                                variant="ghost"
+                                aria-label="GitHub"
+                                title={m.source}
+                                onClick={() => void openUrl(m.source!)}
+                              >
+                                <GitHubIcon />
+                              </Button>
+                            )}
+                          </div>
                         </div>
                       </div>
                     ))}
