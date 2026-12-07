@@ -2315,7 +2315,7 @@ export function BuildView() {
                     <Plus /> {t.modsAddDll}
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => void run({ type: "open", what: "mods", repo: activeRuntime })}>
-                    <FolderOpen /> {t.modsOpenFolder}
+                    <FolderOpen /> {t.modsOpenFolder} ({activeRuntime})
                   </Button>
                 </div>
               </div>
@@ -2613,7 +2613,10 @@ export function BuildView() {
                                     ? "secondary"
                                     : "primary"
                                 }
-                                disabled={installingMod !== null}
+                                disabled={
+                                  installingMod !== null ||
+                                  Boolean(m.file && activeModItems.some((item) => item.file.toLowerCase() === m.file!.toLowerCase()))
+                                }
                                 onClick={async () => {
                                   setInstallingMod(m.id)
                                   try {
@@ -2634,7 +2637,9 @@ export function BuildView() {
                                 {installingMod === m.id ? (
                                   <Spinner />
                                 ) : m.file && activeModItems.some((item) => item.file.toLowerCase() === m.file!.toLowerCase()) ? (
-                                  "Mettre à jour"
+                                  <>
+                                    <Check className="size-3.5" /> Installé
+                                  </>
                                 ) : (
                                   "Installer"
                                 )}

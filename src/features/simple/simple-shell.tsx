@@ -604,8 +604,8 @@ function SimpleModsPage() {
             <Button size="sm" variant="secondary" onClick={() => void addDll()}>
               <Plus /> {t.modsAddDll}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => void run({ type: "open", what: "mods" })}>
-              <FolderOpen /> {t.modsOpenFolder}
+            <Button size="sm" variant="ghost" onClick={() => void run({ type: "open", what: "mods", repo: activeRuntime })}>
+              <FolderOpen /> {t.modsOpenFolder} ({activeRuntime})
             </Button>
             <Button size="sm" variant="ghost" onClick={() => void loadCatalog(true)} disabled={catalog?.fetching}>
               <RefreshCw className={cn(catalog?.fetching && "animate-spin")} />
@@ -762,7 +762,10 @@ function SimpleModsPage() {
                               ? "secondary"
                               : "primary"
                           }
-                          disabled={installingMod !== null}
+                          disabled={
+                            installingMod !== null ||
+                            Boolean(m.file && activeModItems.some((item) => item.file.toLowerCase() === m.file!.toLowerCase()))
+                          }
                           onClick={async () => {
                             setInstallingMod(m.id)
                             try {
@@ -783,7 +786,9 @@ function SimpleModsPage() {
                           {installingMod === m.id ? (
                             <Spinner />
                           ) : m.file && activeModItems.some((item) => item.file.toLowerCase() === m.file!.toLowerCase()) ? (
-                            "Mettre à jour"
+                            <>
+                              <Check className="size-3.5" /> Installé
+                            </>
                           ) : (
                             "Installer"
                           )}
