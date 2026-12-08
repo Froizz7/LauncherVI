@@ -31,7 +31,8 @@ import { Select } from "@/components/ui/select"
 import { Tooltip } from "@/components/ui/tooltip"
 import { assess, isLocalSource, matchesCard, sortProjects, withSpec } from "@/lib/compat"
 import { fps, gpuText } from "@/lib/format"
-import { shortStageT, sortLabel, stageLabel, useT } from "@/lib/i18n"
+import { useT } from "@/i18n"
+import { shortStageT, sortLabel, stageLabel } from "@/lib/labels"
 import { allProjects, run, useAlias, useSelected, useStore } from "@/lib/store"
 import type { Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -56,7 +57,7 @@ export function LibraryView() {
   const togglePin = useStore((s) => s.togglePin)
   const setView = useStore((s) => s.setView)
   const open = useStore((s) => s.open)
-  const { t } = useT()
+  const t = useT()
   const alias = useAlias()
   const project = useSelected()
 
@@ -162,7 +163,7 @@ export function LibraryView() {
   const submitRename = async (repo: string) => {
     const clean = renameDraft.trim()
     if (!clean) return
-    await run({ type: "rename_custom", repo, name: clean }, t.renamedToast)
+    await run({ type: "rename_custom", repo, name: clean }, t("legacy.renamedToast"))
     setRenamingRepo(null)
   }
 
@@ -172,7 +173,7 @@ export function LibraryView() {
       return (
         <div className="relative flex h-full flex-col justify-end px-10 pb-16">
           <Button size="sm" variant="secondary" className="mb-4 w-fit" onClick={() => setLibraryMode("browse")}>
-            <ArrowLeft /> {t.backToLibrary}
+            <ArrowLeft /> {t("legacy.backToLibrary")}
           </Button>
           <h1 className="font-display text-page font-bold text-fg">The project list didn&apos;t arrive</h1>
           {!screenshot && snap.list.error && (
@@ -190,20 +191,20 @@ export function LibraryView() {
       <div className="h-full overflow-y-auto" key={project.repo}>
         <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-sidebar px-8 py-2.5 backdrop-blur-xl">
           <Button size="sm" variant="ghost" onClick={() => setLibraryMode("browse")}>
-            <ArrowLeft /> {t.backToLibrary}
+            <ArrowLeft /> {t("legacy.backToLibrary")}
           </Button>
 
           <button
             type="button"
             onClick={() => togglePin(project.repo)}
-            aria-label={isPinned ? t.pinned : t.pin}
+            aria-label={isPinned ? t("legacy.pinned") : t("legacy.pin")}
             className={cn(
               "flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-caption font-medium transition-colors",
               isPinned ? "border-warn/40 bg-warn/12 text-warn" : "border-line bg-fill-1 text-fg-2 hover:bg-fill-2 hover:text-fg",
             )}
           >
             <Star className={cn("size-3.5", isPinned && "fill-current")} />
-            {isPinned ? t.pinned : t.pin}
+            {isPinned ? t("legacy.pinned") : t("legacy.pin")}
           </button>
         </div>
 
@@ -225,7 +226,7 @@ export function LibraryView() {
       <div className="mx-auto max-w-[1160px] space-y-5 px-7 pt-2 pb-12">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <h1 className="font-display text-page font-bold tracking-[-0.02em] text-fg">{t.buildsSectionTitle}</h1>
+            <h1 className="font-display text-page font-bold tracking-[-0.02em] text-fg">{t("shell.nav.library")}</h1>
             <span className="rounded-full border border-line bg-fill-2 px-2.5 py-0.5 text-caption font-medium text-fg-2 tabular-nums">
               {all.length}
             </span>
@@ -243,22 +244,22 @@ export function LibraryView() {
                   }
                 }}
               >
-                <RefreshCw /> {t.updateAllBtn} ({all.filter((p) => p.installed && p.update).length})
+                <RefreshCw /> {t("update.allBtn")} ({all.filter((p) => p.installed && p.update).length})
               </Button>
             )}
             <Button
               size="sm"
               variant="ghost"
               disabled={snap.list.status === "loading"}
-              aria-label={t.syncFeed}
+              aria-label={t("legacy.syncFeed")}
               onClick={() => void run({ type: "refresh_projects" })}
             >
               <RefreshCw className={cn(snap.list.status === "loading" && "animate-spin")} />
-              {t.syncFeed}
+              {t("legacy.syncFeed")}
             </Button>
             {!screenshot && (
               <Button size="sm" variant="secondary" onClick={() => open({ kind: "import" })}>
-                <Plus /> {t.importBtn}
+                <Plus /> {t("common.import")}
               </Button>
             )}
           </div>
@@ -270,10 +271,10 @@ export function LibraryView() {
             size="sm"
             value={catalogTab}
             options={[
-              { value: "all", label: `${t.allTab} (${gpuFiltered.length})` },
-              { value: "installed", label: `${t.installedTab} (${installed.length})` },
-              { value: "fit", label: `${t.fitsPcTab} (${fitCount})` },
-              { value: "custom", label: `${t.customTab} (${customFiltered.length})` },
+              { value: "all", label: `${t("legacy.allTab")} (${gpuFiltered.length})` },
+              { value: "installed", label: `${t("legacy.installedTab")} (${installed.length})` },
+              { value: "fit", label: `${t("legacy.fitsPcTab")} (${fitCount})` },
+              { value: "custom", label: `${t("legacy.customTab")} (${customFiltered.length})` },
             ]}
             onChange={(v) => setCatalogTab(v)}
           />
@@ -284,7 +285,7 @@ export function LibraryView() {
               <input
                 value={screenshot ? "" : filterText}
                 onChange={(e) => setFilterText(e.target.value)}
-                placeholder={t.filterPlaceholder}
+                placeholder={t("legacy.filterPlaceholder")}
                 spellCheck={false}
                 className="h-8 w-44 rounded-md border border-line bg-fill-1 pr-2.5 pl-8 text-secondary text-fg placeholder:text-fg-3 focus-visible:border-accent/60 focus-visible:outline-none"
               />
@@ -295,7 +296,7 @@ export function LibraryView() {
               size="sm"
               value={gpuFilter}
               options={[
-                { value: "all", label: t.allGpu },
+                { value: "all", label: t("legacy.allGpu") },
                 { value: "nvidia", label: "NVIDIA" },
                 { value: "amd", label: "AMD" },
                 { value: "intel", label: "Intel" },
@@ -317,14 +318,14 @@ export function LibraryView() {
                 onClick={() => void run({ type: "set_show_hidden", value: !snap.settings.show_hidden })}
               >
                 {snap.settings.show_hidden ? <Eye /> : <EyeOff />}
-                {t.showHiddenFilter.replace("{count}", String(snap.settings.hidden_count ?? 0))}
+                {t("legacy.showHiddenFilter", { count: String(snap.settings.hidden_count ?? 0) })}
               </Button>
             )}
-            <Tooltip label={t.showNukedLabel}>
+            <Tooltip label={t("shell.filter.showTakenDown")}>
               <Button
                 size="icon-sm"
                 variant={snap.settings.show_nuked ? "primary" : "secondary"}
-                aria-label={t.showNukedLabel}
+                aria-label={t("shell.filter.showTakenDown")}
                 aria-pressed={snap.settings.show_nuked}
                 onClick={() =>
                   void run({
@@ -348,9 +349,9 @@ export function LibraryView() {
               size="sm"
               value={sourceFilter}
               options={[
-                { value: "all", label: `${t.sourceFilterAll} (${installed.length})` },
-                { value: "catalog", label: `${t.sourceFilterCatalog} (${installed.filter((p) => !isLocalSource(p)).length})` },
-                { value: "local", label: `${t.sourceFilterLocal} (${installed.filter((p) => isLocalSource(p)).length})` },
+                { value: "all", label: `${t("legacy.sourceFilterAll")} (${installed.length})` },
+                { value: "catalog", label: `${t("legacy.sourceFilterCatalog")} (${installed.filter((p) => !isLocalSource(p)).length})` },
+                { value: "local", label: `${t("legacy.sourceFilterLocal")} (${installed.filter((p) => isLocalSource(p)).length})` },
               ]}
               onChange={(v) => setSourceFilter(v)}
             />
@@ -365,8 +366,8 @@ export function LibraryView() {
           </div>
         ) : filteredCatalog.length === 0 ? (
           <div className="rounded-xl border border-line bg-fill-1 px-6 py-8 text-center">
-            <p className="text-body font-medium text-fg">{t.noMatchingBuilds}</p>
-            <p className="mt-1 text-secondary text-fg-3">{t.noMatchingHint}</p>
+            <p className="text-body font-medium text-fg">{t("legacy.noMatchingBuilds")}</p>
+            <p className="mt-1 text-secondary text-fg-3">{t("legacy.noMatchingHint")}</p>
             <Button
               size="sm"
               variant="ghost"
@@ -378,7 +379,7 @@ export function LibraryView() {
                 setSourceFilter("all")
               }}
             >
-              {t.resetFilters}
+              {t("shell.filter.reset")}
             </Button>
           </div>
         ) : (
@@ -436,13 +437,13 @@ export function LibraryView() {
                           value={renameDraft}
                           onChange={(e) => setRenameDraft(e.target.value)}
                           onKeyDown={(e) => e.key === "Escape" && setRenamingRepo(null)}
-                          placeholder={t.renamePlaceholder}
+                          placeholder={t("legacy.renamePlaceholder")}
                           className="h-8 max-w-xs text-secondary"
                         />
-                        <Button type="submit" size="icon-sm" variant="primary" disabled={!renameDraft.trim()} aria-label={t.saveBtn}>
+                        <Button type="submit" size="icon-sm" variant="primary" disabled={!renameDraft.trim()} aria-label={t("common.save")}>
                           <Check />
                         </Button>
-                        <Button type="button" size="icon-sm" variant="ghost" onClick={() => setRenamingRepo(null)} aria-label={t.cancelBtn}>
+                        <Button type="button" size="icon-sm" variant="ghost" onClick={() => setRenamingRepo(null)} aria-label={t("common.cancel")}>
                           <X />
                         </Button>
                       </form>
@@ -454,7 +455,7 @@ export function LibraryView() {
                           {p.installed && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-ok/15 px-2 py-0.5 text-[10px] font-semibold text-ok">
                               <span className="size-1.5 rounded-full bg-ok" />
-                              {t.installedBadge}
+                              {t("legacy.installedBadge")}
                             </span>
                           )}
                           {p.version && !screenshot && (
@@ -467,10 +468,10 @@ export function LibraryView() {
                               Miroir
                             </span>
                           )}
-                          {p.kind === "local" && <span className="rounded bg-fill-3 px-1.5 py-0.5 text-[10px] font-medium text-fg-2">EXE · {t.localBadge}</span>}
-                          {p.kind === "local_src" && <span className="rounded bg-fill-3 px-1.5 py-0.5 text-[10px] font-medium text-fg-2">Cargo · {t.localBadge}</span>}
-                          {p.kind === "zip" && <span className="rounded bg-fill-3 px-1.5 py-0.5 text-[10px] font-medium text-fg-2">ZIP · {t.localBadge}</span>}
-                          {p.kind === "git" && <span className="rounded bg-fill-2 px-1.5 py-0.5 text-[10px] font-medium text-fg-3">{t.catalogBadge}</span>}
+                          {p.kind === "local" && <span className="rounded bg-fill-3 px-1.5 py-0.5 text-[10px] font-medium text-fg-2">EXE · {t("legacy.localBadge")}</span>}
+                          {p.kind === "local_src" && <span className="rounded bg-fill-3 px-1.5 py-0.5 text-[10px] font-medium text-fg-2">Cargo · {t("legacy.localBadge")}</span>}
+                          {p.kind === "zip" && <span className="rounded bg-fill-3 px-1.5 py-0.5 text-[10px] font-medium text-fg-2">ZIP · {t("legacy.localBadge")}</span>}
+                          {p.kind === "git" && <span className="rounded bg-fill-2 px-1.5 py-0.5 text-[10px] font-medium text-fg-3">{t("legacy.catalogBadge")}</span>}
                           {stageLabel(p.listing.stage, t) && (
                             <span className={cn(
                               "rounded px-1.5 py-0.5 text-[10px] font-medium",
@@ -486,7 +487,7 @@ export function LibraryView() {
                           )}
                         </div>
                         <p className="truncate text-caption text-fg-3">
-                          {screenshot ? t.descriptionHidden : p.summary || p.repo}
+                          {screenshot ? t("legacy.descriptionHidden") : p.summary || p.repo}
                         </p>
                       </>
                     )}
@@ -494,7 +495,7 @@ export function LibraryView() {
 
                   <div className="flex flex-wrap items-center gap-3 text-caption">
                     <span className="w-16 text-right font-medium text-fg-2 tabular-nums">{f != null ? `${f} fps` : "— fps"}</span>
-                    <span className="hidden w-24 truncate text-fg-3 sm:inline">{p.gpu.length ? gpuText(p.gpu) : t.anyGpu}</span>
+                    <span className="hidden w-24 truncate text-fg-3 sm:inline">{p.gpu.length ? gpuText(p.gpu) : t("legacy.anyGpu")}</span>
                     <FitBadge level={fit.level} />
                   </div>
 
@@ -506,7 +507,7 @@ export function LibraryView() {
                     <button
                       type="button"
                       onClick={() => togglePin(p.repo)}
-                      aria-label={isPinned ? t.pinned : t.pin}
+                      aria-label={isPinned ? t("legacy.pinned") : t("legacy.pin")}
                       className={cn(
                         "grid size-8 cursor-pointer place-items-center rounded-md hover:bg-fill-3",
                         isPinned ? "text-warn" : "text-fg-4 hover:text-fg-2",
@@ -517,7 +518,7 @@ export function LibraryView() {
 
                     {playingThis ? (
                       <Button size="sm" variant="danger" onClick={() => void run({ type: "stop" })}>
-                        <Square /> {t.stop}
+                        <Square /> {t("common.stop")}
                       </Button>
                     ) : runningThis ? (
                       <Button size="sm" variant="secondary" onClick={() => setView("tools")}>
@@ -531,21 +532,21 @@ export function LibraryView() {
                           disabled={job.running || !p.runnable}
                           onClick={() => (p.standalone || snap.files.ok ? void startPlay(p.repo) : open({ kind: "setup", repo: p.repo }))}
                         >
-                          <Play className="fill-current" /> {t.play}
+                          <Play className="fill-current" /> {t("common.play")}
                         </Button>
                         {p.update && (
                           <UpdateButton repo={p.repo} size="sm" variant="update" disabled={job.running}>
-                            <RefreshCw /> {t.updateBtn}
+                            <RefreshCw /> {t("common.update")}
                           </UpdateButton>
                         )}
                       </>
                     ) : needsBuildTools ? (
                       <Button size="sm" variant="secondary" disabled={job.running} onClick={() => open({ kind: "setup", repo: p.repo })}>
-                        <Wrench /> {t.setUp}
+                        <Wrench /> {t("library.action.setUp")}
                       </Button>
                     ) : (
                       <Button size="sm" variant="secondary" disabled={job.running || runningThis} onClick={() => void run({ type: "install", repo: p.repo })}>
-                        {p.kind === "local_src" ? <Hammer /> : <Download />} {p.kind === "local_src" ? t.buildBtn : t.install}
+                        {p.kind === "local_src" ? <Hammer /> : <Download />} {p.kind === "local_src" ? t("legacy.buildBtn") : t("common.install")}
                       </Button>
                     )}
                   </div>
@@ -573,7 +574,7 @@ export function LibraryView() {
               <CtxItem
                 icon={<Square />}
                 danger
-                label={t.stop}
+                label={t("common.stop")}
                 onClick={() => {
                   setCtxMenu(null)
                   void run({ type: "stop" })
@@ -582,7 +583,7 @@ export function LibraryView() {
             ) : ctxRunning ? (
               <CtxItem
                 icon={<Wrench />}
-                label={t.openConsole}
+                label={t("legacy.openConsole")}
                 onClick={() => {
                   setCtxMenu(null)
                   setView("tools")
@@ -591,7 +592,7 @@ export function LibraryView() {
             ) : ctxProject.installed ? (
               <CtxItem
                 icon={<Play className="fill-current" />}
-                label={t.play}
+                label={t("common.play")}
                 disabled={job.running || !ctxProject.runnable}
                 onClick={() => {
                   setCtxMenu(null)
@@ -603,7 +604,7 @@ export function LibraryView() {
             ) : ctxNeedsTools ? (
               <CtxItem
                 icon={<Wrench />}
-                label={t.setUp}
+                label={t("library.action.setUp")}
                 disabled={job.running}
                 onClick={() => {
                   setCtxMenu(null)
@@ -613,7 +614,7 @@ export function LibraryView() {
             ) : (
               <CtxItem
                 icon={ctxProject.kind === "local_src" ? <Hammer /> : <Download />}
-                label={ctxProject.kind === "local_src" ? t.buildBtn : t.install}
+                label={ctxProject.kind === "local_src" ? t("legacy.buildBtn") : t("common.install")}
                 disabled={job.running}
                 onClick={() => {
                   setCtxMenu(null)
@@ -625,7 +626,7 @@ export function LibraryView() {
             {ctxProject.update && (
               <CtxItem
                 icon={<RefreshCw />}
-                label={t.updateBtn}
+                label={t("common.update")}
                 disabled={job.running}
                 onClick={() => {
                   setCtxMenu(null)
@@ -636,7 +637,7 @@ export function LibraryView() {
 
               <CtxItem
                 icon={<Search />}
-                label={t.details}
+                label={t("library.hero.details")}
                 onClick={() => {
                   setCtxMenu(null)
                   openDetail(ctxProject.repo)
@@ -645,7 +646,7 @@ export function LibraryView() {
 
               <CtxItem
                 icon={ctxProject.hidden ? <Eye /> : <EyeOff />}
-                label={ctxProject.hidden ? t.showBuildAction : t.hideBuildAction}
+                label={ctxProject.hidden ? t("legacy.showBuildAction") : t("legacy.hideBuildAction")}
                 onClick={() => {
                   setCtxMenu(null)
                   void run({ type: "set_hidden", repo: ctxProject.repo, value: !ctxProject.hidden })
@@ -655,7 +656,7 @@ export function LibraryView() {
             {!screenshot && (ctxProject.installed || ctxProject.kind === "local_src") && (
               <CtxItem
                 icon={<FolderOpen />}
-                label={t.showInFolder}
+                label={t("library.menu.showInFolder")}
                 onClick={() => {
                   setCtxMenu(null)
                   void run({ type: "open", what: "project_folder", repo: ctxProject.repo })
@@ -667,10 +668,10 @@ export function LibraryView() {
               <CtxItem
                 icon={<Copy />}
                 disabled={job.running || !snap.files.ok}
-                label={t.deployToGameDir}
+                label={t("legacy.deployToGameDir")}
                 onClick={() => {
                   setCtxMenu(null)
-                  void run({ type: "deploy_to_game_dir", repo: ctxProject.repo }, t.deployToGameDirSuccess)
+                  void run({ type: "deploy_to_game_dir", repo: ctxProject.repo }, t("legacy.deployToGameDirSuccess"))
                 }}
               />
             )}
@@ -678,7 +679,7 @@ export function LibraryView() {
             {!screenshot && ctxProject.compiled_path && (
               <CtxItem
                 icon={<Hammer />}
-                label={t.openCompiledBtn}
+                label={t("legacy.openCompiledBtn")}
                 onClick={() => {
                   setCtxMenu(null)
                   void run({ type: "open", what: "build_dir", repo: ctxProject.repo })
@@ -688,7 +689,7 @@ export function LibraryView() {
 
             <CtxItem
               icon={<Star className={cn(ctxPinned && "fill-current text-warn")} />}
-              label={ctxPinned ? t.pinned : t.pin}
+              label={ctxPinned ? t("legacy.pinned") : t("legacy.pin")}
               onClick={() => {
                 setCtxMenu(null)
                 togglePin(ctxProject.repo)
@@ -699,7 +700,7 @@ export function LibraryView() {
               <>
                 <CtxItem
                   icon={<SlidersHorizontal />}
-                  label={t.propertiesBtn}
+                  label={t("legacy.propertiesBtn")}
                   onClick={() => {
                     setCtxMenu(null)
                     open({ kind: "properties", repo: ctxProject.repo })
@@ -707,7 +708,7 @@ export function LibraryView() {
                 />
                 <CtxItem
                   icon={<Pencil />}
-                  label={t.renameBtn}
+                  label={t("legacy.renameBtn")}
                   onClick={() => {
                     setCtxMenu(null)
                     setRenamingRepo(ctxProject.repo)
@@ -725,7 +726,7 @@ export function LibraryView() {
                   icon={<Trash2 />}
                   danger
                   disabled={job.running}
-                  label={t.uninstallMenu}
+                  label={t("library.menu.uninstall")}
                   onClick={() => {
                     setCtxMenu(null)
                     open({ kind: "uninstall", repo: ctxProject.repo })
@@ -736,10 +737,10 @@ export function LibraryView() {
                 <CtxItem
                   icon={<X />}
                   danger
-                  label={t.removeFromLib}
+                  label={t("library.menu.remove")}
                   onClick={() => {
                     setCtxMenu(null)
-                    void run({ type: "remove_custom", repo: ctxProject.repo }, t.removedFromLib)
+                    void run({ type: "remove_custom", repo: ctxProject.repo }, t("library.menu.removed"))
                   }}
                 />
               )}

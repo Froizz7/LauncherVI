@@ -254,7 +254,14 @@ async fn ingame_bar_do(what: String, handle: tauri::AppHandle) -> Result<(), Str
                         break;
                     }
                 }
-                let _ = act_now(Action::Play { repo: repo.clone(), safe: false }, state, handle);
+                let _ = act_now(
+                    Action::Play {
+                        repo: repo.clone(),
+                        safe: false,
+                    },
+                    state,
+                    handle,
+                );
                 let _ = act_now(
                     Action::StartWithSave {
                         repo,

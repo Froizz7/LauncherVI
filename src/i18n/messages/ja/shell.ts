@@ -148,4 +148,11 @@ export default {
       game: "ゲームファイル",
     },
   },
+  palette: {
+    title: "検索",
+    placeholder: "プロジェクトやページを検索…",
+    noResults: "「{query}」に一致するものはありません。",
+    page: "ページ",
+    project: "プロジェクト",
+  },
 } as const

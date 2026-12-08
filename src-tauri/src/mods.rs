@@ -202,7 +202,8 @@ fn sync_dirs(sources: &[PathBuf], dest: &Path) -> Result<usize, String> {
             if present(dest, &m.file) {
                 continue;
             }
-            std::fs::create_dir_all(dest).map_err(|e| msg!("Could not make the mods folder: {e}"))?;
+            std::fs::create_dir_all(dest)
+                .map_err(|e| msg!("Could not make the mods folder: {e}"))?;
             let src_file = src_dir.join(&m.entry);
             let dst_file = dest.join(&m.entry);
             let file = &m.file;
@@ -651,13 +652,10 @@ pub(crate) fn detect_conflicts(
     }
 
     // 3) ScriptHook VI version/age check against the selected build
-    let mut scripthook_path = [runtime_dir]
-        .into_iter()
-        .chain(target_dir)
-        .find_map(|d| {
-            let p = d.join("ScriptHookVI.dll");
-            p.is_file().then_some(p)
-        });
+    let mut scripthook_path = [runtime_dir].into_iter().chain(target_dir).find_map(|d| {
+        let p = d.join("ScriptHookVI.dll");
+        p.is_file().then_some(p)
+    });
     if scripthook_path.is_none() {
         scripthook_path = enabled
             .iter()

@@ -9,10 +9,11 @@ import { Spinner } from "@/components/ui/spinner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { useLocale, useT as useT221 } from "@/i18n"
 import { Dialogs } from "@/features/dialogs/dialogs"
+import { CommandPalette } from "@/features/shared/command-palette"
 import { LibrarySkeleton } from "@/features/library/fit-badge"
 import { startPlay } from "@/features/library/primary-action"
 import { getBackend } from "@/lib/api"
-import { useT } from "@/lib/i18n"
+import { useT } from "@/i18n"
 import { allProjects, scheduleRefresh, useStore } from "@/lib/store"
 
 const DashboardView = lazy(() => import("@/features/dashboard/dashboard-view").then((m) => ({ default: m.DashboardView })))
@@ -32,7 +33,7 @@ export function App() {
   const goBack = useStore((s) => s.goBack)
   const goForward = useStore((s) => s.goForward)
   useLocale()
-  const { t } = useT()
+  const t = useT()
   const t221 = useT221()
   const autoPlayDone = useRef(false)
   const langsSent = useRef(false)
@@ -59,9 +60,9 @@ export function App() {
       projects.find(canPlay)
     if (!target) return
     let cancelled = false
-    const id = toast(t.autoPlayToast.replace("{name}", target.name), {
+    const id = toast(t("legacy.autoPlayToast", { name: target.name }), {
       duration: 5000,
-      action: { label: t.cancelBtn, onClick: () => { cancelled = true } },
+      action: { label: t("common.cancel"), onClick: () => { cancelled = true } },
     })
     window.setTimeout(() => {
       toast.dismiss(id)
@@ -147,8 +148,8 @@ export function App() {
             <div className="no-drag flex items-center gap-0.5">
               <button
                 type="button"
-                aria-label={t.navBack}
-                title={t.navBack}
+                aria-label={t("common.back")}
+                title={t("common.back")}
                 disabled={!canBack}
                 onClick={() => goBack()}
                 className="grid size-7 cursor-pointer place-items-center rounded-md text-fg-2 transition-colors hover:bg-fill-2 hover:text-fg disabled:cursor-default disabled:opacity-30"
@@ -157,8 +158,8 @@ export function App() {
               </button>
               <button
                 type="button"
-                aria-label={t.navForward}
-                title={t.navForward}
+                aria-label={t("legacy.navForward")}
+                title={t("legacy.navForward")}
                 disabled={!canForward}
                 onClick={() => goForward()}
                 className="grid size-7 cursor-pointer place-items-center rounded-md text-fg-2 transition-colors hover:bg-fill-2 hover:text-fg disabled:cursor-default disabled:opacity-30"
@@ -203,6 +204,7 @@ export function App() {
         </div>
       )}
       <Dialogs />
+      <CommandPalette />
       <Toaster
         position="bottom-right"
         theme="dark"

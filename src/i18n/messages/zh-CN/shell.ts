@@ -142,4 +142,11 @@ export default {
       game: "游戏文件",
     },
   },
+  palette: {
+    title: "搜索",
+    placeholder: "搜索项目和页面…",
+    noResults: "没有匹配“{query}”的内容。",
+    page: "页面",
+    project: "项目",
+  },
 } satisfies Translation<typeof en>

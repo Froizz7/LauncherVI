@@ -162,6 +162,7 @@ export default {
     changes: "变更",
     label: "项目",
     overview: "概览",
+    files: "文件与 README",
     graphics: "图形",
     launch: "启动选项",
     notes: "笔记",
@@ -179,6 +180,8 @@ export default {
     hint: "链接只打开 GitHub，不会安装任何内容。其他托管平台或本地构建版本可能没有提交历史。",
     confirm: "还原上一个构建版本？",
     restoreHint: "这会交换已安装版本和上一个构建版本，不会还原游戏存档。",
+    hidden: "已隐藏",
+    files: { one: "{count} 个文件", other: "{count} 个文件" },
   },
   overview: {
     changes: {

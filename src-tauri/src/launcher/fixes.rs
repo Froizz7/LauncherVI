@@ -398,7 +398,11 @@ pub(crate) fn clear_shader_cache(p: &Project) -> Result<String, String> {
     ))
 }
 
-pub(crate) fn fix_cache(p: &Project, job: &Arc<Mutex<Job>>, game_dir: &Path) -> Result<String, String> {
+pub(crate) fn fix_cache(
+    p: &Project,
+    job: &Arc<Mutex<Job>>,
+    game_dir: &Path,
+) -> Result<String, String> {
     let dir = run_cache(&p.repo, game_dir);
     if !dir.exists() {
         return Ok("The cache folder was already gone.".into());
@@ -747,7 +751,11 @@ pub(crate) fn fix_graphics(
 /// Windows' commit (RAM and page file) ran out: Series S and the memory saver, which ask
 /// Windows for less. The render scale, output and texture fix stay: they are for the card's
 /// memory, which had room. The page file is the player's to change (the finding says how).
-pub(crate) fn fix_commit(job: &Arc<Mutex<Job>>, p: &Project, l: &mut Launch) -> Result<String, String> {
+pub(crate) fn fix_commit(
+    job: &Arc<Mutex<Job>>,
+    p: &Project,
+    l: &mut Launch,
+) -> Result<String, String> {
     let before = l.graphics;
     let mut g = before;
     g.series_s = true;

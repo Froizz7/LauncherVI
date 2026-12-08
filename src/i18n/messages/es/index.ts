@@ -13,5 +13,16 @@ import versions from "./versions"
 import hardware from "./hardware"
 import overlay from "./overlay"
 import saveImport from "./saveImport"
+import saves from "./saves"
+import system from "./system"
+import modsConfig from "./modsConfig"
+import mods from "./mods"
+import update from "./update"
+import imports from "./imports"
+import storage from "./storage"
+import sdk from "./sdk"
+import larp from "./larp"
+import darner from "./darner"
+import legacy from "../en/legacy"
 
-export const es = { common, shell, dialogs, legal, library, settings, format, bench, progress, versions, hardware, overlay, saveImport } satisfies Translation<Messages>
+export const es = { common, shell, dialogs, legal, library, settings, format, bench, progress, versions, hardware, overlay, saveImport, larp, darner, legacy, sdk, storage , imports, update, mods, modsConfig, system, saves} satisfies Translation<Messages>

@@ -71,7 +71,11 @@ pub(crate) fn find_game_in(dir: &Path, depth: u32) -> Option<PathBuf> {
 
 /// [`find_game_in`], taking only a folder `accept` agrees to: a folder with the game's program
 /// but not every file (a partial copy) does not hide a whole one further on.
-pub(crate) fn find_game_where(dir: &Path, depth: u32, accept: &dyn Fn(&Path) -> bool) -> Option<PathBuf> {
+pub(crate) fn find_game_where(
+    dir: &Path,
+    depth: u32,
+    accept: &dyn Fn(&Path) -> bool,
+) -> Option<PathBuf> {
     walk_for_game(dir, depth, accept, &[])
 }
 
@@ -129,7 +133,11 @@ pub(crate) const GAME_SEARCH_DEPTH: u32 = 4;
 /// Where the search for the game looks after the chosen folder, in order: the player's home
 /// folder (a copy unpacked in Downloads, on the Desktop or in Documents), then the root of
 /// every drive or disk. Each place once, and not the chosen folder, which is searched first.
-pub(crate) fn game_search_places(chosen: &Path, home: Option<PathBuf>, roots: Vec<PathBuf>) -> Vec<PathBuf> {
+pub(crate) fn game_search_places(
+    chosen: &Path,
+    home: Option<PathBuf>,
+    roots: Vec<PathBuf>,
+) -> Vec<PathBuf> {
     let mut places: Vec<PathBuf> = Vec::new();
     for place in home.into_iter().chain(roots) {
         if place.as_os_str().is_empty()

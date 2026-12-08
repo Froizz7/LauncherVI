@@ -38,7 +38,10 @@ pub(crate) fn has_native_play(help: &str) -> bool {
 
 /// The `victory play` arguments for this start, and notes for the log. Err: a launch argument
 /// `play` does not take, so the start goes through `run`, where the F1 menu's choices do not apply.
-pub(crate) fn native_nvidia_args(l: &Launch, help: &str) -> Result<(Vec<String>, Vec<String>), String> {
+pub(crate) fn native_nvidia_args(
+    l: &Launch,
+    help: &str,
+) -> Result<(Vec<String>, Vec<String>), String> {
     let supports = |flag: &str| help.split_whitespace().any(|word| word == flag);
     let mut notes = Vec::new();
     let mut given: Vec<String> = Vec::new();
@@ -223,7 +226,9 @@ pub(crate) fn a_screen_that_is_not_16_9_gets_the_old_picture_size() {
 ///   Also no title buffers on the card (`VICTORY_CARD_WINDOWS_MB=0`, from 9% of the card's
 ///   budget, about 630 MiB on an 8 GB card): 8 GB testers saw fewer stalls and distant
 ///   buildings drawn again once the card was full.
-pub(crate) fn native_memory_switches(memory: MemorySaver) -> &'static [(&'static str, &'static str)] {
+pub(crate) fn native_memory_switches(
+    memory: MemorySaver,
+) -> &'static [(&'static str, &'static str)] {
     match memory {
         MemorySaver::Normal => &[],
         MemorySaver::Light => &[("VICTORY_PIPELINE_WORKERS", "2")],

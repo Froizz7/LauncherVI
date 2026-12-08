@@ -200,7 +200,10 @@ fn api(url: &str) -> Result<Vec<u8>, String> {
 }
 
 pub(crate) fn forgejo_api_base(clone_url: &str) -> Option<String> {
-    let url = clone_url.trim().trim_end_matches('/').trim_end_matches(".git");
+    let url = clone_url
+        .trim()
+        .trim_end_matches('/')
+        .trim_end_matches(".git");
     let rest = url.strip_prefix("https://")?;
     let mut parts = rest.splitn(3, '/');
     let host = parts.next()?.trim();

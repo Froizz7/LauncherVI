@@ -12,7 +12,7 @@ import { LinuxRunnerGroup } from "@/features/settings/mac-runner"
 import { act, pickFile, pickFolder, probeLink } from "@/lib/api"
 import { mainGpu, matchesCard, withSpec } from "@/lib/compat"
 import { modeLabel, recommendedMode, withMode } from "@/lib/format"
-import { useT } from "@/lib/i18n"
+import { useT } from "@/i18n"
 import { exportFullProfile, importFullProfile, useProfileExportProps } from "@/lib/profile"
 import { allProjects, run, type UiMode, useStore } from "@/lib/store"
 import type { DetectedLocalProject, LinkProbe, Project } from "@/lib/types"
@@ -33,7 +33,7 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
   const setWideLayout = useStore((s) => s.setWideLayout)
   const setView = useStore((s) => s.setView)
   const openProject = useStore((s) => s.openProject)
-  const { t } = useT()
+  const t = useT()
 
   const fr = lang === "fr"
   const s = snap.settings
@@ -134,7 +134,7 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
         setOffer(found)
         setPickedFile(found.chosen)
       } else {
-        await run({ type: "add_repo_link", link: raw }, t.addToLibrary)
+        await run({ type: "add_repo_link", link: raw }, t("dialogs.import.add"))
         setLink("")
       }
     } catch (e) {
@@ -287,11 +287,11 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                   size="sm"
                   variant="ghost"
                   onClick={async () => {
-                    const d = await pickFolder(t.chooseGameFolder)
+                    const d = await pickFolder(t("legacy.chooseGameFolder"))
                     if (d) void run({ type: "set_game_dir", path: d })
                   }}
                 >
-                  <FolderOpen /> {t.browse}
+                  <FolderOpen /> {t("legacy.browse")}
                 </Button>
               </div>
             </div>
@@ -321,16 +321,16 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
               </div>
               <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
                 <div>
-                  <p className="text-body font-medium text-fg">{t.uiModeLabel}</p>
-                  <p className="text-caption text-fg-3">{t.uiModeHint}</p>
+                  <p className="text-body font-medium text-fg">{t("legacy.uiModeLabel")}</p>
+                  <p className="text-caption text-fg-3">{t("legacy.uiModeHint")}</p>
                 </div>
                 <Segmented
-                  label={t.uiModeLabel}
+                  label={t("legacy.uiModeLabel")}
                   size="sm"
                   value={uiMode}
                   options={[
-                    { value: "simple", label: t.uiModeSimple },
-                    { value: "advanced", label: t.uiModeAdvanced },
+                    { value: "simple", label: t("legacy.uiModeSimple") },
+                    { value: "advanced", label: t("legacy.uiModeAdvanced") },
                   ]}
                   onChange={(v) => setUiMode(v as UiMode)}
                 />
@@ -398,16 +398,16 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-body font-medium text-fg">{p.name}</p>
                       <p className="truncate text-caption text-fg-3">
-                        {[p.gpu.join("/"), p.fps ? `${Math.round(p.fps)} fps` : null, p.verified ? t.verified : null].filter(Boolean).join(" · ")}
+                        {[p.gpu.join("/"), p.fps ? `${Math.round(p.fps)} fps` : null, p.verified ? t("library.hero.verified") : null].filter(Boolean).join(" · ")}
                       </p>
                     </div>
                     {p.installed ? (
                       <span className="inline-flex items-center gap-1 text-caption font-medium text-ok">
-                        <Check className="size-3.5" /> {t.installed}
+                        <Check className="size-3.5" /> {t("legacy.installed")}
                       </span>
                     ) : (
                       <Button size="sm" variant="primary" disabled={snap.job.running} onClick={() => void installCatalogProject(p)}>
-                        <Download /> {t.install}
+                        <Download /> {t("common.install")}
                       </Button>
                     )}
                   </div>
@@ -515,7 +515,7 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                     size="sm"
                     variant="ghost"
                     onClick={async () => {
-                      const d = await pickFolder(t.chooseFolderBtn)
+                      const d = await pickFolder(t("legacy.chooseFolderBtn"))
                       if (d) {
                         setScanPath(d)
                         void scanFolder(d)
@@ -556,10 +556,10 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                             .filter((d) => selectedPaths.has(d.path) && !d.already_added)
                             .map((d) => ({ name: d.name, kind: d.kind, path: d.path, gpu: d.gpu, home_url: d.home_url, summary: d.summary }))
                           const count = await run<number>({ type: "import_local_projects", items })
-                          if (count) toast.success(`${count} ${t.detectedCount}`)
+                          if (count) toast.success(`${count} ${t("legacy.detectedCount")}`)
                         }}
                       >
-                        <Plus /> {t.importSelected} ({selectedPaths.size})
+                        <Plus /> {t("imports.selected")} ({selectedPaths.size})
                       </Button>
                     )}
                   </div>
@@ -574,18 +574,18 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
             <div className="rounded-lg border border-line bg-fill-1 p-4 space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-body font-medium text-fg">{t.buildToolsTitle}</p>
+                  <p className="text-body font-medium text-fg">{t("settings.tools.title")}</p>
                   <p className="text-caption text-fg-3">
                     {!snap.tools
-                      ? t.checking
+                      ? t("common.checking")
                       : snap.tools.ready
-                        ? t.allReady
-                        : `${t.missingTools} ${snap.tools.missing.join(", ")}`}
+                        ? t("legacy.allReady")
+                        : `${t("hardware.value.missing")} ${snap.tools.missing.join(", ")}`}
                   </p>
                 </div>
                 {snap.tools && !snap.tools.ready ? (
                   <Button size="sm" variant="primary" disabled={snap.job.running} onClick={() => void run({ type: "install_tools" })}>
-                    {t.installMissingTools}
+                    {t("settings.tools.install")}
                   </Button>
                 ) : (
                   snap.tools?.ready && <CheckCircle2 className="size-5 shrink-0 text-ok" />
@@ -679,13 +679,13 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
               </div>
               <div className="flex items-center justify-between gap-3 px-4 py-3">
                 <div>
-                  <p className="text-body font-medium text-fg">{t.saveProtectionLabel}</p>
-                  <p className="text-caption text-fg-3">{t.saveProtectionHint}</p>
+                  <p className="text-body font-medium text-fg">{t("saves.protectionLabel")}</p>
+                  <p className="text-caption text-fg-3">{t("saves.protectionHint")}</p>
                 </div>
                 <Switch
                   checked={s.save_protection}
                   onCheckedChange={(v) => void run({ type: "set_save_protection", enabled: v })}
-                  aria-label={t.saveProtectionLabel}
+                  aria-label={t("saves.protectionLabel")}
                 />
               </div>
             </div>

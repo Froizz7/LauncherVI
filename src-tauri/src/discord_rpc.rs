@@ -42,7 +42,11 @@ fn open_pipe() -> Option<Pipe> {
         #[cfg(windows)]
         {
             let path = format!(r"\\.\pipe\discord-ipc-{i}");
-            if let Ok(file) = std::fs::OpenOptions::new().read(true).write(true).open(&path) {
+            if let Ok(file) = std::fs::OpenOptions::new()
+                .read(true)
+                .write(true)
+                .open(&path)
+            {
                 return Some(file);
             }
         }

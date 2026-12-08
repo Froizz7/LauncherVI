@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch"
 import { GitHubIcon } from "@/components/art/smooth-backdrop"
 import { act, openUrl } from "@/lib/api"
 import { formatBytes } from "@/lib/format"
-import { useT } from "@/lib/i18n"
+import { useT } from "@/i18n"
 import { run } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import type { CatalogMod, ModEntry } from "@/lib/types"
@@ -103,7 +103,7 @@ export function ModsSection({
   installingMod,
   setInstallingMod,
 }: ModsSectionProps) {
-  const { t } = useT()
+  const t = useT()
 
   return (
     <div className="space-y-5">
@@ -111,28 +111,28 @@ export function ModsSection({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-body font-semibold text-fg">{t.buildTabMods}</span>
+              <span className="text-body font-semibold text-fg">{t("shell.nav.mods")}</span>
               <span className="rounded-full border border-line bg-fill-2 px-2 py-0.5 text-[11px] font-medium text-fg-2 uppercase">
                 {activeRuntime}
               </span>
             </div>
             {activeModsFolder && (
               <p className="mt-0.5 font-mono text-caption text-fg-3" data-selectable>
-                {screenshot ? t.hiddenInScreenshot : activeModsFolder}
+                {screenshot ? t("legacy.hiddenInScreenshot") : activeModsFolder}
               </p>
             )}
           </div>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="secondary" onClick={() => void addModDll()}>
-              <Plus /> {t.modsAddDll}
+              <Plus /> {t("mods.addDll")}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => void run({ type: "open", what: "mods", repo: activeRuntime })}>
-              <FolderOpen /> {t.modsOpenFolder} ({activeRuntime})
+              <FolderOpen /> {t("mods.openFolder")} ({activeRuntime})
             </Button>
           </div>
         </div>
         {activeModItems.length === 0 ? (
-          <p className="py-4 text-center text-secondary text-fg-3">{t.modsEmpty}</p>
+          <p className="py-4 text-center text-secondary text-fg-3">{t("mods.empty")}</p>
         ) : (
           <div className="divide-y divide-line rounded-xl border border-line bg-bg-1">
             {activeModItems.map((mod) => (
@@ -202,7 +202,7 @@ export function ModsSection({
         </div>
         {!catalog || (catalog.status === "loading" && launcherviMods.length === 0) ? (
           <div className="flex items-center gap-2 py-3 text-secondary text-fg-3">
-            <Spinner /> {t.scanning}
+            <Spinner /> {t("legacy.scanning")}
           </div>
         ) : launcherviMods.length === 0 ? (
           <p className="py-2 text-secondary text-fg-3">
@@ -284,11 +284,11 @@ export function ModsSection({
       </section>
       <section className="space-y-3 rounded-2xl border border-line bg-fill-1 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-body font-semibold text-fg">{t.modsCatalogTitle}</span>
+          <span className="text-body font-semibold text-fg">{t("mods.catalogTitle")}</span>
           <div className="flex gap-2">
             {catalog?.contribute && (
               <Button size="sm" variant="ghost" onClick={() => void openUrl(catalog.contribute)}>
-                {t.modsCatalogContribute}
+                {t("mods.catalogContribute")}
               </Button>
             )}
             <Button size="sm" variant="ghost" onClick={() => void loadCatalog(true)} disabled={catalog?.fetching}>
@@ -298,10 +298,10 @@ export function ModsSection({
         </div>
         {!catalog || catalog.status === "loading" ? (
           <div className="flex items-center gap-2 py-4 text-secondary text-fg-3">
-            <Spinner /> {t.scanning}
+            <Spinner /> {t("legacy.scanning")}
           </div>
         ) : catalog.mods.length === 0 ? (
-          <p className="py-2 text-secondary text-fg-3">{t.modsCatalogEmpty}</p>
+          <p className="py-2 text-secondary text-fg-3">{t("mods.catalogEmpty")}</p>
         ) : (
           <div className="space-y-4">
             <div className="sticky top-0 z-10 -mx-5 -mt-3 space-y-2 border-b border-line bg-fill-1 px-5 py-3">
@@ -326,13 +326,13 @@ export function ModsSection({
                     Note A
                   </FilterChip>
                   <FilterChip active={modFilter === "gradeB"} onClick={() => setModFilter("gradeB")}>
-                    {t.modsFilterGradeB}
+                    {t("mods.filterGradeB")}
                   </FilterChip>
                   <FilterChip active={modFilter === "gradeC"} onClick={() => setModFilter("gradeC")}>
-                    {t.modsFilterGradeC}
+                    {t("mods.filterGradeC")}
                   </FilterChip>
                   <FilterChip active={modFilter === "gradeD"} onClick={() => setModFilter("gradeD")}>
-                    {t.modsFilterGradeD}
+                    {t("mods.filterGradeD")}
                   </FilterChip>
                 </div>
                 <span className="h-4 w-px bg-line" aria-hidden />
@@ -368,7 +368,7 @@ export function ModsSection({
                   <p className="mt-2 line-clamp-2 text-caption text-fg-3">{m.summary}</p>
                   <div className="mt-auto flex items-center justify-between gap-2 pt-3">
                     <span className="truncate text-caption text-fg-3">
-                      {[m.kind, m.license && m.license !== "NOASSERTION" ? m.license : null, m.size > 0 ? formatBytes(m.size) : null, m.installed ? t.modsCatalogInstalled : null].filter(Boolean).join(" · ")}
+                      {[m.kind, m.license && m.license !== "NOASSERTION" ? m.license : null, m.size > 0 ? formatBytes(m.size) : null, m.installed ? t("mods.catalogInstalled") : null].filter(Boolean).join(" · ")}
                     </span>
                     <div className="flex shrink-0 items-center gap-1.5">
                       {m.catalog === "launchervi" && (() => {

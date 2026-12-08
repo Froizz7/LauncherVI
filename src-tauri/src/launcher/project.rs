@@ -64,10 +64,15 @@ pub(crate) fn is_darner_source(dir: &Path) -> bool {
 
 pub(crate) fn is_darner_project(p: &Project, exe: Option<&Path>) -> bool {
     is_darner_source(&p.source_dir())
-        || exe.is_some_and(|e| e.file_name().is_some_and(|n| n.eq_ignore_ascii_case("darner.exe")))
-        || p.local_exe
-            .as_deref()
-            .is_some_and(|e| Path::new(e).file_name().is_some_and(|n| n.eq_ignore_ascii_case("darner.exe")))
+        || exe.is_some_and(|e| {
+            e.file_name()
+                .is_some_and(|n| n.eq_ignore_ascii_case("darner.exe"))
+        })
+        || p.local_exe.as_deref().is_some_and(|e| {
+            Path::new(e)
+                .file_name()
+                .is_some_and(|n| n.eq_ignore_ascii_case("darner.exe"))
+        })
 }
 
 pub(crate) fn is_larp_source(dir: &Path) -> bool {
@@ -77,13 +82,20 @@ pub(crate) fn is_larp_source(dir: &Path) -> bool {
 pub(crate) fn is_larp_project(p: &Project, exe: Option<&Path>) -> bool {
     is_larp_source(&p.source_dir())
         || p.repo.to_ascii_lowercase().contains("larp-amd")
-        || exe.is_some_and(|e| e.file_name().is_some_and(|n| n.eq_ignore_ascii_case("larp.exe")))
-        || p.local_exe
-            .as_deref()
-            .is_some_and(|e| Path::new(e).file_name().is_some_and(|n| n.eq_ignore_ascii_case("larp.exe")))
-        || p.archive_exe
-            .as_deref()
-            .is_some_and(|e| Path::new(e).file_name().is_some_and(|n| n.eq_ignore_ascii_case("larp.exe")))
+        || exe.is_some_and(|e| {
+            e.file_name()
+                .is_some_and(|n| n.eq_ignore_ascii_case("larp.exe"))
+        })
+        || p.local_exe.as_deref().is_some_and(|e| {
+            Path::new(e)
+                .file_name()
+                .is_some_and(|n| n.eq_ignore_ascii_case("larp.exe"))
+        })
+        || p.archive_exe.as_deref().is_some_and(|e| {
+            Path::new(e)
+                .file_name()
+                .is_some_and(|n| n.eq_ignore_ascii_case("larp.exe"))
+        })
 }
 
 impl Project {
@@ -170,4 +182,3 @@ pub(crate) fn repo_link_parts(repo: &str) -> (&str, Option<&str>) {
         _ => (repo, None),
     }
 }
-

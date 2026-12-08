@@ -182,7 +182,9 @@ pub(crate) fn memory_saver_name(memory: MemorySaver) -> &'static str {
 }
 
 /// The PC part of a session record, from what the launcher detected.
-pub(crate) fn record_pc(system: Option<&crate::system::SystemInfo>) -> crate::session_record::SessionRecord {
+pub(crate) fn record_pc(
+    system: Option<&crate::system::SystemInfo>,
+) -> crate::session_record::SessionRecord {
     use crate::system::Vendor;
     let gpu = system.and_then(|s| crate::system::main_gpu(&s.gpus));
     crate::session_record::SessionRecord {
@@ -318,7 +320,9 @@ pub(crate) fn run_with_output(
             "External console enabled: opening the build in its own console window (output is shown there).".to_owned(),
         );
     } else {
-        c.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        c.stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
         hide_window(c);
     }
     // A git run is noted while it works, so a Stop or the launcher's exit can end it with the

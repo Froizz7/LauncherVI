@@ -7,7 +7,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { VictoryLogBrowser } from "@/features/shared/victory-log-browser"
 import { act } from "@/lib/api"
 import { formatBytes } from "@/lib/format"
-import { useT } from "@/lib/i18n"
+import { useT, useLocale } from "@/i18n"
 import { run, useStore } from "@/lib/store"
 import type { VictoryHomeView } from "@/lib/types"
 import { DEFAULT_BINDINGS_INI, parseIniEntries, upsertKey, type BuildTab } from "./ini"
@@ -27,7 +27,7 @@ import {
 export function BuildView() {
   const snap = useStore((s) => s.snap)!
   const screenshot = useStore((s) => s.screenshot)
-  const { lang, t } = useT()
+  const lang = useLocale() === "fr" ? "fr" : "en"; const t = useT()
   const busy = snap.job.running
   const selected = useMemo(
     () => snap.list.items.find((p) => p.repo === snap.selected) ?? snap.custom.find((p) => p.repo === snap.selected) ?? null,
@@ -106,7 +106,7 @@ export function BuildView() {
 
   const saveSettings = async (overrideText?: string) => {
     setSavingSettings(true)
-    const res = await run({ type: "save_victory_settings", text: overrideText ?? draftSettings }, t.savedToast)
+    const res = await run({ type: "save_victory_settings", text: overrideText ?? draftSettings }, t("legacy.savedToast"))
     setSavingSettings(false)
     if (res !== undefined) void refresh()
   }
@@ -119,7 +119,7 @@ export function BuildView() {
 
   const saveBindings = async (overrideText?: string) => {
     setSavingBindings(true)
-    const res = await run({ type: "save_victory_bindings", text: overrideText ?? draftBindings }, t.savedToast)
+    const res = await run({ type: "save_victory_bindings", text: overrideText ?? draftBindings }, t("legacy.savedToast"))
     setSavingBindings(false)
     if (res !== undefined) void refresh()
   }
@@ -140,7 +140,7 @@ export function BuildView() {
       return
     }
     setArmedReset(false)
-    const res = await run({ type: "reset_victory_settings" }, t.resetVictorySettingsDone)
+    const res = await run({ type: "reset_victory_settings" }, t("system.resetVictorySettingsDone"))
     if (res !== undefined) void refresh()
   }
 
@@ -150,7 +150,7 @@ export function BuildView() {
       return
     }
     setArmedCache(false)
-    const res = await run({ type: "clear_victory_cache" }, t.confirmClearVictoryCacheBtn)
+    const res = await run({ type: "clear_victory_cache" }, t("legacy.confirmClearVictoryCacheBtn"))
     if (res !== undefined) void refresh()
   }
 
@@ -173,7 +173,7 @@ export function BuildView() {
     ? (lang === "fr" ? "Ouvrir le dossier Darner" : "Open Darner folder")
     : isLarpSettings
       ? (lang === "fr" ? "Ouvrir le dossier Larp" : "Open Larp folder")
-      : t.openVictoryHome
+      : t("system.openVictoryHome")
   const knownKeys = useMemo(() => {
     const base = Object.keys(VICTORY_SETTING_SPECS).map((k) =>
       isDarnerSettings ? `DARNER_${k.slice("VICTORY_".length)}` : isLarpSettings ? `LARP_${k.slice("VICTORY_".length)}` : k,
@@ -191,9 +191,9 @@ export function BuildView() {
       <div className="mx-auto max-w-[1360px] space-y-6 px-8 py-6 pb-14">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
           <div>
-            <p className="text-caption font-semibold tracking-[0.04em] text-accent-fg uppercase">{t.buildViewEyebrow}</p>
+            <p className="text-caption font-semibold tracking-[0.04em] text-accent-fg uppercase">{t("legacy.buildViewEyebrow")}</p>
             <h1 className="mt-1 flex flex-wrap items-center gap-2.5 font-display text-page font-bold tracking-[-0.02em] text-fg">
-              <span>{t.buildViewTitle}</span>
+              <span>{t("legacy.buildViewTitle")}</span>
               {selected && !screenshot && (
                 <span className="rounded-full border border-line bg-fill-2 px-2.5 py-0.5 text-caption font-medium text-fg-2">
                   {selected.name}
@@ -201,14 +201,14 @@ export function BuildView() {
               )}
             </h1>
             <p className="mt-0.5 font-mono text-caption text-fg-3" data-selectable>
-              {screenshot ? t.hiddenInScreenshot : view?.root ?? "%LOCALAPPDATA%\\victory"}
+              {screenshot ? t("legacy.hiddenInScreenshot") : view?.root ?? "%LOCALAPPDATA%\\victory"}
               {view ? ` · ${formatBytes(view.total_bytes)}` : ""}
             </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="ghost" disabled={loading} onClick={() => void refresh()}>
-              {loading ? <Spinner /> : <RefreshCw />} {t.refreshRuntime}
+              {loading ? <Spinner /> : <RefreshCw />} {t("system.refreshRuntime")}
             </Button>
             {!screenshot && (
               <Button size="sm" variant="secondary" onClick={() => void run({ type: "open", what: "victory_home" })}>
@@ -225,11 +225,11 @@ export function BuildView() {
             value={tab}
             options={[
               { value: "settings", label: settingsFileName },
-              { value: "bindings", label: t.buildTabBindings },
-              { value: "saves", label: `${t.buildTabSaves} (${view?.save_slots.length ?? 0})` },
-              { value: "data", label: t.buildTabData },
-              { value: "logs", label: `${t.buildTabLogs} (${view?.logs.length ?? 0})` },
-              { value: "mods", label: `${t.buildTabMods} (${activeModItems.length})` },
+              { value: "bindings", label: t("legacy.buildTabBindings") },
+              { value: "saves", label: `${t("legacy.buildTabSaves")} (${view?.save_slots.length ?? 0})` },
+              { value: "data", label: t("legacy.buildTabData") },
+              { value: "logs", label: `${t("legacy.buildTabLogs")} (${view?.logs.length ?? 0})` },
+              { value: "mods", label: `${t("shell.nav.mods")} (${activeModItems.length})` },
             ]}
             onChange={(v) => setTab(v)}
           />
@@ -237,7 +237,7 @@ export function BuildView() {
 
         {!view && loading ? (
           <div className="flex items-center gap-2 py-8 text-secondary text-fg-3">
-            <Spinner /> {t.scanning}
+            <Spinner /> {t("legacy.scanning")}
           </div>
         ) : view && !view.exists && tab !== "settings" && tab !== "bindings" && tab !== "mods" ? (
           <div className="rounded-2xl border border-line bg-fill-1 p-8 text-center text-body text-fg-3">
@@ -318,13 +318,13 @@ export function BuildView() {
         ) : (
           <VictoryLogBrowser
             logs={screenshot ? [] : view?.logs ?? []}
-            title={t.victoryLogsTitle}
-            emptyText={screenshot ? t.hiddenInScreenshot : t.victoryLogsEmpty}
+            title={t("system.victoryLogsTitle")}
+            emptyText={screenshot ? t("legacy.hiddenInScreenshot") : t("system.victoryLogsEmpty")}
             actions={
               !screenshot && (
                 <>
                   <Button size="sm" variant="ghost" onClick={() => void run({ type: "open", what: "victory_logs" })}>
-                    <FolderOpen /> {t.openVictoryLogs}
+                    <FolderOpen /> {t("system.openVictoryLogs")}
                   </Button>
                   <Button size="sm" variant="secondary" onClick={() => void run({ type: "open", what: "victory_data" })}>
                     <FolderOpen /> data\7952987A

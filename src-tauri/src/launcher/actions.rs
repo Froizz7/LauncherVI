@@ -1,4 +1,4 @@
-﻿//! Everything the window can ask the launcher to do. Each action answers
+//! Everything the window can ask the launcher to do. Each action answers
 //! with a value (often nothing) or a message for the player when it can't.
 
 use super::presets::{self, PlayPresetPicker};
@@ -1524,10 +1524,7 @@ impl App {
                             if src.is_file() {
                                 let pics_dir = workspace().join("pictures");
                                 let _ = std::fs::create_dir_all(&pics_dir);
-                                let ext = src
-                                    .extension()
-                                    .and_then(|e| e.to_str())
-                                    .unwrap_or("png");
+                                let ext = src.extension().and_then(|e| e.to_str()).unwrap_or("png");
                                 let slug = key.replace(['/', ':', '\\'], "_");
                                 let dst = pics_dir.join(format!("custom-{slug}.{ext}"));
                                 if src != dst {
@@ -1549,7 +1546,8 @@ impl App {
                     if let Some(sp) = settings_path.as_deref().map(str::trim) {
                         meta.settings_path = (!sp.is_empty()).then(|| sp.to_owned());
                     }
-                    if meta.image.is_none() && meta.engine.is_none() && meta.settings_path.is_none() {
+                    if meta.image.is_none() && meta.engine.is_none() && meta.settings_path.is_none()
+                    {
                         self.saved.custom_meta.remove(&key);
                     }
                 }
@@ -1682,7 +1680,8 @@ impl App {
                     if let Some(home) = menu_path.parent() {
                         let bindings = home.join("bindings.ini");
                         if let Ok(bytes) = std::fs::read(&bindings) {
-                            zw.start_file("bindings.ini", opts).map_err(|e| e.to_string())?;
+                            zw.start_file("bindings.ini", opts)
+                                .map_err(|e| e.to_string())?;
                             zw.write_all(&bytes).map_err(|e| e.to_string())?;
                         }
                     }
@@ -1706,8 +1705,8 @@ impl App {
                 let p = self.project(&repo)?;
                 let file = std::fs::File::open(src_zip.trim())
                     .map_err(|e| format!("Could not open ZIP: {e}"))?;
-                let mut arch = zip::ZipArchive::new(file)
-                    .map_err(|e| format!("Invalid ZIP archive: {e}"))?;
+                let mut arch =
+                    zip::ZipArchive::new(file).map_err(|e| format!("Invalid ZIP archive: {e}"))?;
                 let mut imported_mods = 0usize;
                 let key = project_key(&repo);
                 for i in 0..arch.len() {
@@ -1720,8 +1719,7 @@ impl App {
                         let mut text = String::new();
                         std::io::Read::read_to_string(&mut entry, &mut text)
                             .map_err(|e| e.to_string())?;
-                        let v: Value =
-                            serde_json::from_str(&text).map_err(|e| e.to_string())?;
+                        let v: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
                         {
                             let l = self.launch_mut(&repo);
                             if let Some(a) = v.get("args").and_then(Value::as_str) {
@@ -1759,9 +1757,8 @@ impl App {
                             std::io::copy(&mut entry, &mut out).map_err(|e| e.to_string())?;
                         }
                     } else if name == "bindings.ini" {
-                        if let Some(home) =
-                            victory_menu_file_for(is_darner_project(&p, None))
-                                .and_then(|f| f.parent().map(Path::to_path_buf))
+                        if let Some(home) = victory_menu_file_for(is_darner_project(&p, None))
+                            .and_then(|f| f.parent().map(Path::to_path_buf))
                         {
                             let _ = std::fs::create_dir_all(&home);
                             let mut out = std::fs::File::create(home.join("bindings.ini"))
@@ -1799,30 +1796,35 @@ impl App {
                     .is_some_and(|d| d.join("D3D12").join("D3D12Core.dll").is_file())
                     || game_dir.join("D3D12").join("D3D12Core.dll").is_file();
                 let sl_dir = crate::streamline::default_dir();
-                let dlss_ok = exe_dir
-                    .is_some_and(|d| d.join("sl.interposer.dll").is_file() || d.join("nvngx_dlss.dll").is_file())
-                    || crate::streamline::missing(&sl_dir, &crate::streamline::needed(true, true)).is_none();
+                let dlss_ok = exe_dir.is_some_and(|d| {
+                    d.join("sl.interposer.dll").is_file() || d.join("nvngx_dlss.dll").is_file()
+                }) || crate::streamline::missing(
+                    &sl_dir,
+                    &crate::streamline::needed(true, true),
+                )
+                .is_none();
                 let engine = self
                     .saved
                     .custom_meta
                     .get(&project_key(&p.repo))
                     .and_then(|m| m.engine.as_deref());
-                let darner = engine.map_or_else(
-                    || is_darner_project(&p, exe.as_deref()),
-                    |e| e == "darner",
-                );
-                let larp = engine.map_or_else(
-                    || is_larp_project(&p, exe.as_deref()),
-                    |e| e == "larp",
-                );
+                let darner =
+                    engine.map_or_else(|| is_darner_project(&p, exe.as_deref()), |e| e == "darner");
+                let larp =
+                    engine.map_or_else(|| is_larp_project(&p, exe.as_deref()), |e| e == "larp");
                 let d3d12_ok = d3d12_ok
-                    || (larp && exe_dir.is_some_and(|d| d.join("bin").join("D3D12").join("D3D12Core.dll").is_file()));
+                    || (larp
+                        && exe_dir.is_some_and(|d| {
+                            d.join("bin").join("D3D12").join("D3D12Core.dll").is_file()
+                        }));
                 let dlss_ok = dlss_ok
                     || (larp
                         && (exe_dir.is_some_and(|d| {
                             d.join("dlss").join("nvngx_dlss.dll").is_file()
                                 || d.join("bin").join("dlss").join("nvngx_dlss.dll").is_file()
-                        }) || crate::streamline::default_dir().join("nvngx_dlss.dll").is_file()));
+                        }) || crate::streamline::default_dir()
+                            .join("nvngx_dlss.dll")
+                            .is_file()));
                 let cfg_name = if darner {
                     "darner-settings.txt"
                 } else if larp {
@@ -1832,7 +1834,10 @@ impl App {
                 };
                 let cfg_ok = if larp {
                     self.active_build_home().join("settings.ini").is_file()
-                        || exe_dir.is_some_and(|d| d.join("options.ini").is_file() || d.join("..").join("options.ini").is_file())
+                        || exe_dir.is_some_and(|d| {
+                            d.join("options.ini").is_file()
+                                || d.join("..").join("options.ini").is_file()
+                        })
                 } else {
                     victory_menu_file_for(darner).is_some_and(|f| f.is_file())
                 };
@@ -1844,8 +1849,13 @@ impl App {
                 ];
                 if larp {
                     let sr_ok = exe_dir.is_some_and(|d| {
-                        d.join("shader-replace").is_dir() || d.join("bin").join("shader-replace").is_dir()
-                    }) || p.source_dir().join("target").join("shader-replace").is_dir()
+                        d.join("shader-replace").is_dir()
+                            || d.join("bin").join("shader-replace").is_dir()
+                    }) || p
+                        .source_dir()
+                        .join("target")
+                        .join("shader-replace")
+                        .is_dir()
                         || p.source_dir().join("shader-replace").is_dir();
                     items.push(json!({ "name": "CNF shader-replace\\", "ok": sr_ok }));
                 }
@@ -2025,8 +2035,9 @@ impl App {
             Action::InspectRuntime => {
                 let ws = workspace();
                 let game_dir = self.saved.game_dir.trim();
-                let game_free =
-                    (!game_dir.is_empty()).then(|| free_bytes(Path::new(game_dir))).flatten();
+                let game_free = (!game_dir.is_empty())
+                    .then(|| free_bytes(Path::new(game_dir)))
+                    .flatten();
                 let view = crate::sdk::runtime_tools_view(&ws, free_bytes(&ws), game_free);
                 serde_json::to_value(view).map_err(|e| e.to_string())?
             }
@@ -2407,7 +2418,9 @@ impl App {
                         PathBuf::from(g)
                     }
                     ("saves_dir", Some(repo)) => project_data(repo),
-                    ("saves_dir", None) => shared_saves().unwrap_or_else(|| workspace().join("data")),
+                    ("saves_dir", None) => {
+                        shared_saves().unwrap_or_else(|| workspace().join("data"))
+                    }
                     ("save_slot", Some(slot_path)) => {
                         ensure_dir = false;
                         resolve_allowed_save_slot(slot_path)?
@@ -2655,8 +2668,7 @@ impl App {
             }
             Action::InstallLauncherviMod { file, runtime } => {
                 let folder = crate::mods::runtime_folder(runtime.as_deref()).ok_or(NO_MODS)?;
-                let installed =
-                    crate::mods::install_launchervi_mods(&folder, file.as_deref())?;
+                let installed = crate::mods::install_launchervi_mods(&folder, file.as_deref())?;
                 json!({ "installed": installed, "folder": folder.display().to_string() })
             }
             Action::SendJobInput { text } => {
@@ -3022,7 +3034,8 @@ impl App {
                 }
                 let engine = self.active_build_engine();
                 if engine == Some("darner") {
-                    if let Some(custom) = std::env::var_os("DARNER_HOME").filter(|v| !v.is_empty()) {
+                    if let Some(custom) = std::env::var_os("DARNER_HOME").filter(|v| !v.is_empty())
+                    {
                         return PathBuf::from(custom);
                     }
                     return crate::brand::local_base().join("darner");
@@ -3548,7 +3561,8 @@ mod responsibility_tests {
             std::io::Write::write_all(&mut zw, b"larp v1.1.6 (main)\n").unwrap();
             zw.start_file("Larp/bin/larp.exe", opts).unwrap();
             std::io::Write::write_all(&mut zw, b"new-exe").unwrap();
-            zw.start_file("Larp/bin/shader-replace/fresh.dxil", opts).unwrap();
+            zw.start_file("Larp/bin/shader-replace/fresh.dxil", opts)
+                .unwrap();
             std::io::Write::write_all(&mut zw, b"new-dxil").unwrap();
             zw.finish().unwrap();
         }
@@ -3607,13 +3621,20 @@ fn apply_local_archive(src: &Path, target_exe: &Path) -> Result<(usize, Option<S
             .to_ascii_lowercase();
         let chosen = exes
             .iter()
-            .find(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.eq_ignore_ascii_case(&target_name)))
+            .find(|p| {
+                p.file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.eq_ignore_ascii_case(&target_name))
+            })
             .or_else(|| exes.first())
             .ok_or("No .exe found inside the archive.")?;
         if files.len() <= 1 {
             std::fs::copy(chosen, target_exe)
                 .map_err(|e| format!("Could not write {}: {e}", target_exe.display()))?;
-            let ver = src.file_stem().and_then(|s| s.to_str()).and_then(extract_version_tag);
+            let ver = src
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .and_then(extract_version_tag);
             return Ok((1, ver));
         }
         let chosen_parts: Vec<String> = chosen
@@ -3626,7 +3647,9 @@ fn apply_local_archive(src: &Path, target_exe: &Path) -> Result<(usize, Option<S
             })
             .collect();
         let dir_parts = &chosen_parts[..chosen_parts.len().saturating_sub(1)];
-        let target_parent = target_exe.parent().ok_or("Target executable has no parent folder.")?;
+        let target_parent = target_exe
+            .parent()
+            .ok_or("Target executable has no parent folder.")?;
         let target_comps: Vec<String> = target_parent
             .components()
             .filter_map(|c| match c {
@@ -3643,7 +3666,11 @@ fn apply_local_archive(src: &Path, target_exe: &Path) -> Result<(usize, Option<S
             }
             matched += 1;
         }
-        let strip_prefix = if matched > 0 { &dir_parts[..dir_parts.len() - matched] } else { dir_parts };
+        let strip_prefix = if matched > 0 {
+            &dir_parts[..dir_parts.len() - matched]
+        } else {
+            dir_parts
+        };
         let mut dest_root = target_parent.to_path_buf();
         for _ in 0..matched {
             if let Some(p) = dest_root.parent() {
@@ -3670,7 +3697,10 @@ fn apply_local_archive(src: &Path, target_exe: &Path) -> Result<(usize, Option<S
             if let Some(parent) = out_path.parent() {
                 std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
             }
-            if rel.last().is_some_and(|n| n.eq_ignore_ascii_case("BUILD.txt")) {
+            if rel
+                .last()
+                .is_some_and(|n| n.eq_ignore_ascii_case("BUILD.txt"))
+            {
                 build_txt = std::fs::read_to_string(src_path).ok();
             }
             std::fs::copy(src_path, &out_path).map_err(|e| e.to_string())?;
@@ -3679,7 +3709,11 @@ fn apply_local_archive(src: &Path, target_exe: &Path) -> Result<(usize, Option<S
         let ver = build_txt
             .as_deref()
             .and_then(extract_version_tag)
-            .or_else(|| src.file_stem().and_then(|s| s.to_str()).and_then(extract_version_tag));
+            .or_else(|| {
+                src.file_stem()
+                    .and_then(|s| s.to_str())
+                    .and_then(extract_version_tag)
+            });
         Ok((extracted, ver))
     })();
     let _ = std::fs::remove_dir_all(&tmp);
@@ -3702,7 +3736,7 @@ fn apply_local_zip(src: &Path, target_exe: &Path) -> Result<(usize, Option<Strin
         if entry.is_dir() {
             continue;
         }
-        let raw_name = entry.name().map_err(|e| e.to_string())?.to_owned();
+        let raw_name = entry.name().map_err(|e| e.to_string())?.into_owned();
         let parts: Vec<String> = crate::build_zip::entry_parts(&raw_name)
             .ok_or_else(|| format!("Unsafe path inside ZIP: {raw_name}"))?
             .into_iter()
@@ -3718,9 +3752,7 @@ fn apply_local_zip(src: &Path, target_exe: &Path) -> Result<(usize, Option<Strin
                 lower.as_str(),
                 "darner.exe" | "victory.exe" | "leonida.exe" | "larp.exe"
             );
-            if exact {
-                chosen = Some((i, parts.clone()));
-            } else if chosen.is_none() || known {
+            if exact || chosen.is_none() || known {
                 chosen = Some((i, parts.clone()));
             }
         }
@@ -3743,7 +3775,9 @@ fn apply_local_zip(src: &Path, target_exe: &Path) -> Result<(usize, Option<Strin
 
     // Align the ZIP's directory hierarchy with target_exe's parent folders.
     let zip_dir_parts = &chosen_parts[..chosen_parts.len() - 1];
-    let target_parent = target_exe.parent().ok_or("Target executable has no parent folder.")?;
+    let target_parent = target_exe
+        .parent()
+        .ok_or("Target executable has no parent folder.")?;
     let target_comps: Vec<String> = target_parent
         .components()
         .filter_map(|c| match c {
@@ -3782,7 +3816,10 @@ fn apply_local_zip(src: &Path, target_exe: &Path) -> Result<(usize, Option<Strin
         } else {
             continue;
         };
-        if let Some(pos) = rel.iter().position(|p| p.eq_ignore_ascii_case("shader-replace")) {
+        if let Some(pos) = rel
+            .iter()
+            .position(|p| p.eq_ignore_ascii_case("shader-replace"))
+        {
             let mut sr_dir = dest_root.clone();
             for p in &rel[..=pos] {
                 sr_dir.push(p);
@@ -3815,7 +3852,10 @@ fn apply_local_zip(src: &Path, target_exe: &Path) -> Result<(usize, Option<Strin
                 .map_err(|e| format!("Could not create {}: {e}", parent.display()))?;
         }
         let mut entry = arch.by_index(*i).map_err(|e| e.to_string())?;
-        if rel.last().is_some_and(|n| n.eq_ignore_ascii_case("BUILD.txt")) {
+        if rel
+            .last()
+            .is_some_and(|n| n.eq_ignore_ascii_case("BUILD.txt"))
+        {
             let mut text = String::new();
             let _ = std::io::Read::read_to_string(&mut entry, &mut text);
             build_txt = Some(text.clone());
@@ -3842,9 +3882,14 @@ fn apply_local_zip(src: &Path, target_exe: &Path) -> Result<(usize, Option<Strin
 }
 
 fn extract_version_tag(text: &str) -> Option<String> {
-    for tok in text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_')) {
+    for tok in
+        text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_'))
+    {
         let t = tok.trim_matches(|c: char| !c.is_ascii_alphanumeric());
-        let rest = t.strip_prefix('v').or_else(|| t.strip_prefix('V')).unwrap_or("");
+        let rest = t
+            .strip_prefix('v')
+            .or_else(|| t.strip_prefix('V'))
+            .unwrap_or("");
         if let Some(first) = rest.chars().next() {
             if first.is_ascii_digit() && rest.contains('.') {
                 let ver_part: String = rest

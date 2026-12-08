@@ -170,6 +170,7 @@ export default {
     changes: "Changes",
     label: "Project",
     overview: "Overview",
+    files: "Files & README",
     graphics: "Graphics",
     launch: "Launch options",
     notes: "Notes",
@@ -187,6 +188,8 @@ export default {
     hint: "Links open GitHub without installing anything. Commit history may be unavailable for other hosts or local builds.",
     confirm: "Restore previous build?",
     restoreHint: "This swaps the installed and previous build. It does not restore a saved game.",
+    hidden: "Hidden",
+    files: { one: "{count} file", other: "{count} files" },
   },
   overview: {
     changes: {

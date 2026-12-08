@@ -26,12 +26,12 @@ mod bulk_tests;
 #[cfg(all(test, windows))]
 mod parallel_install_tests;
 mod presets;
+mod project;
 mod reported;
 mod save_import;
 mod start_fixes;
 mod version_pick;
 mod view;
-mod project;
 pub(crate) use project::*;
 mod repo;
 pub(crate) use repo::*;
@@ -578,7 +578,8 @@ impl App {
             warm_first: self.saved.warm_before_play,
             pipelines: self.saved.warm_pipelines,
             ingame_bar: self.saved.ingame_bar,
-            safe_launch: matches!(kind, Kind::Play(_)) && std::mem::take(&mut self.pending_safe_launch),
+            safe_launch: matches!(kind, Kind::Play(_))
+                && std::mem::take(&mut self.pending_safe_launch),
             args,
             program_args: settings
                 .and_then(|settings| settings.args.as_deref())
@@ -747,7 +748,12 @@ impl App {
 }
 
 impl App {
-    pub(crate) fn start_script_job(&mut self, ctx: &Ctx, p: Project, rel_path: &str) -> Result<(), String> {
+    pub(crate) fn start_script_job(
+        &mut self,
+        ctx: &Ctx,
+        p: Project,
+        rel_path: &str,
+    ) -> Result<(), String> {
         let (script_path, script_dir, ext) = resolve_project_script(&p, rel_path)?;
         let job = self.job.clone();
         {
@@ -825,14 +831,21 @@ impl App {
         Ok(())
     }
 
-    pub(crate) fn start_sdk_job(&mut self, ctx: &Ctx, p: Project, kind: &str) -> Result<(), String> {
+    pub(crate) fn start_sdk_job(
+        &mut self,
+        ctx: &Ctx,
+        p: Project,
+        kind: &str,
+    ) -> Result<(), String> {
         if !matches!(kind, "dlss" | "fsr") {
             return Err(format!("Unknown SDK {kind}."));
         }
         let extra_roots: Vec<PathBuf> = self
             .all_projects()
             .into_iter()
-            .filter(|q| q.local_exe.is_some() || q.local_source.is_some() || project_installed_for(q))
+            .filter(|q| {
+                q.local_exe.is_some() || q.local_source.is_some() || project_installed_for(q)
+            })
             .map(|q| effective_project_root(&q))
             .collect();
         let script = sdk::find_ps1_installer(Some(&effective_project_root(&p)), &extra_roots, kind)
@@ -922,7 +935,8 @@ impl App {
                 j.log.push(format!("ERROR: {error}"));
             } else {
                 j.stage = "SDK ready (shared cache)".into();
-                j.log.push(format!("Shared SDK ready in {}", target.display()));
+                j.log
+                    .push(format!("Shared SDK ready in {}", target.display()));
             }
             ctx.request_repaint();
         });

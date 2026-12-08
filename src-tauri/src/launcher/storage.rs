@@ -221,4 +221,3 @@ pub(crate) fn legacy_workspace() -> Option<PathBuf> {
         .map(|name| base.join(name))
         .find(|dir| has_projects(dir))
 }
-

@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Input, Textarea } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
-import { useT } from "@/lib/i18n"
+import { useT, useLocale } from "@/i18n"
 import type { VictoryHomeView } from "@/lib/types"
 import {
   BINDING_LABELS,
@@ -54,7 +54,7 @@ export function BindingsTab({
   setCapturingBind,
   applyBindingPreset,
 }: BindingsTabProps) {
-  const { lang, t } = useT()
+  const lang = useLocale() === "fr" ? "fr" : "en"; const t = useT()
 
   return (
     <section className="space-y-4 rounded-2xl border border-line bg-fill-1 p-5">
@@ -64,13 +64,13 @@ export function BindingsTab({
             <Keyboard className="size-4 text-accent-fg" /> bindings.ini
           </span>
           <p className="mt-0.5 font-mono text-caption text-fg-3" data-selectable>
-            {screenshot ? t.hiddenInScreenshot : view?.bindings_path}
+            {screenshot ? t("legacy.hiddenInScreenshot") : view?.bindings_path}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="ghost" onClick={() => setRawBindings((v) => !v)}>
-            {rawBindings ? <Eye /> : <Code2 />} {rawBindings ? t.structuredModeLabel : t.rawModeLabel}
+            {rawBindings ? <Eye /> : <Code2 />} {rawBindings ? t("legacy.structuredModeLabel") : t("legacy.rawModeLabel")}
           </Button>
           <Button
             size="sm"
@@ -81,7 +81,7 @@ export function BindingsTab({
             <RotateCcw /> {lang === "fr" ? "Valeurs par défaut" : "Reset defaults"}
           </Button>
           <Button size="sm" variant="primary" disabled={!dirtyBindings || savingBindings} onClick={() => void saveBindings()}>
-            {savingBindings ? <Spinner className="text-white" /> : <Save />} {t.saveBtn}
+            {savingBindings ? <Spinner className="text-white" /> : <Save />} {t("common.save")}
           </Button>
         </div>
       </div>
@@ -199,7 +199,7 @@ export function BindingsTab({
                   : "Press any keyboard key or mouse button (Esc to cancel)…"}
               </span>
               <Button size="sm" variant="ghost" onClick={() => setCapturingBind(null)}>
-                {t.cancelBtn}
+                {t("common.cancel")}
               </Button>
             </div>
           )}

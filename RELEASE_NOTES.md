@@ -1,37 +1,19 @@
-## What's New in LauncherVI v2.6.0
+## What's New in LauncherVI v2.7.2
 
-### UI & Design
-- **Unified Essential & Standard Palette**:
-  - Renamed UI modes: Simple → **Essential** (`Essentiel`) and Advanced → **Standard** (removed Minimalist mode; existing profiles automatically fall back to Essential).
-  - Aligned **Standard** mode surfaces with **Essential**'s clean `#0e0e11` neutral dark palette, sharper sidebar contrast, active 3 px accent rail indicator, and unified card/border opacities.
-- **Streamlined Themes**:
-  - Reduced theme presets to **Scarlett (default)**, **Calm**, and **Emerald** with color swatches in the theme selector (removed hidden "Paws" theme; unknown themes fall back to Scarlett).
-- **Library & Settings Reorganization**:
-  - Grouped **Compile Shaders**, **Copy exe to game folder**, and **Open compiled build** at the top of the library `…` menu.
-  - Split **Shaders and launch** into 3 dedicated groups: **Shaders**, **Graphics Enhancements** (NVIDIA, FSR), and **Launch**.
-  - Reorganized **Settings › General** with **Discord Rich Presence** moved up alongside Build list, Privacy, LauncherVI Profile, and PC Specs.
-  - Removed random backdrop on startup toggle, Controller settings section (backend preserved), and VIper/ScriptHookVI install cards from the UI.
+### Global Command Palette (`Ctrl+K` / `Cmd+K`)
+- **Instant Navigation & Project Search**: Added a global command palette (`Ctrl+K` / `Cmd+K`) to jump directly to any page (Home, Library, Build, Tools, Storage, Settings) or open any project card.
+- **Full Keyboard Control**: Navigate with Up/Down arrows, `Enter` to open, and `Esc` to close, with case-insensitive filtering across project names and repositories.
 
-### Performance & Architecture
-- **Faster Startup & -55% Main Bundle Size**:
-  - Added on-demand code splitting (`React.lazy`) across Library, Storage, Tools, Essential UI, and Dashboard views.
-  - Lazy-loaded translation catalogs on demand (main chunk reduced from **1,861 KB → 840 KB**).
-- **Storage Scan Cache & Tools**:
-  - **Settings › Storage** now displays the previous disk scan immediately on open and refreshes in the background, with a project search/filter bar (when 10+ projects are active), **Open folder** buttons, and Trash icons for clearing caches/previous builds.
-- **Modular Codebase Refactor**:
-  - Split `src-tauri/src/launcher.rs` (464 KB → 51 KB) into 18 domain modules (`install`, `launch`, `fixes`, `shaders`, `storage`, `runs`, etc.) and `src/features/build/build-view.tsx` (107 KB → 13 KB) into 10 modular files.
+### Unified i18n & 5 Supported Languages
+- **Single Translation System**: Removed the legacy parallel dictionary (`src/lib/i18n.ts`) and migrated all 716 messages into the unified `@/i18n` catalogs across **English**, **Français**, **Español**, **简体中文**, and **日本語 (Japanese)**, with 349 keys organized into clean feature namespaces.
+- **Streamlined Locales**: Removed 8 unsupported legacy locales (archived in `new/archive-locales-2026-12-08/`), removed 86 unused keys, and significantly reduced untranslated fallback warnings in `es`, `ja`, and `zh-CN`.
 
-### Languages & Localization
-- **5 Languages + System (New Japanese Support)**:
-  - Streamlined to **English**, **Français**, **Español**, **简体中文**, and **日本語 (Japanese — new full translation across UI and 400+ Rust messages)**.
-  - Removed unused legacy language files (Traditional Chinese falls back to Simplified Chinese).
-  - Extracted and localized hardcoded strings across Settings, Storage, and Mods.
-  - Aligned `LEGAL.md` §7 (Takedowns) with `en/legal.notice`.
+### Standard UI Contrast & Polish
+- **Improved Readability**: Tuned secondary text contrast tokens (`fg-4` / `fg-3`) in `src/styles.css` across dark, Calm, and light themes for clearer hierarchy without altering layout or behavior.
 
-### Mods Browser (Essential & Standard)
-- **Grade B, C, D Filters & Colored Badges**:
-  - Added **Grade B**, **Grade C**, and **Grade D** filter pills in both **Essential** and **Standard** Mods views, with color-coded grade badges (A green, B blue, C amber, D red).
-  - Sticky search + filter bar in **Build › Mods**.
-  - Automatic GitHub repository avatar fallback for mods without a custom icon (and initial letter fallback).
+### Frontend Tests, CI & Rust Code Quality
+- **Frontend Test Suite (`vitest`)**: Added `vitest` with 7 test files covering compatibility thresholds, byte/graphics formatting, drift poses, INI parsing/upserts, proxy URL validation, GitHub version link safety, and command palette search filtering.
+- **CI Scripts & Workflow**: Added `test:ui` (`vitest run`) and `i18n:check` scripts in `package.json`, and integrated `vitest run` into `.github/workflows/build.yml`.
+- **Rust Clippy, Formatting & Archive Security Audit**: Fixed 4 `cargo clippy --all-targets --locked -- -D warnings` issues (`actions.rs` and `sdk.rs`), formatted the entire Rust codebase with `cargo fmt`, and audited `build_zip.rs` & `save_zip.rs` archive extraction safeguards (path traversal, symlink, size/entry caps, atomic temp extraction).
 
-**Full Changelog**: https://github.com/Froizz7/LauncherVI/compare/v2.5.6...v2.6.0
+**Full Changelog**: https://github.com/Froizz7/LauncherVI/compare/v2.6.0...v2.7.2

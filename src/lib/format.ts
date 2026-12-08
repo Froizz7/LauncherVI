@@ -26,9 +26,9 @@ export function formatSaveSlotTitle(slot: SaveSlot, lang: "en" | "fr"): string {
 }
 
 export const MODES = [
-  { id: "fast", seriesS: true, scale: 0.5, output: "Default", memory: "Light", label: "Fast", detail: "Half resolution, scaled up" },
-  { id: "balanced", seriesS: true, scale: 0.75, output: "Default", memory: "Normal", label: "Balanced", detail: "Three quarters, scaled up" },
-  { id: "best", seriesS: false, scale: 1, output: "Screen", memory: "Normal", label: "Best quality", detail: "Full resolution" },
+  { id: "fast", seriesS: true, scale: 0.5, output: "Default", memory: "Light" },
+  { id: "balanced", seriesS: true, scale: 0.75, output: "Default", memory: "Normal" },
+  { id: "best", seriesS: false, scale: 1, output: "Screen", memory: "Normal" },
 ] as const
 
 export type ModeId = (typeof MODES)[number]["id"]
@@ -59,15 +59,7 @@ export function recommendedMode(system: SystemInfo | null): ModeId {
   return small ? "fast" : "balanced"
 }
 
-export const OUTPUTS: ({ id: OutputResolution; label: string })[] = [
-  { id: "Default", label: "Game default" },
-  { id: "Screen", label: "Fit screen (16:9)" },
-  { id: "P720", label: "720p" },
-  { id: "P936", label: "936p" },
-  { id: "P1080", label: "1080p" },
-  { id: "P1440", label: "1440p" },
-  { id: "P2160", label: "2160p (4K)" },
-]
+export const OUTPUTS: OutputResolution[] = ["Default", "Screen", "P720", "P936", "P1080", "P1440", "P2160"]
 
 export function outputLabel(id: OutputResolution): string {
   if (id === "Default") return t("format.output.default")

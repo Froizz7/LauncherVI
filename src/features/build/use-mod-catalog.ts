@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import { act, pickFile } from "@/lib/api"
-import { useT } from "@/lib/i18n"
+import { useT } from "@/i18n"
 import { run } from "@/lib/store"
 import type { CatalogView } from "@/lib/types"
 
 export function useModCatalog(tab: string, activeRuntime: string) {
-  const { t } = useT()
+  const t = useT()
   const [catalog, setCatalog] = useState<CatalogView | null>(null)
   const [modQuery, setModQuery] = useState("")
   const [modFilter, setModFilter] = useState<
@@ -49,10 +49,10 @@ export function useModCatalog(tab: string, activeRuntime: string) {
   }, [])
 
   const addModDll = useCallback(async () => {
-    const path = await pickFile(t.modsAddDll, [{ name: "DLL", extensions: ["dll"] }])
+    const path = await pickFile(t("mods.addDll"), [{ name: "DLL", extensions: ["dll"] }])
     if (!path) return
     await run({ type: "mod_add", path, runtime: activeRuntime })
-  }, [t.modsAddDll, activeRuntime])
+  }, [t("mods.addDll"), activeRuntime])
 
   useEffect(() => {
     if (tab === "mods") void loadCatalog(false)

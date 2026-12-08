@@ -49,13 +49,7 @@ pub enum Locale {
 }
 
 impl Locale {
-    pub const ALL: [Locale; 5] = [
-        Locale::En,
-        Locale::Es,
-        Locale::Fr,
-        Locale::Ja,
-        Locale::ZhCn,
-    ];
+    pub const ALL: [Locale; 5] = [Locale::En, Locale::Es, Locale::Fr, Locale::Ja, Locale::ZhCn];
 
     /// The language's BCP 47 tag, as the window and settings.json use it.
     pub fn tag(self) -> &'static str {
@@ -516,7 +510,10 @@ mod tests {
         assert_eq!(resolve(Some("ja"), &["en-US".into()]), Locale::Ja);
         assert_eq!(resolve(None, &["ja-JP".into(), "en".into()]), Locale::Ja);
         assert_eq!(resolve(None, &["ja_JP".into()]), Locale::Ja);
-        assert_eq!(resolve(None, &["zh-Hant-HK".into(), "ja".into()]), Locale::ZhCn);
+        assert_eq!(
+            resolve(None, &["zh-Hant-HK".into(), "ja".into()]),
+            Locale::ZhCn
+        );
         assert_eq!(resolve(Some("klingon"), &["de".into()]), Locale::En);
         assert_eq!(resolve(None, &["en-US".into(), "fr".into()]), Locale::En);
         assert_eq!(resolve(None, &[]), Locale::En);
@@ -526,7 +523,10 @@ mod tests {
     fn japanese_catalog_localizes_relative_times_and_nested_errors_only() {
         let c = catalog(Locale::Ja).unwrap();
         assert_eq!(c.localize("Updated 3 days ago", 0), "3 日前 に更新");
-        assert_eq!(c.localize("Installed 1 minute ago", 0), "1 分前 にインストール");
+        assert_eq!(
+            c.localize("Installed 1 minute ago", 0),
+            "1 分前 にインストール"
+        );
         assert_eq!(c.localize("1 hour ago", 0), "1 時間前");
         assert_eq!(c.localize("2 hours ago", 0), "2 時間前");
         assert_eq!(

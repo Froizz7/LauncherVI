@@ -109,7 +109,10 @@ pub(crate) fn nested_workspaces(repo: &Path) -> Result<Vec<PathBuf>, String> {
 /// For a repo that ships one folder per graphics card maker (`Whiplash-NVIDIA`,
 /// `Whiplash-AMD`, ...), the folder for this PC's card. None when the repo builds at its root
 /// or has a single workspace. An error names the flavours when none fits the card.
-pub(crate) fn pick_flavour(repo: &Path, gpu_vendor: Option<&str>) -> Result<Option<String>, String> {
+pub(crate) fn pick_flavour(
+    repo: &Path,
+    gpu_vendor: Option<&str>,
+) -> Result<Option<String>, String> {
     if repo.join("Cargo.toml").is_file() {
         return Ok(None);
     }
@@ -364,7 +367,11 @@ pub(crate) fn own_launcher_of(p: &Project) -> Option<OwnLauncher> {
 
 /// Opens the project's own launcher, fetching it from the latest release when it is not on
 /// this PC or a newer one is out. It runs beside VILauncher; the job ends once it starts.
-pub(crate) fn open_own_launcher(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project) -> Result<(), String> {
+pub(crate) fn open_own_launcher(
+    job: &Arc<Mutex<Job>>,
+    ctx: &Ctx,
+    p: &Project,
+) -> Result<(), String> {
     let target = target_dir(&p.repo);
     let play = project_exe(p).ok();
     let say = |line: String| job.lock().unwrap().log.push(line);
@@ -503,7 +510,9 @@ pub(crate) fn repo_state_of_build(p: &Project) -> RepoState {
         built: std::fs::read_to_string(built_file(&p.repo))
             .ok()
             .map(|s| s.trim().to_string()),
-        version: (project_installed_for(p) && p.is_git()).then(|| git_tag_or_short(&p.source_dir())).flatten(),
+        version: (project_installed_for(p) && p.is_git())
+            .then(|| git_tag_or_short(&p.source_dir()))
+            .flatten(),
         // A taken-down project is not fetched from its repo again: its copy stays as it is.
         remote: if p.local_source.is_some()
             || p.is_source_archive()

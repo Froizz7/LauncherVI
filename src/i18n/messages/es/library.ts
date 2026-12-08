@@ -162,6 +162,7 @@ export default {
     changes: "Cambios",
     label: "Proyecto",
     overview: "Resumen",
+    files: "Archivos y README",
     graphics: "Gráficos",
     launch: "Opciones de inicio",
     notes: "Notas",
@@ -179,6 +180,8 @@ export default {
     hint: "Los enlaces abren GitHub sin instalar nada. El historial puede no estar disponible para otros servidores o compilaciones locales.",
     confirm: "¿Restaurar la compilación anterior?",
     restoreHint: "Esto intercambia la compilación instalada y la anterior. No restaura una partida guardada.",
+    hidden: "Oculto",
+    files: { one: "{count} archivo", other: "{count} archivos" },
   },
   overview: {
     changes: {

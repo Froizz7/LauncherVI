@@ -162,6 +162,7 @@ export default {
     changes: "Modifications",
     label: "Projet",
     overview: "Aperçu",
+    files: "Fichiers & README",
     graphics: "Graphismes",
     launch: "Options de lancement",
     notes: "Notes",
@@ -179,6 +180,8 @@ export default {
     hint: "Les liens ouvrent GitHub sans rien installer. L’historique peut être indisponible pour les autres hébergeurs ou les builds locaux.",
     confirm: "Restaurer le build précédent ?",
     restoreHint: "Cela échange le build installé et le précédent, sans restaurer de sauvegarde.",
+    hidden: "Masqué",
+    files: { one: "{count} fichier", other: "{count} fichiers" },
   },
   overview: {
     changes: {

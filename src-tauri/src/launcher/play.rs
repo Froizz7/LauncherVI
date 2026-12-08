@@ -172,7 +172,10 @@ pub(crate) fn play(
         Some("darner") => (true, false),
         Some("larp") => (false, true),
         Some("leonida") | Some("victory") => (false, false),
-        _ => (is_darner_project(p, Some(&exe)), is_larp_project(p, Some(&exe))),
+        _ => (
+            is_darner_project(p, Some(&exe)),
+            is_larp_project(p, Some(&exe)),
+        ),
     };
     let prefix = if darner {
         "DARNER_"
@@ -378,13 +381,25 @@ pub(crate) fn prepare_linux_runner(
 
 pub(crate) const FIRST_RUNNER_START: &str = msg_str!("First start through Proton: the shaders are translated while the game loads, so this launch can take several minutes. Later launches reuse them.");
 
-pub(crate) fn follow_with_bar(job: &Arc<Mutex<Job>>, p: &Project, on: bool, pid: u32, started: u64) {
+pub(crate) fn follow_with_bar(
+    job: &Arc<Mutex<Job>>,
+    p: &Project,
+    on: bool,
+    pid: u32,
+    started: u64,
+) {
     let built = std::fs::read_to_string(built_file(&p.repo)).ok();
     let build = crate::ingame_bar::build_label(built.as_deref());
     let job = job.clone();
-    crate::ingame_bar::follow(pid, p.repo.clone(), p.name.clone(), build, started, on, move || {
-        job.lock().unwrap().pid == Some(pid)
-    });
+    crate::ingame_bar::follow(
+        pid,
+        p.repo.clone(),
+        p.name.clone(),
+        build,
+        started,
+        on,
+        move || job.lock().unwrap().pid == Some(pid),
+    );
 }
 
 /// Puts the PS4/PS5 controller bridge beside the program about to start when the player

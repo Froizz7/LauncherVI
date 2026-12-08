@@ -83,7 +83,11 @@ pub(crate) fn sparse_checkout(
 
 /// Fetches a project's git submodules (when it has a `.gitmodules`), shallowly, so the
 /// build finds their sources. A plain clone or fetch leaves them empty.
-pub(crate) fn init_submodules(job: &Arc<Mutex<Job>>, ctx: &Ctx, dir: &std::path::Path) -> Result<(), String> {
+pub(crate) fn init_submodules(
+    job: &Arc<Mutex<Job>>,
+    ctx: &Ctx,
+    dir: &std::path::Path,
+) -> Result<(), String> {
     if !dir.join(".gitmodules").is_file() {
         return Ok(());
     }
@@ -497,10 +501,11 @@ pub(crate) fn install(
         }
     }
     match stage_compiled_build(p) {
-        Ok(Some(dest)) => job.lock().unwrap().log.push(format!(
-            "Compiled files ready in {}",
-            dest.display()
-        )),
+        Ok(Some(dest)) => job
+            .lock()
+            .unwrap()
+            .log
+            .push(format!("Compiled files ready in {}", dest.display())),
         Ok(None) => {}
         Err(error) => job
             .lock()
@@ -740,7 +745,10 @@ pub(crate) fn release_for(
 ) -> Result<Option<(release::Release, release::Asset, release::Kind)>, String> {
     let say = |line: String| job.lock().unwrap().log.push(line);
     let (repo_label, latest) = if let Some(repo) = release::github_repo(&p.repo) {
-        (repo.clone(), crate::versions::release_wanted(&p.repo, &repo))
+        (
+            repo.clone(),
+            crate::versions::release_wanted(&p.repo, &repo),
+        )
     } else if crate::versions::forgejo_api_base(&p.clone_url()).is_some() {
         (
             p.repo.clone(),

@@ -1,4 +1,4 @@
-﻿//! What the window shows, in one snapshot: the window asks for it again
+//! What the window shows, in one snapshot: the window asks for it again
 //! each time the launcher says something changed. Taking one also moves the
 //! launcher along (finished jobs, update checks, the game folder check).
 
@@ -668,7 +668,9 @@ impl App {
             .custom
             .iter()
             .chain(listed.iter())
-            .filter(|p| p.local_exe.is_some() || p.local_source.is_some() || self.installed_on_disk(p))
+            .filter(|p| {
+                p.local_exe.is_some() || p.local_source.is_some() || self.installed_on_disk(p)
+            })
             .map(effective_project_root)
             .collect();
         let any_sdk_scripts = (
@@ -1072,7 +1074,7 @@ impl App {
             binary,
             web_url: ((kind == "git" || p.home_url.is_some())
                 && (web.starts_with("https://") || web.starts_with("http://")))
-                .then_some(web),
+            .then_some(web),
             local_path,
             local_target,
             compiled_path,

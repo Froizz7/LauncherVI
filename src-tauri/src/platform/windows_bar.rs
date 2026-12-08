@@ -188,7 +188,10 @@ fn find_game_window(pid: u32) -> HWND {
         GetWindowThreadProcessId(hwnd, &mut owner);
         if owner == state.pid {
             let mut r: RECT = std::mem::zeroed();
-            if GetWindowRect(hwnd, &mut r) != 0 && (r.right - r.left) > 100 && (r.bottom - r.top) > 100 {
+            if GetWindowRect(hwnd, &mut r) != 0
+                && (r.right - r.left) > 100
+                && (r.bottom - r.top) > 100
+            {
                 state.found = hwnd;
                 return 0;
             }

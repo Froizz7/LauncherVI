@@ -2,7 +2,7 @@ import { Bookmark, Check, Download, FolderOpen } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { formatBytes, formatSaveSlotTitle } from "@/lib/format"
-import { useT } from "@/lib/i18n"
+import { useT, useLocale } from "@/i18n"
 import { run } from "@/lib/store"
 import { saveFile } from "@/lib/api"
 import { cn } from "@/lib/utils"
@@ -16,17 +16,17 @@ interface SavesTabProps {
 }
 
 export function SavesTab({ screenshot, view, checkpointName, setCheckpointName }: SavesTabProps) {
-  const { lang, t } = useT()
+  const lang = useLocale() === "fr" ? "fr" : "en"; const t = useT()
 
   return (
     <section className="space-y-4 rounded-2xl border border-line bg-fill-1 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <span className="flex items-center gap-2 text-body font-semibold text-fg">
-            <Bookmark className="size-4 text-accent-fg" /> {t.buildTabSaves}
+            <Bookmark className="size-4 text-accent-fg" /> {t("legacy.buildTabSaves")}
           </span>
           <p className="mt-0.5 font-mono text-caption text-fg-3" data-selectable>
-            {screenshot ? t.hiddenInScreenshot : view?.saves_dir ?? "%LOCALAPPDATA%\\victory\\data\\7952987A\\saves"}
+            {screenshot ? t("legacy.hiddenInScreenshot") : view?.saves_dir ?? "%LOCALAPPDATA%\\victory\\data\\7952987A\\saves"}
           </p>
         </div>
         {!screenshot && (
@@ -38,22 +38,22 @@ export function SavesTab({ screenshot, view, checkpointName, setCheckpointName }
                   variant="ghost"
                   onClick={() => setCheckpointName((cur) => (cur == null ? "" : null))}
                 >
-                  <Bookmark /> {t.saveCheckpointHereBtn}
+                  <Bookmark /> {t("saves.checkpointHereBtn")}
                 </Button>
                 <Button
                   size="sm"
                   variant="secondary"
                   onClick={async () => {
                     const path = await saveFile("Export Victory saves", "Victory-Saves.zip", [{ name: "ZIP archive", extensions: ["zip"] }])
-                    if (path && view.saves_dir) void run({ type: "export_save", source: view.saves_dir, path }, t.savedToast)
+                    if (path && view.saves_dir) void run({ type: "export_save", source: view.saves_dir, path }, t("legacy.savedToast"))
                   }}
                 >
-                  <Download /> {t.export}
+                  <Download /> {t("common.export")}
                 </Button>
               </>
             )}
             <Button size="sm" variant="primary" onClick={() => void run({ type: "open", what: "victory_saves" })}>
-              <FolderOpen /> {t.openFolder}
+              <FolderOpen /> {t("common.openFolder")}
             </Button>
           </div>
         )}
@@ -64,7 +64,7 @@ export function SavesTab({ screenshot, view, checkpointName, setCheckpointName }
           onSubmit={async (e) => {
             e.preventDefault()
             if (!checkpointName.trim()) return
-            const ok = await run({ type: "checkpoint", name: checkpointName, source: view.saves_dir! }, t.savedToast)
+            const ok = await run({ type: "checkpoint", name: checkpointName, source: view.saves_dir! }, t("legacy.savedToast"))
             if (ok !== undefined) setCheckpointName(null)
           }}
           className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-fill-1 p-3"
@@ -73,20 +73,20 @@ export function SavesTab({ screenshot, view, checkpointName, setCheckpointName }
             autoFocus
             value={checkpointName}
             onChange={(e) => setCheckpointName(e.target.value)}
-            placeholder={t.checkpointNameShortPlaceholder}
+            placeholder={t("legacy.checkpointNameShortPlaceholder")}
             className="h-8 min-w-[220px] flex-1 text-secondary"
           />
           <Button type="submit" size="sm" variant="primary" disabled={!checkpointName.trim()}>
-            <Check /> {t.saveBtn}
+            <Check /> {t("common.save")}
           </Button>
           <Button type="button" size="sm" variant="ghost" onClick={() => setCheckpointName(null)}>
-            {t.cancelBtn}
+            {t("common.cancel")}
           </Button>
         </form>
       )}
 
       {!view || view.save_slots.length === 0 ? (
-        <p className="py-6 text-center text-body text-fg-3">{t.noBuildSaves}</p>
+        <p className="py-6 text-center text-body text-fg-3">{t("legacy.noBuildSaves")}</p>
       ) : (
         <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-fill-1">
           {view.save_slots.map((slot, i) => (
@@ -110,7 +110,7 @@ export function SavesTab({ screenshot, view, checkpointName, setCheckpointName }
                   </span>
                 </div>
                 <p className="mt-0.5 truncate font-mono text-caption text-fg-3" data-selectable>
-                  {screenshot ? t.hiddenInScreenshot : slot.path}
+                  {screenshot ? t("legacy.hiddenInScreenshot") : slot.path}
                 </p>
               </div>
               <div className="flex items-center gap-3">
@@ -123,7 +123,7 @@ export function SavesTab({ screenshot, view, checkpointName, setCheckpointName }
                     variant="secondary"
                     onClick={() => void run({ type: "open", what: "save_slot", repo: slot.path })}
                   >
-                    <FolderOpen /> {t.openFolder}
+                    <FolderOpen /> {t("common.openFolder")}
                   </Button>
                 )}
               </div>

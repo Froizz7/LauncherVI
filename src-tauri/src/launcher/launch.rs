@@ -536,4 +536,3 @@ pub(crate) fn slug(repo: &str) -> String {
     }
     repo.replace('/', "_")
 }
-

@@ -255,14 +255,10 @@ fn card(entry: Entry, runtimes: &[Runtime], installed: &[String]) -> ModCard {
     } else {
         "files"
     };
-    let primary_file = entry
-        .files
-        .iter()
-        .map(file_name)
-        .find(|n| {
-            let low = n.to_ascii_lowercase();
-            low.ends_with(".dll") || low.ends_with(".asi")
-        });
+    let primary_file = entry.files.iter().map(file_name).find(|n| {
+        let low = n.to_ascii_lowercase();
+        low.ends_with(".dll") || low.ends_with(".asi")
+    });
     ModCard {
         size: entry.files.iter().map(|f| f.size).sum(),
         id: entry.id,

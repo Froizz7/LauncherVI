@@ -2,7 +2,7 @@ import { toast } from "sonner"
 import { create } from "zustand"
 import { setLocale } from "@/i18n"
 import { act as send, getBackend } from "./api"
-import type { Lang } from "./i18n"
+import type { Lang } from "./labels"
 import type { Action, BulkKind, PlayChoice, Project, Snapshot } from "./types"
 
 export type View = "dashboard" | "library" | "build" | "tools" | "storage" | "settings"

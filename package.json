@@ -1,7 +1,7 @@
 {
   "name": "vilauncher",
   "private": true,
-  "version": "2.6.0",
+  "version": "2.7.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,6 +9,8 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "typecheck": "tsc -b",
+    "test:ui": "vitest run",
+    "i18n:check": "node scripts/i18n-check.mjs",
     "ci:check": "node scripts/ci.mjs",
     "agent": "node scripts/vilauncher-agent.mjs"
   },
@@ -40,6 +42,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
-    "vite": "^8.4.0"
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   }
 }

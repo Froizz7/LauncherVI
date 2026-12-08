@@ -604,7 +604,11 @@ pub fn scan_save_slots(saves_dir: &Path) -> Vec<SaveSlot> {
             });
         }
     }
-    out.sort_by(|a, b| b.modified.cmp(&a.modified).then_with(|| a.name.cmp(&b.name)));
+    out.sort_by(|a, b| {
+        b.modified
+            .cmp(&a.modified)
+            .then_with(|| a.name.cmp(&b.name))
+    });
     out
 }
 

@@ -23,7 +23,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { VictoryLogBrowser } from "@/features/shared/victory-log-browser"
 import { act, copyText, getBackend, pickFolder, saveFile } from "@/lib/api"
 import { gpuCapabilities, mainGpu } from "@/lib/compat"
-import { useT } from "@/lib/i18n"
+import { useT } from "@/i18n"
 import { allProjects, run, useAlias, useStore } from "@/lib/store"
 import type { RuntimeToolsView } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -49,7 +49,7 @@ export function ToolsView() {
   const snap = useStore((s) => s.snap)!
   const screenshot = useStore((s) => s.screenshot)
   const alias = useAlias()
-  const { t: tr } = useT()
+  const tr = useT()
   const [lines, setLines] = useState<string[]>([])
   const [omitted, setOmitted] = useState(0)
   const box = useRef<HTMLPreElement>(null)
@@ -116,18 +116,18 @@ export function ToolsView() {
       <div className="mx-auto max-w-[1360px] space-y-6 px-8 py-6 pb-14">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
           <div>
-            <p className="text-caption font-semibold tracking-[0.04em] text-accent-fg uppercase">{tr.diagEyebrow}</p>
-            <h1 className="mt-1 font-display text-page font-bold tracking-[-0.02em] text-fg">{tr.diagTitle}</h1>
+            <p className="text-caption font-semibold tracking-[0.04em] text-accent-fg uppercase">{tr("legacy.diagEyebrow")}</p>
+            <h1 className="mt-1 font-display text-page font-bold tracking-[-0.02em] text-fg">{tr("legacy.diagTitle")}</h1>
           </div>
           <div className="flex flex-wrap gap-2">
             {t && !t.ready && (
               <Button size="sm" variant="primary" disabled={busy} onClick={() => void run({ type: "install_tools" })}>
-                <Download /> {tr.installMissingTools}
+                <Download /> {tr("settings.tools.install")}
               </Button>
             )}
             {activeProject && (
               <Button size="sm" variant="secondary" disabled={busy} onClick={() => void run({ type: "fix", repo: activeProject.repo })}>
-                <ShieldCheck /> {tr.fixVerify} {alias(activeProject).name}
+                <ShieldCheck /> {tr("legacy.fixVerify")} {alias(activeProject).name}
               </Button>
             )}
           </div>
@@ -139,14 +139,14 @@ export function ToolsView() {
             size="sm"
             value={tab}
             options={[
-              { value: "tools", label: tr.toolsTabTools },
+              { value: "tools", label: tr("legacy.toolsTabTools") },
               {
                 value: "logs",
                 label: job.running
-                  ? `${tr.toolsTabLogs} · ●`
+                  ? `${tr("legacy.toolsTabLogs")} · ●`
                   : runtime?.logs.length
-                    ? `${tr.toolsTabLogs} (${runtime.logs.length})`
-                    : tr.toolsTabLogs,
+                    ? `${tr("legacy.toolsTabLogs")} (${runtime.logs.length})`
+                    : tr("legacy.toolsTabLogs"),
               },
             ]}
             onChange={(v) => setTab(v)}
@@ -160,11 +160,11 @@ export function ToolsView() {
           <div className="space-y-4 rounded-2xl border border-line bg-fill-1 p-5 lg:col-span-5">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2 text-body font-semibold text-fg">
-                <Wrench className="size-4 text-accent-fg" /> {tr.buildToolchain}
+                <Wrench className="size-4 text-accent-fg" /> {tr("legacy.buildToolchain")}
               </span>
               {t && (
                 <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-semibold", t.ready ? "bg-ok/15 text-ok" : "bg-warn/15 text-warn")}>
-                  {t.ready ? tr.allReady : `${t.missing.length} ${tr.missingSuffix}`}
+                  {t.ready ? tr("legacy.allReady") : `${t.missing.length} ${tr("legacy.missingSuffix")}`}
                 </span>
               )}
             </div>
@@ -190,16 +190,16 @@ export function ToolsView() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <span className="flex items-center gap-2 text-body font-semibold text-fg">
-                  <HardDrive className="size-4 text-accent-fg" /> {tr.gameArchiveInspector}
+                  <HardDrive className="size-4 text-accent-fg" /> {tr("legacy.gameArchiveInspector")}
                 </span>
                 <p className="mt-0.5 font-mono text-caption text-fg-3">
-                  {screenshot ? tr.hiddenInScreenshot : f.chosen ? snap.settings.game_dir : tr.noFolderSelected}
+                  {screenshot ? tr("legacy.hiddenInScreenshot") : f.chosen ? snap.settings.game_dir : tr("legacy.noFolderSelected")}
                 </p>
               </div>
               {!screenshot && (
                 <div className="flex gap-2">
                   <Button size="sm" variant="ghost" disabled={f.searching} onClick={() => void run({ type: "find_game_files" })}>
-                    {f.searching ? <Spinner /> : <Search />} {tr.autoFind}
+                    {f.searching ? <Spinner /> : <Search />} {tr("legacy.autoFind")}
                   </Button>
                   <Button
                     size="sm"
@@ -209,7 +209,7 @@ export function ToolsView() {
                       if (d) void run({ type: "set_game_dir", path: d })
                     }}
                   >
-                    <FolderOpen /> {tr.browse}
+                    <FolderOpen /> {tr("legacy.browse")}
                   </Button>
                 </div>
               )}
@@ -241,44 +241,44 @@ export function ToolsView() {
           <div className="space-y-4 rounded-2xl border border-line bg-fill-1 p-5 lg:col-span-5">
             <div>
               <span className="flex items-center gap-2 text-body font-semibold text-fg">
-                <Cpu className="size-4 text-accent-fg" /> {tr.pcCompatTitle}
+                <Cpu className="size-4 text-accent-fg" /> {tr("system.pcCompatTitle")}
               </span>
-              <p className="mt-0.5 text-caption text-fg-3">{tr.pcCompatSubtitle}</p>
+              <p className="mt-0.5 text-caption text-fg-3">{tr("system.pcCompatSubtitle")}</p>
             </div>
             <div className="space-y-2">
               {[
                 {
-                  name: tr.meshShadersLabel,
+                  name: tr("system.meshShadersLabel"),
                   ok: cap.meshShaders === "good" ? true : cap.meshShaders === "concern" ? false : null,
                   value: mainCard ? `${mainCard.name} · ${cap.tier}` : "—",
-                  note: `${cap.meshNote} ${tr.frameGenLabel}: ${cap.frameGen}`,
+                  note: `${cap.meshNote} ${tr("system.frameGenLabel")}: ${cap.frameGen}`,
                 },
                 {
-                  name: tr.osBuildLabel,
+                  name: tr("system.osBuildLabel"),
                   ok: sys?.windows_build ? sys.windows_build >= 19045 : null,
                   value: sys?.os ? `${sys.os}${sys.windows_build ? ` (build ${sys.windows_build})` : ""}` : "—",
                   note: "Windows 10 22H2 / Windows 11 recommended for Agility SDK 1.614+",
                 },
                 {
-                  name: tr.hagsLabel,
+                  name: tr("system.hagsLabel"),
                   ok: sys?.hags ?? null,
                   value: sys?.hags === true ? "ON" : sys?.hags === false ? "OFF" : "—",
                   note: "Required by DLSS 3/4 Frame Generation and Multi-Frame Gen.",
                 },
                 {
-                  name: tr.avx2Label,
+                  name: tr("system.avx2Label"),
                   ok: sys?.avx2 ?? null,
                   value: sys?.avx2 === true ? "Supported" : sys?.avx2 === false ? "Missing" : "—",
                   note: sys?.cpu ? `${sys.cpu} (${sys.cpu_cores ?? "?"} threads)` : "Required by Scarlett recompiled game instructions.",
                 },
                 {
-                  name: tr.vcRedistLabel,
+                  name: tr("system.vcRedistLabel"),
                   ok: sys?.vc_redist ?? null,
                   value: sys?.vc_redist === true ? "vcruntime140_1.dll OK" : sys?.vc_redist === false ? "Missing" : "—",
                   note: "Required by Streamline / FidelityFX & MSVC native builds.",
                 },
                 {
-                  name: tr.diskFreeLabel,
+                  name: tr("system.diskFreeLabel"),
                   ok: runtime?.game_free_bytes != null ? runtime.game_free_bytes > 10 * 1024 * 1024 * 1024 : null,
                   value: runtime
                     ? `Game: ${formatBytes(runtime.game_free_bytes)} · Cache: ${formatBytes(runtime.workspace_free_bytes)}`
@@ -310,20 +310,20 @@ export function ToolsView() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <span className="flex items-center gap-2 text-body font-semibold text-fg">
-                  <Wrench className="size-4 text-accent-fg" /> {tr.runtimeToolsTitle}
+                  <Wrench className="size-4 text-accent-fg" /> {tr("system.runtimeToolsTitle")}
                 </span>
-                <p className="mt-0.5 text-caption text-fg-3">{tr.runtimeToolsSubtitle}</p>
+                <p className="mt-0.5 text-caption text-fg-3">{tr("system.runtimeToolsSubtitle")}</p>
               </div>
               {!screenshot && (
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="ghost" onClick={() => void refreshRuntime()}>
-                    <RefreshCw /> {tr.refreshRuntime}
+                    <RefreshCw /> {tr("system.refreshRuntime")}
                   </Button>
                   <Button size="sm" variant="secondary" onClick={() => void run({ type: "open", what: "victory_home" })}>
-                    <FolderOpen /> {tr.openVictoryHome}
+                    <FolderOpen /> {tr("system.openVictoryHome")}
                   </Button>
                   <Button size="sm" variant="secondary" onClick={() => void run({ type: "open", what: "sdk_dir" })}>
-                    <FolderOpen /> {tr.sdkOpenCacheBtn}
+                    <FolderOpen /> {tr("sdk.openCacheBtn")}
                   </Button>
                 </div>
               )}
@@ -347,7 +347,7 @@ export function ToolsView() {
                       disabled={busy}
                       onClick={() => void run({ type: "install_sdk", repo: dlssProvider.repo, kind: "dlss" })}
                     >
-                      <Download /> {tr.sdkInstallBtn}
+                      <Download /> {tr("sdk.installBtn")}
                     </Button>
                   )}
                 </div>
@@ -368,14 +368,14 @@ export function ToolsView() {
                       disabled={busy}
                       onClick={() => void run({ type: "install_sdk", repo: fsrProvider.repo, kind: "fsr" })}
                     >
-                      <Download /> {tr.sdkInstallBtn}
+                      <Download /> {tr("sdk.installBtn")}
                     </Button>
                   )}
                 </div>
 
                 <div className="rounded-xl border border-line bg-fill-1 p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-body font-medium text-fg">{tr.mfgUnlockerLabel}</span>
+                    <span className="text-body font-medium text-fg">{tr("system.mfgUnlockerLabel")}</span>
                     {runtime.mfg_ready ? <CheckCircle2 className="size-4 text-ok" /> : <AlertCircle className="size-4 text-fg-3" />}
                   </div>
                   <p className="mt-1 text-caption text-fg-3">
@@ -393,7 +393,7 @@ export function ToolsView() {
             <section className="space-y-3 rounded-2xl border border-line bg-fill-1 p-5">
           <div className="flex flex-wrap items-center gap-3">
             <span className="flex items-center gap-2 text-body font-semibold text-fg">
-              <Terminal className="size-4 text-accent-fg" /> {tr.liveConsole}
+              <Terminal className="size-4 text-accent-fg" /> {tr("legacy.liveConsole")}
             </span>
             {job.running ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-0.5 text-caption font-medium text-accent-fg">
@@ -408,17 +408,17 @@ export function ToolsView() {
                 <CheckCircle2 className="size-3.5" /> {job.stage}
               </span>
             ) : (
-              <span className="text-caption text-fg-3">{tr.idle}</span>
+              <span className="text-caption text-fg-3">{tr("legacy.idle")}</span>
             )}
 
             <div className="ml-auto flex gap-1.5">
               {job.stoppable && (
                 <Button size="sm" variant="danger" onClick={() => void run({ type: "stop" })}>
-                  <Square /> {tr.stop}
+                  <Square /> {tr("common.stop")}
                 </Button>
               )}
               <Button size="sm" variant="ghost" disabled={!lines.length} onClick={() => void copyText(joined).then(() => toast.success("Log copied"))}>
-                <Copy /> {tr.copy}
+                <Copy /> {tr("common.copy")}
               </Button>
               <Button
                 size="sm"
@@ -429,7 +429,7 @@ export function ToolsView() {
                   if (path) void run({ type: "export_log", path }, "Log exported")
                 }}
               >
-                <Download /> {tr.export}
+                <Download /> {tr("common.export")}
               </Button>
             </div>
           </div>
@@ -452,26 +452,26 @@ export function ToolsView() {
             className="h-[360px] overflow-auto rounded-xl border border-line bg-black/45 p-4 font-mono text-caption leading-5 whitespace-pre-wrap text-fg-2"
           >
             {screenshot
-              ? tr.hiddenInScreenshot
+              ? tr("legacy.hiddenInScreenshot")
               : lines.length
                 ? lines.join("\n")
-                : tr.noLogsYet}
+                : tr("legacy.noLogsYet")}
           </pre>
         </section>
 
         {/* Session & Crash Logs (%LOCALAPPDATA%\victory) */}
         <VictoryLogBrowser
           logs={screenshot ? [] : runtime?.logs ?? []}
-          title={tr.victoryLogsTitle}
-          emptyText={screenshot ? tr.hiddenInScreenshot : tr.victoryLogsEmpty}
+          title={tr("system.victoryLogsTitle")}
+          emptyText={screenshot ? tr("legacy.hiddenInScreenshot") : tr("system.victoryLogsEmpty")}
           actions={
             !screenshot && (
               <>
                 <Button size="sm" variant="ghost" onClick={() => void refreshRuntime()}>
-                  <RefreshCw /> {tr.refreshRuntime}
+                  <RefreshCw /> {tr("system.refreshRuntime")}
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => void run({ type: "open", what: "victory_logs" })}>
-                  <FolderOpen /> {tr.openVictoryLogs}
+                  <FolderOpen /> {tr("system.openVictoryLogs")}
                 </Button>
                 <Button size="sm" variant="secondary" onClick={() => void run({ type: "open", what: "victory_data" })}>
                   <FolderOpen /> data\7952987A
@@ -481,10 +481,10 @@ export function ToolsView() {
                     size="sm"
                     variant="ghost"
                     onClick={() =>
-                      void run({ type: "reset_victory_settings" }, tr.resetVictorySettingsDone).then(() => refreshRuntime())
+                      void run({ type: "reset_victory_settings" }, tr("system.resetVictorySettingsDone")).then(() => refreshRuntime())
                     }
                   >
-                    <RotateCcw /> {tr.resetVictorySettings}
+                    <RotateCcw /> {tr("system.resetVictorySettings")}
                   </Button>
                 )}
               </>

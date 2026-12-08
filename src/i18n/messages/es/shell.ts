@@ -143,4 +143,11 @@ export default {
       game: "tus archivos del juego",
     },
   },
+  palette: {
+    title: "Buscar",
+    placeholder: "Buscar proyectos y páginas…",
+    noResults: "Nada coincide con «{query}».",
+    page: "Página",
+    project: "Proyecto",
+  },
 } satisfies Translation<typeof en>

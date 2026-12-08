@@ -170,6 +170,7 @@ export default {
     changes: "変更",
     label: "プロジェクト",
     overview: "概要",
+    files: "ファイルと README",
     graphics: "グラフィック",
     launch: "起動オプション",
     notes: "メモ",
@@ -187,6 +188,8 @@ export default {
     hint: "リンクは何もインストールせずに GitHub を開きます。コミット履歴は他のホストやローカルビルドでは利用できない場合があります。",
     confirm: "前のビルドに戻しますか？",
     restoreHint: "インストール済みビルドと前のビルドを入れ替えます。セーブデータは復元されません。",
+    hidden: "非表示",
+    files: { one: "{count} ファイル", other: "{count} ファイル" },
   },
   overview: {
     changes: {

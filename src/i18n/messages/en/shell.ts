@@ -149,4 +149,11 @@ export default {
       game: "game files",
     },
   },
+  palette: {
+    title: "Search",
+    placeholder: "Search projects and pages…",
+    noResults: "Nothing matches “{query}”.",
+    page: "Page",
+    project: "Project",
+  },
 } as const

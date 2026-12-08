@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { useT } from "@/i18n"
 import { openUrl } from "@/lib/api"
-import { useT as useLegacyT } from "@/lib/i18n"
 import { run, useStore } from "@/lib/store"
 
 /** The release the player put off with "Later". Only that release is hidden; the next one shows. */
@@ -16,7 +15,6 @@ const LATER = "vilauncher.launcher-update-later"
 export function LauncherUpdate() {
   const u = useStore((s) => s.snap?.updater)
   const t = useT()
-  const { t: lt } = useLegacyT()
   const [, rerender] = useState(0)
   const [restarting, setRestarting] = useState(false)
 
@@ -28,7 +26,7 @@ export function LauncherUpdate() {
       <Card>
         <p className="text-caption text-fg-2">{t("shell.update.out", { tag })}</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <Button size="sm" variant="primary" onClick={() => void run({ type: "download_update" })}>{lt.updateRestartBtn}</Button>
+          <Button size="sm" variant="primary" onClick={() => void run({ type: "download_update" })}>{t("shell.update.restart")}</Button>
           <Button
             size="sm"
             variant="ghost"

@@ -5,7 +5,7 @@ import { Select } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { run } from "@/lib/store"
-import { useT } from "@/lib/i18n"
+import { useT, useLocale } from "@/i18n"
 import type { VictoryHomeView } from "@/lib/types"
 import { removeLineAt, setLineValue, upsertKey, type ParsedSettingLine } from "../ini"
 import {
@@ -66,7 +66,7 @@ export function SettingsTab({
   isDarnerSettings,
   isLarpSettings,
 }: SettingsTabProps) {
-  const { lang, t } = useT()
+  const lang = useLocale() === "fr" ? "fr" : "en"; const t = useT()
   const newKeySpec = findSettingSpec(newKey)
 
   return (
@@ -78,21 +78,21 @@ export function SettingsTab({
               <Settings className="size-4 text-accent-fg" /> {isDarnerSettings ? "darner-settings.txt" : isLarpSettings ? "settings.ini" : "victory-settings.txt"}
             </span>
             <p className="mt-0.5 font-mono text-caption text-fg-3" data-selectable>
-              {screenshot ? t.hiddenInScreenshot : view?.settings_path}
+              {screenshot ? t("legacy.hiddenInScreenshot") : view?.settings_path}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="ghost" onClick={() => setRawMode((v) => !v)}>
-              {rawMode ? <Eye /> : <Code2 />} {rawMode ? t.structuredModeLabel : t.rawModeLabel}
+              {rawMode ? <Eye /> : <Code2 />} {rawMode ? t("legacy.structuredModeLabel") : t("legacy.rawModeLabel")}
             </Button>
             {view?.settings_exists && (
               <Button size="sm" variant="ghost" disabled={busy || savingSettings} onClick={() => void resetSettings()}>
-                <RotateCcw /> {armedReset ? t.resetSettingsArmedBtn : t.resetVictorySettings}
+                <RotateCcw /> {armedReset ? t("legacy.resetSettingsArmedBtn") : t("system.resetVictorySettings")}
               </Button>
             )}
             <Button size="sm" variant="primary" disabled={!dirty || savingSettings} onClick={() => void saveSettings()}>
-              {savingSettings ? <Spinner className="text-white" /> : <Save />} {t.saveBtn}
+              {savingSettings ? <Spinner className="text-white" /> : <Save />} {t("common.save")}
             </Button>
           </div>
         </div>
@@ -156,7 +156,7 @@ export function SettingsTab({
                           <Input
                             value={entry.value}
                             onChange={(e) => setDraftSettings((cur) => setLineValue(cur, entry.lineIndex, entry.key, e.target.value))}
-                            placeholder={t.settingValuePlaceholder}
+                            placeholder={t("legacy.settingValuePlaceholder")}
                             className="h-8 min-w-[160px] max-w-[260px] font-mono text-caption"
                           />
                           {isBool && (
@@ -219,7 +219,7 @@ export function SettingsTab({
                   const spec = findSettingSpec(next)
                   if (spec?.options?.length) setNewVal(fromSelectVal(spec.options[0].value))
                 }}
-                placeholder={t.settingKeyPlaceholder}
+                placeholder={t("legacy.settingKeyPlaceholder")}
                 className="h-8 min-w-[180px] flex-1 font-mono text-caption"
               />
               {newKeySpec?.options?.length ? (
@@ -234,12 +234,12 @@ export function SettingsTab({
                 <Input
                   value={newVal}
                   onChange={(e) => setNewVal(e.target.value)}
-                  placeholder={newKeySpec?.placeholder ?? t.settingValuePlaceholder}
+                  placeholder={newKeySpec?.placeholder ?? t("legacy.settingValuePlaceholder")}
                   className="h-8 min-w-[140px] flex-1 font-mono text-caption"
                 />
               )}
               <Button type="submit" size="sm" variant="secondary" disabled={!newKey.trim()}>
-                <Plus /> {t.addSettingKeyBtn}
+                <Plus /> {t("legacy.addSettingKeyBtn")}
               </Button>
             </form>
 
@@ -270,13 +270,13 @@ export function SettingsTab({
         <section className="space-y-3 rounded-2xl border border-line bg-fill-1 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-body font-semibold text-fg">{t.gameSettingsXmlTitle}</span>
+              <span className="text-body font-semibold text-fg">{t("legacy.gameSettingsXmlTitle")}</span>
               <p className="font-mono text-caption text-fg-3" data-selectable>
                 {view.game_settings_path}
               </p>
             </div>
             <Button size="sm" variant="secondary" onClick={() => void run({ type: "open", what: "victory_data" })}>
-              <FolderOpen /> {t.openFolder}
+              <FolderOpen /> {t("common.openFolder")}
             </Button>
           </div>
           {view.game_settings_text && (

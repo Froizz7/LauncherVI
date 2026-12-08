@@ -35,7 +35,8 @@ import { act, pickFile, pickFolder, saveFile } from "@/lib/api"
 import { useBackdrop } from "@/lib/backdrops"
 import { assess, mainGpu, withSpec } from "@/lib/compat"
 import { formatBytes, formatSaveSlotTitle, fps, gpuText, graphicsMode, withMode } from "@/lib/format"
-import { shortStageT, useT } from "@/lib/i18n"
+import { useT, useLocale } from "@/i18n"
+import { shortStageT } from "@/lib/labels"
 import { allProjects, run, useAlias, useStore } from "@/lib/store"
 import type { Project, SaveChoice, SaveOption, SavesList } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -51,7 +52,7 @@ export function DashboardView() {
   const open = useStore((s) => s.open)
   const pinned = useStore((s) => s.pinned)
   const togglePin = useStore((s) => s.togglePin)
-  const { t } = useT()
+  const t = useT()
   const alias = useAlias()
   const reduced = useReducedMotion()
   const [listFilter, setListFilter] = useState<"all" | "pinned">("all")
@@ -129,7 +130,7 @@ export function DashboardView() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2 text-caption text-white/75">
                 <span className="font-semibold tracking-[0.06em] text-accent-fg uppercase">
-                  {active ? t.activeBuildEyebrow : t.noInstalledBuilds}
+                  {active ? t("legacy.activeBuildEyebrow") : t("legacy.noInstalledBuilds")}
                 </span>
                 {active?.version && !screenshot && (
                   <>
@@ -153,12 +154,12 @@ export function DashboardView() {
                 {active && (
                   <Button size="sm" variant="ghost" onClick={() => togglePin(active.repo)}>
                     <Star className={cn("size-3.5", activePinned ? "fill-accent-fg text-accent-fg" : "text-white/70")} />
-                    {activePinned ? t.pinned : t.pin}
+                    {activePinned ? t("legacy.pinned") : t("legacy.pin")}
                   </Button>
                 )}
                 {!screenshot && (
                   <Button size="sm" variant="secondary" onClick={() => open({ kind: "import" })}>
-                    <Plus /> {t.importBtn}
+                    <Plus /> {t("common.import")}
                   </Button>
                 )}
               </div>
@@ -188,13 +189,13 @@ export function DashboardView() {
                     </div>
                     <p className="mt-1.5 truncate text-[14px] text-white/80">
                       {[
-                        active.gpu.length ? gpuText(active.gpu) : t.anyGpu,
+                        active.gpu.length ? gpuText(active.gpu) : t("legacy.anyGpu"),
                         activeFps != null ? `${activeFps} fps` : null,
-                        active.activity?.last_run ? `${t.lastPlayed}: ${active.activity.last_run}` : null,
+                        active.activity?.last_run ? `${t("library.details.lastPlayed")}: ${active.activity.last_run}` : null,
                         !active.standalone
                           ? snap.files.ok
-                            ? t.readyLabel
-                            : t.notReadyLabel
+                            ? t("hardware.value.ready")
+                            : t("legacy.notReadyLabel")
                           : null,
                       ]
                         .filter(Boolean)
@@ -206,7 +207,7 @@ export function DashboardView() {
                 <div className="flex shrink-0 flex-wrap items-center gap-2.5">
                   {playingActive ? (
                     <Button size="lg" variant="danger" onClick={() => void run({ type: "stop" })}>
-                      <Square /> {t.stop}
+                      <Square /> {t("common.stop")}
                     </Button>
                   ) : runningActive ? (
                     <Button size="lg" variant="secondary" onClick={() => setView("tools")}>
@@ -216,16 +217,16 @@ export function DashboardView() {
                     <>
                       {needsFiles ? (
                         <Button size="lg" variant="primary" disabled={job.running} onClick={() => open({ kind: "setup", repo: active.repo })}>
-                          <FolderOpen /> {t.browse}
+                          <FolderOpen /> {t("legacy.browse")}
                         </Button>
                       ) : (
                         <Button size="lg" variant="primary" disabled={job.running || !active.runnable} onClick={() => void startPlay(active.repo)}>
-                          <Play className="fill-current" /> {t.play}
+                          <Play className="fill-current" /> {t("common.play")}
                         </Button>
                       )}
                       {active.update && (
                         <UpdateButton repo={active.repo} size="lg" variant="update" disabled={job.running}>
-                          <RefreshCw /> {t.updateBtn}
+                          <RefreshCw /> {t("common.update")}
                         </UpdateButton>
                       )}
                     </>
@@ -237,9 +238,9 @@ export function DashboardView() {
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="min-w-0 max-w-[580px]">
                   <h1 className="font-display text-[30px] leading-tight font-bold tracking-[-0.025em] text-white">
-                    {t.noInstalledBuilds}
+                    {t("legacy.noInstalledBuilds")}
                   </h1>
-                  <p className="mt-1.5 text-body text-white/80">{t.noInstalledHint}</p>
+                  <p className="mt-1.5 text-body text-white/80">{t("legacy.noInstalledHint")}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {!snap.files.chosen && installed.length === 0 && !screenshot && (
@@ -248,7 +249,7 @@ export function DashboardView() {
                     </Button>
                   )}
                   <Button size="lg" variant="primary" onClick={() => openLibrary("browse")}>
-                    <Play className="fill-current" /> {t.browseLibrary}
+                    <Play className="fill-current" /> {t("legacy.browseLibrary")}
                   </Button>
                 </div>
               </div>
@@ -264,16 +265,16 @@ export function DashboardView() {
               <StatusRow
                 icon={<Activity className={cn("size-4", job.failed ? "text-bad" : "text-accent-fg")} />}
                 title={shortStageT(job.stage, lang)}
-                detail={`${job.stage} · ${job.log_lines} ${t.logLines}`}
+                detail={`${job.stage} · ${job.log_lines} ${t("legacy.logLines")}`}
                 right={
                   <div className="flex items-center gap-2">
                     {job.stoppable && (
                       <Button size="sm" variant="danger" onClick={() => void run({ type: "stop" })}>
-                        <Square /> {t.stop}
+                        <Square /> {t("common.stop")}
                       </Button>
                     )}
                     <Button size="sm" variant="secondary" onClick={() => setView("tools")}>
-                      {t.openConsole}
+                      {t("legacy.openConsole")}
                     </Button>
                   </div>
                 }
@@ -285,41 +286,41 @@ export function DashboardView() {
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <FolderOpen className="size-4 shrink-0 text-fg-3" />
                   <div className="min-w-0">
-                    <p className="text-body font-medium text-fg">{t.gameFiles}</p>
+                    <p className="text-body font-medium text-fg">{t("settings.gameFiles.title")}</p>
                     <p className="truncate text-caption text-fg-3">
                       {screenshot
-                        ? t.hiddenInScreenshot
+                        ? t("legacy.hiddenInScreenshot")
                         : snap.files.ok
-                          ? `${snap.settings.game_dir} · ${t.allArchivesVerified}`
+                          ? `${snap.settings.game_dir} · ${t("legacy.allArchivesVerified")}`
                           : snap.files.unplugged
-                            ? t.driveUnplugged
+                            ? t("legacy.driveUnplugged")
                             : snap.files.chosen
-                              ? `${t.missingFilesCount}: ${snap.files.missing.slice(0, 3).join(", ")}`
-                              : t.chooseGameFolder}
+                              ? `${t("legacy.missingFilesCount")}: ${snap.files.missing.slice(0, 3).join(", ")}`
+                              : t("legacy.chooseGameFolder")}
                     </p>
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   {snap.files.ok ? (
-                    <ReadyDot ok label={t.readyLabel} />
+                    <ReadyDot ok label={t("hardware.value.ready")} />
                   ) : !screenshot ? (
                     <>
                       <Button size="sm" variant="ghost" disabled={snap.files.searching} onClick={() => void run({ type: "find_game_files" })}>
-                        <Search /> {t.find}
+                        <Search /> {t("common.find")}
                       </Button>
                       <Button
                         size="sm"
                         variant="secondary"
                         onClick={async () => {
-                          const d = await pickFolder(t.chooseGameFolder)
+                          const d = await pickFolder(t("legacy.chooseGameFolder"))
                           if (d) void run({ type: "set_game_dir", path: d })
                         }}
                       >
-                        {t.browse}
+                        {t("legacy.browse")}
                       </Button>
                     </>
                   ) : (
-                    <ReadyDot ok={false} label={t.missingLabel} />
+                    <ReadyDot ok={false} label={t("hardware.value.missing")} />
                   )}
                 </div>
               </div>
@@ -328,23 +329,23 @@ export function DashboardView() {
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <Wrench className="size-4 shrink-0 text-fg-3" />
                   <div className="min-w-0">
-                    <p className="text-body font-medium text-fg">{t.buildToolchain}</p>
+                    <p className="text-body font-medium text-fg">{t("legacy.buildToolchain")}</p>
                     <p className="truncate text-caption text-fg-3">
                       {!snap.tools
-                        ? t.checking
+                        ? t("common.checking")
                         : `Git: ${snap.tools.git ? "OK" : "—"} · Rust: ${snap.tools.cargo ? "OK" : "—"} · MSVC: ${snap.tools.msvc ? "OK" : "—"}`}
                     </p>
                   </div>
                 </div>
                 <div className="shrink-0">
                   {snap.tools?.ready ? (
-                    <ReadyDot ok label={t.readyLabel} />
+                    <ReadyDot ok label={t("hardware.value.ready")} />
                   ) : snap.tools ? (
                     <Button size="sm" variant="primary" disabled={job.running} onClick={() => void run({ type: "install_tools" })}>
-                      <Download /> {t.install}
+                      <Download /> {t("common.install")}
                     </Button>
                   ) : (
-                    <span className="text-caption text-fg-3">{t.checking}</span>
+                    <span className="text-caption text-fg-3">{t("common.checking")}</span>
                   )}
                 </div>
               </div>
@@ -353,14 +354,14 @@ export function DashboardView() {
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <Sparkles className="size-4 shrink-0 text-fg-3" />
                   <div className="min-w-0">
-                    <p className="text-body font-medium text-fg">{t.shadersLabel} · {t.presetLabel}</p>
+                    <p className="text-body font-medium text-fg">{t("legacy.shadersLabel")} · {t("legacy.presetLabel")}</p>
                     <p className="truncate text-caption text-fg-3">
                       {mode === "fast"
-                        ? t.presetFastDetail
+                        ? t("legacy.presetFastDetail")
                         : mode === "balanced"
-                          ? t.presetBalancedDetail
+                          ? t("legacy.presetBalancedDetail")
                           : mode === "best"
-                            ? t.presetBestDetail
+                            ? t("legacy.presetBestDetail")
                             : `${Math.round(snap.settings.graphics.render_scale * 100)}%`}
                       {gpu ? ` · ${gpu.name.replace(/^(NVIDIA|AMD|Intel\(R\)) /, "")}` : ""}
                     </p>
@@ -368,21 +369,21 @@ export function DashboardView() {
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="flex items-center gap-2 text-caption text-fg-2">
-                    <span>{t.shadersLabel}</span>
+                    <span>{t("legacy.shadersLabel")}</span>
                     <Switch
                       checked={snap.settings.warm_before_play}
                       onCheckedChange={(v) => void run({ type: "set_settings", patch: { warm_before_play: v } })}
-                      aria-label={t.shadersLabel}
+                      aria-label={t("legacy.shadersLabel")}
                     />
                   </label>
                   <Segmented
-                    label={t.presetLabel}
+                    label={t("legacy.presetLabel")}
                     size="sm"
                     value={mode}
                     options={[
-                      { value: "fast", label: t.presetFast },
-                      { value: "balanced", label: t.presetBalanced },
-                      { value: "best", label: t.presetBest },
+                      { value: "fast", label: t("format.mode.fast.label") },
+                      { value: "balanced", label: t("format.mode.balanced.label") },
+                      { value: "best", label: t("format.mode.best.label") },
                     ]}
                     onChange={(id) => void run({ type: "set_default_graphics", graphics: withMode(snap.settings.graphics, id) })}
                   />
@@ -399,7 +400,7 @@ export function DashboardView() {
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
                 <div className="flex items-center gap-2">
                   <span className="text-body font-semibold text-fg">
-                    {t.installedBuildsLabel} ({installed.length})
+                    {t("legacy.installedBuildsLabel")} ({installed.length})
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -409,21 +410,21 @@ export function DashboardView() {
                       size="sm"
                       value={listFilter}
                       options={[
-                        { value: "all", label: t.allTab },
-                        { value: "pinned", label: `${t.pinned} (${pinnedCount})` },
+                        { value: "all", label: t("legacy.allTab") },
+                        { value: "pinned", label: `${t("legacy.pinned")} (${pinnedCount})` },
                       ]}
                       onChange={(v) => setListFilter(v)}
                     />
                   )}
                   <Button size="sm" variant="ghost" onClick={() => openLibrary("browse")}>
-                    + {t.browseLibrary}
+                    + {t("legacy.browseLibrary")}
                   </Button>
                 </div>
               </div>
 
               {shownBuilds.length === 0 ? (
                 <div className="px-4 py-8 text-center">
-                  <p className="text-body text-fg-3">{t.noInstalledBuilds}</p>
+                  <p className="text-body text-fg-3">{t("legacy.noInstalledBuilds")}</p>
                 </div>
               ) : (
                 <div className="max-h-[380px] divide-y divide-line overflow-y-auto">
@@ -469,12 +470,12 @@ export function DashboardView() {
                             )}
                             {p.update && (
                               <span className="shrink-0 rounded bg-fill-3 px-1.5 py-0.5 text-[10px] font-medium text-fg">
-                                {t.updateBtn}
+                                {t("common.update")}
                               </span>
                             )}
                           </div>
                           <p className="truncate text-caption text-fg-3">
-                            {[p.gpu.length ? gpuText(p.gpu) : t.anyGpu, f != null ? `${f} fps` : null, !p.installed ? t.notYet : null]
+                            {[p.gpu.length ? gpuText(p.gpu) : t("legacy.anyGpu"), f != null ? `${f} fps` : null, !p.installed ? t("library.details.notYet") : null]
                               .filter(Boolean)
                               .join(" · ")}
                           </p>
@@ -493,7 +494,7 @@ export function DashboardView() {
                           <button
                             type="button"
                             onClick={() => togglePin(p.repo)}
-                            aria-label={isPinned ? t.pinned : t.pin}
+                            aria-label={isPinned ? t("legacy.pinned") : t("legacy.pin")}
                             className={cn(
                               "grid size-7 cursor-pointer place-items-center rounded-md transition-colors hover:bg-fill-3",
                               isPinned ? "text-accent-fg" : "text-fg-4 opacity-0 group-hover:opacity-100 hover:text-fg-2",
@@ -518,14 +519,14 @@ export function DashboardView() {
                   className="flex-1 justify-center"
                   onClick={() => void run({ type: "open", what: "project_folder", repo: active.repo })}
                 >
-                  <FolderOpen /> {t.showInFolder}
+                  <FolderOpen /> {t("library.menu.showInFolder")}
                 </Button>
               )}
               <Button size="sm" variant="secondary" className="flex-1 justify-center" onClick={() => setView("tools")}>
-                <Terminal /> {t.navTools}
+                <Terminal /> {t("legacy.navTools")}
               </Button>
               <Button size="sm" variant="secondary" className="flex-1 justify-center" onClick={() => setView("storage")}>
-                <HardDrive /> {t.navStorage}
+                <HardDrive /> {t("legacy.navStorage")}
               </Button>
             </div>
           </div>
@@ -596,7 +597,7 @@ function ActiveSavesCard({ project, name }: { project: Project; name: string }) 
   const screenshot = useStore((s) => s.screenshot)
   const dialogKind = useStore((s) => s.dialog?.kind ?? null)
   const open = useStore((s) => s.open)
-  const { lang, t } = useT()
+  const lang = useLocale() === "fr" ? "fr" : "en"; const t = useT()
 
   const [saves, setSaves] = useState<SavesList | null>(null)
   const [tab, setTab] = useState<"this_build" | "favorites" | "other_builds">("this_build")
@@ -644,7 +645,7 @@ function ActiveSavesCard({ project, name }: { project: Project; name: string }) 
 
   const exportSave = async (source: string) => {
     const path = await saveFile("Export save", "LauncherVI-Save.zip", [{ name: "ZIP archive", extensions: ["zip"] }])
-    if (path) void run({ type: "export_save", source, path }, t.savedToast)
+    if (path) void run({ type: "export_save", source, path }, t("legacy.savedToast"))
   }
 
   const importZip = async () => {
@@ -666,12 +667,12 @@ function ActiveSavesCard({ project, name }: { project: Project; name: string }) 
         <div className="flex min-w-0 items-center gap-2">
           <Bookmark className="size-4 shrink-0 text-accent-fg" />
           <span className="truncate text-body font-semibold text-fg">
-            {t.savesBtn} · {name}
+            {t("dialogs.saves.tabs.label")} · {name}
           </span>
           {saves?.has_current && (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ok/15 px-2 py-0.5 text-[10px] font-semibold text-ok">
               <span className="size-1.5 rounded-full bg-ok" />
-              {gameSlots.length > 0 ? `${gameSlots.length} ${t.saveSlotsFound}` : t.activeSaveLabel}
+              {gameSlots.length > 0 ? `${gameSlots.length} ${t("saves.slotsFound")}` : t("legacy.activeSaveLabel")}
             </span>
           )}
         </div>
@@ -681,15 +682,15 @@ function ActiveSavesCard({ project, name }: { project: Project; name: string }) 
             <Button
               size="icon-sm"
               variant="ghost"
-              aria-label={t.savesFolder}
-              title={t.savesFolder}
+              aria-label={t("settings.storage.savesFolder")}
+              title={t("settings.storage.savesFolder")}
               onClick={() => void run({ type: "open", what: "saves_dir", repo: project.repo })}
             >
               <FolderOpen />
             </Button>
           )}
           <Button size="sm" variant="ghost" onClick={() => open({ kind: "saves", repo: project.repo })}>
-            <SlidersHorizontal /> {t.manageSavesBtn}
+            <SlidersHorizontal /> {t("legacy.manageSavesBtn")}
           </Button>
         </div>
       </div>
@@ -701,9 +702,9 @@ function ActiveSavesCard({ project, name }: { project: Project; name: string }) 
           className="flex w-full"
           value={tab}
           options={[
-            { value: "this_build", label: `${t.thisBuildTab} (${thisBuildCount})` },
-            { value: "favorites", label: `${t.favoritesTab} (${favorites.length})` },
-            { value: "other_builds", label: `${t.otherBuildsTab} (${otherBuilds.length})` },
+            { value: "this_build", label: `${t("dialogs.saves.tabs.thisBuild")} (${thisBuildCount})` },
+            { value: "favorites", label: `${t("shell.list.sections.favorites")} (${favorites.length})` },
+            { value: "other_builds", label: `${t("dialogs.saves.tabs.otherBuilds")} (${otherBuilds.length})` },
           ]}
           onChange={(v) => setTab(v)}
         />
@@ -711,20 +712,20 @@ function ActiveSavesCard({ project, name }: { project: Project; name: string }) 
 
       {!saves ? (
         <div className="flex items-center gap-2 px-4 py-5 text-caption text-fg-3">
-          <Spinner /> {t.scanning}
+          <Spinner /> {t("legacy.scanning")}
         </div>
       ) : tab === "this_build" ? (
         <div className="max-h-[240px] divide-y divide-line overflow-y-auto">
           {activeSave && (
             <SaveCardRow
-              title={gameSlots.length > 0 ? `${t.activeSaveLabel} (${gameSlots.length})` : t.activeSaveLabel}
-              detail={gameSlots.length > 0 ? t.saveSlotsHint : t.activeSaveHint}
-              playLabel={t.continueBtn}
+              title={gameSlots.length > 0 ? `${t("legacy.activeSaveLabel")} (${gameSlots.length})` : t("legacy.activeSaveLabel")}
+              detail={gameSlots.length > 0 ? t("saves.slotsHint") : t("legacy.activeSaveHint")}
+              playLabel={t("common.continue")}
               canPlay={canPlay}
               primary
               onPlay={() => launchSave({ kind: "continue" })}
               onExport={!screenshot && activeSave.source ? () => void exportSave(activeSave.source!) : undefined}
-              exportLabel={t.export}
+              exportLabel={t("common.export")}
             />
           )}
           {allSlots.map((slot, i) => (
@@ -755,8 +756,8 @@ function ActiveSavesCard({ project, name }: { project: Project; name: string }) 
                 <Button
                   size="icon-sm"
                   variant="ghost"
-                  aria-label={t.openFolder}
-                  title={t.openFolder}
+                  aria-label={t("common.openFolder")}
+                  title={t("common.openFolder")}
                   onClick={() => void run({ type: "open", what: "save_slot", repo: slot.path })}
                 >
                   <FolderOpen />
@@ -769,16 +770,16 @@ function ActiveSavesCard({ project, name }: { project: Project; name: string }) 
               key={o.path ?? `${o.title}-${i}`}
               title={o.title}
               detail={o.detail}
-              playLabel={t.play}
+              playLabel={t("common.play")}
               canPlay={canPlay && !!o.path}
               onPlay={() => o.path && launchSave({ kind: "copy", path: o.path })}
               onExport={!screenshot && o.path ? () => void exportSave(o.path!) : undefined}
-              exportLabel={t.export}
+              exportLabel={t("common.export")}
             />
           ))}
           {thisBuildCount === 0 && (
             <div className="px-4 py-4 text-center space-y-2">
-              <p className="text-caption text-fg-3">{t.noBuildSaves}</p>
+              <p className="text-caption text-fg-3">{t("legacy.noBuildSaves")}</p>
               {!screenshot &&
                 otherBuilds
                   .filter((o) => o.title.includes("(standalone)") && (o.path ?? o.source))
@@ -790,7 +791,7 @@ function ActiveSavesCard({ project, name }: { project: Project; name: string }) 
                         size="sm"
                         variant="secondary"
                         onClick={() =>
-                          void run({ type: "import_standalone_saves", repo: project.repo, source_path: src }, t.standaloneImported).then(() => {
+                          void run({ type: "import_standalone_saves", repo: project.repo, source_path: src }, t("legacy.standaloneImported")).then(() => {
                             void run<SavesList>({ type: "saves_list", repo: project.repo }).then((d) => d && setSaves(d))
                           })
                         }
@@ -806,7 +807,7 @@ function ActiveSavesCard({ project, name }: { project: Project; name: string }) 
         <div className="max-h-[210px] divide-y divide-line overflow-y-auto">
           {copyList.length === 0 ? (
             <p className="px-4 py-4 text-center text-caption text-fg-3">
-              {tab === "favorites" ? t.noFavoriteSaves : t.noOtherBuildSaves}
+              {tab === "favorites" ? t("legacy.noFavoriteSaves") : t("legacy.noOtherBuildSaves")}
             </p>
           ) : (
             copyList.map((o, i) => {
@@ -816,11 +817,11 @@ function ActiveSavesCard({ project, name }: { project: Project; name: string }) 
                   key={source ?? `${o.title}-${i}`}
                   title={screenshot ? `Example save ${String(i + 1).padStart(2, "0")}` : o.title}
                   detail={o.detail}
-                  playLabel={t.play}
+                  playLabel={t("common.play")}
                   canPlay={canPlay && !!o.path}
                   onPlay={() => o.path && launchSave({ kind: "copy", path: o.path })}
                   onExport={!screenshot && source ? () => void exportSave(source) : undefined}
-                  exportLabel={t.export}
+                  exportLabel={t("common.export")}
                 />
               )
             })
@@ -831,11 +832,11 @@ function ActiveSavesCard({ project, name }: { project: Project; name: string }) 
       {saves && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-fill-1/60 px-4 py-2">
           <Button size="sm" variant="ghost" disabled={!canPlay} onClick={() => launchSave({ kind: "fresh" })}>
-            <Plus /> {t.startFreshLabel}
+            <Plus /> {t("legacy.startFreshLabel")}
           </Button>
           {!screenshot && (
             <Button size="sm" variant="ghost" onClick={() => void importZip()}>
-              <Download /> {t.importBtn}
+              <Download /> {t("common.import")}
             </Button>
           )}
         </div>

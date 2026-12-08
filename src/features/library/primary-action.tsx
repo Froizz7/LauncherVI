@@ -7,7 +7,8 @@ import { Spinner } from "@/components/ui/spinner"
 import { progressLabel, progressShare } from "@/components/shell/job-progress"
 import { useT as useT221 } from "@/i18n"
 import { shortCommit } from "@/lib/format"
-import { shortStageT, useT } from "@/lib/i18n"
+import { useT, useLocale } from "@/i18n"
+import { shortStageT } from "@/lib/labels"
 import { act } from "@/lib/api"
 import { allProjects, run, useAlias, useStore } from "@/lib/store"
 import type { ModConflictReport, PlayNext, Project, Snapshot } from "@/lib/types"
@@ -56,7 +57,7 @@ export function actionState(p: Project, snap: Snapshot, name: (p: Project) => st
 }
 
 export function InstallAction({ project: p, needsTrust }: { project: Project; needsTrust: boolean }) {
-  const { t } = useT()
+  const t = useT()
   const [askTrust, setAskTrust] = useState(false)
   const [checked, setChecked] = useState(false)
   const startInstall = async () => {
@@ -70,18 +71,18 @@ export function InstallAction({ project: p, needsTrust }: { project: Project; ne
   return (
     <>
       <Button variant="primary" size="lg" onClick={() => void startInstall()}>
-        {p.kind === "local_src" ? <Hammer /> : <Download />} {p.kind === "local_src" ? t.buildBtn : t.install}
+        {p.kind === "local_src" ? <Hammer /> : <Download />} {p.kind === "local_src" ? t("legacy.buildBtn") : t("common.install")}
       </Button>
-      <Dialog open={askTrust} onOpenChange={setAskTrust} title={t.trustTitle}>
+      <Dialog open={askTrust} onOpenChange={setAskTrust} title={t("dialogs.trust.title")}>
         <div className="space-y-4">
-          <p className="text-body text-fg-2">{t.trustBody}</p>
+          <p className="text-body text-fg-2">{t("legacy.trustBody")}</p>
           {p.web_url && <p className="font-mono text-caption text-fg-3 break-all">{p.web_url}</p>}
           <label className="flex cursor-pointer items-center gap-2 text-body text-fg">
             <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
-            <span>{t.trustConfirm}</span>
+            <span>{t("legacy.trustConfirm")}</span>
           </label>
           <div className="flex justify-end gap-2">
-            <Button size="sm" variant="ghost" onClick={() => setAskTrust(false)}>{t.cancelBtn}</Button>
+            <Button size="sm" variant="ghost" onClick={() => setAskTrust(false)}>{t("common.cancel")}</Button>
             <Button
               size="sm"
               variant="primary"
@@ -92,7 +93,7 @@ export function InstallAction({ project: p, needsTrust }: { project: Project; ne
                 await run({ type: "install", repo: p.repo })
               }}
             >
-              {t.install}
+              {t("common.install")}
             </Button>
           </div>
         </div>
@@ -145,7 +146,7 @@ export function PrimaryAction({ project: p }: { project: Project }) {
   const snap = useStore((s) => s.snap)!
   const open = useStore((s) => s.open)
   const alias = useAlias()
-  const { lang, t } = useT()
+  const lang = useLocale() === "fr" ? "fr" : "en"; const t = useT()
   const t221 = useT221()
   const state = actionState(p, snap, (q) => alias(q).name)
   switch (state.kind) {
@@ -172,13 +173,13 @@ export function PrimaryAction({ project: p }: { project: Project }) {
     case "waiting":
       return (
         <Button variant="primary" size="lg" disabled>
-          <Spinner className="text-white" /> {t.waiting}
+          <Spinner className="text-white" /> {t("library.action.waiting")}
         </Button>
       )
     case "setup":
       return (
         <Button variant="primary" size="lg" onClick={() => open({ kind: "setup", repo: p.repo })}>
-          <Wrench /> {t.setUp}
+          <Wrench /> {t("library.action.setUp")}
         </Button>
       )
     case "install": {
@@ -192,15 +193,15 @@ export function PrimaryAction({ project: p }: { project: Project }) {
           {p.runnable &&
             (needsFiles ? (
               <Button variant="primary" size="lg" onClick={() => open({ kind: "setup", repo: p.repo })}>
-                <Wrench /> {t.setUp}
+                <Wrench /> {t("library.action.setUp")}
               </Button>
             ) : (
               <Button variant="primary" size="lg" onClick={() => void startPlay(p.repo)}>
-                <Play className="fill-current" /> {t.play}
+                <Play className="fill-current" /> {t("common.play")}
               </Button>
             ))}
           <UpdateButton repo={p.repo} variant="update" size="lg">
-            <RefreshCw /> {t.updateBtn}
+            <RefreshCw /> {t("common.update")}
           </UpdateButton>
         </>
       )
@@ -208,19 +209,19 @@ export function PrimaryAction({ project: p }: { project: Project }) {
     case "play":
       return (
         <Button variant="primary" size="lg" onClick={() => void startPlay(p.repo)}>
-          <Play className="fill-current" /> {t.play}
+          <Play className="fill-current" /> {t("common.play")}
         </Button>
       )
     case "stop":
       return (
         <Button variant="danger" size="lg" onClick={() => void run({ type: "stop" })}>
-          <Square /> {t.stop}
+          <Square /> {t("common.stop")}
         </Button>
       )
     case "nothing":
       return (
         <Button variant="secondary" size="lg" disabled>
-          {t.built}
+          {t("library.action.built")}
         </Button>
       )
   }
@@ -230,7 +231,7 @@ export function ActionNote({ project: p }: { project: Project }) {
   const snap = useStore((s) => s.snap)!
   const setTab = useStore((s) => s.setTab)
   const alias = useAlias()
-  const { t } = useT()
+  const t = useT()
   const t221 = useT221()
   const state = actionState(p, snap, (q) => alias(q).name)
   const link = (label: string, onClick: () => void) => (
@@ -241,45 +242,45 @@ export function ActionNote({ project: p }: { project: Project }) {
   let text: React.ReactNode
   switch (state.kind) {
     case "busy":
-      text = <>{snap.job.stage} · {link(t.openConsole, () => setTab("activity"))}</>
+      text = <>{snap.job.stage} · {link(t("legacy.openConsole"), () => setTab("activity"))}</>
       break
     case "queued":
       text = link(t221("library.action.queued"), () => void run({ type: "unqueue", repo: p.repo }))
       break
     case "waiting":
-      text = <>{t.waiting}: {state.other}</>
+      text = <>{t("library.action.waiting")}: {state.other}</>
       break
     case "setup":
-      text = state.reason === "game" ? t.chooseGameFolder : `${t.missingTools}: ${state.reason}`
+      text = state.reason === "game" ? t("legacy.chooseGameFolder") : `${t("hardware.value.missing")}: ${state.reason}`
       break
     case "install":
-      text = t.setupReadyInstall
+      text = t("dialogs.setup.titleInstall")
       break
     case "update":
-      text = <>{t.newBuildOut}</>
+      text = <>{t("legacy.newBuildOut")}</>
       break
     case "play":
       text =
         snap.job.failed && snap.job.repo === p.repo ? (
           <>
-            {snap.job.stage} · {link(t.fixVerify, () => void run({ type: "fix", repo: p.repo }))} · {link(t.openConsole, () => setTab("activity"))}
+            {snap.job.stage} · {link(t("legacy.fixVerify"), () => void run({ type: "fix", repo: p.repo }))} · {link(t("legacy.openConsole"), () => setTab("activity"))}
           </>
         ) : p.activity ? (
-          [p.activity.updated_ago, p.activity.last_run ? `${t.lastPlayed} ${p.activity.last_run}` : p.activity.pending].filter(Boolean).join(" · ")
+          [p.activity.updated_ago, p.activity.last_run ? `${t("library.details.lastPlayed")} ${p.activity.last_run}` : p.activity.pending].filter(Boolean).join(" · ")
         ) : null
       break
     case "stop":
-      text = <>{link(t.openConsole, () => setTab("activity"))}</>
+      text = <>{link(t("legacy.openConsole"), () => setTab("activity"))}</>
       break
     case "nothing":
-      text = t.built
+      text = t("library.action.built")
       break
   }
   const restore =
     p.previous_build !== null && (state.kind === "update" || state.kind === "play") ? (
       <p className="text-caption text-fg-3">
         {link(
-          p.previous_build ? `${t.restorePrev} (${shortCommit(p.previous_build)})` : t.restorePrev,
+          p.previous_build ? `${t("library.note.restore")} (${shortCommit(p.previous_build)})` : t("library.note.restore"),
           () => void run({ type: "rollback", repo: p.repo }),
         )}
       </p>

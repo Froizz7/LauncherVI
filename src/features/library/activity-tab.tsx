@@ -6,13 +6,13 @@ import { Dialog } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { copyText, getBackend, openUrl, saveFile } from "@/lib/api"
-import { useT } from "@/lib/i18n"
+import { useT, useLocale } from "@/i18n"
 import { run, useStore } from "@/lib/store"
 import type { BenchShare, Project, ReportView } from "@/lib/types"
 
 function ReportBar({ project }: { project: Project }) {
   const [busy, setBusy] = useState(false)
-  const { t } = useT()
+  const t = useT()
   const fetchReport = async () => {
     setBusy(true)
     try {
@@ -23,18 +23,18 @@ function ReportBar({ project }: { project: Project }) {
   }
   return (
     <div className="space-y-2 rounded-lg border border-line bg-fill-1 p-3">
-      <p className="text-caption text-fg-2">{t.reportHint}</p>
+      <p className="text-caption text-fg-2">{t("legacy.reportHint")}</p>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="ghost" disabled={busy} onClick={async () => { const r = await fetchReport(); if (r) void openUrl(r.launcher_url) }}>
-          {t.reportToLauncher}
+          {t("legacy.reportToLauncher")}
         </Button>
         {project.repo.split("/").length === 2 && !project.repo.includes("://") && (
           <Button size="sm" variant="ghost" disabled={busy} onClick={async () => { const r = await fetchReport(); if (r?.build_url) void openUrl(r.build_url) }}>
-            {t.reportToProject} {project.name}
+            {t("legacy.reportToProject")} {project.name}
           </Button>
         )}
-        <Button size="sm" variant="ghost" disabled={busy} onClick={async () => { const r = await fetchReport(); if (r) void copyText(r.text).then(() => toast.success(t.copy)) }}>
-          <Copy /> {t.copyReport}
+        <Button size="sm" variant="ghost" disabled={busy} onClick={async () => { const r = await fetchReport(); if (r) void copyText(r.text).then(() => toast.success(t("common.copy"))) }}>
+          <Copy /> {t("library.report.copy")}
         </Button>
       </div>
     </div>
@@ -42,7 +42,7 @@ function ReportBar({ project }: { project: Project }) {
 }
 
 function FailureHint({ lines }: { lines: string[] }) {
-  const { lang } = useT()
+  const lang = useLocale() === "fr" ? "fr" : "en"
   const joined = lines.join("\n")
   let hint: string | null = null
   if (/0x8a15002b|-1978335189/i.test(joined)) {
@@ -69,7 +69,7 @@ export function ActivityTab({ project }: { project: Project }) {
   const snapJob = useStore((s) => s.snap!.job)
   const job = project.build_job ?? (snapJob.repo === project.repo ? snapJob : snapJob)
   const logRepo = project.build_job ? project.repo : null
-  const { lang, t } = useT()
+  const lang = useLocale() === "fr" ? "fr" : "en"; const t = useT()
   const [lines, setLines] = useState<string[]>([])
   const [omitted, setOmitted] = useState(0)
   const [cmdInput, setCmdInput] = useState("")
@@ -97,7 +97,7 @@ export function ActivityTab({ project }: { project: Project }) {
   useEffect(() => {
     if (stick.current && box.current) box.current.scrollTop = box.current.scrollHeight
   }, [lines])
-  const status = !job.stage ? t.nothingRunning : job.stage
+  const status = !job.stage ? t("library.activity.nothing") : job.stage
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
@@ -105,14 +105,14 @@ export function ActivityTab({ project }: { project: Project }) {
         <p className={job.failed ? "text-body text-bad" : "text-body text-fg-2"}>{status}</p>
         <div className="ml-auto flex gap-1">
           {!job.running && project.installed && (
-            <Button size="sm" variant="ghost" title={t.fixVerifyTip} onClick={() => void run({ type: "fix", repo: project.repo })}>
-              <Wrench /> {t.fixVerify}
+            <Button size="sm" variant="ghost" title={t("library.activity.fixTitle")} onClick={() => void run({ type: "fix", repo: project.repo })}>
+              <Wrench /> {t("legacy.fixVerify")}
             </Button>
           )}
           {job.stoppable && (
-            <Button size="sm" variant="danger" onClick={() => void run({ type: "stop" })}><Square /> {t.stop}</Button>
+            <Button size="sm" variant="danger" onClick={() => void run({ type: "stop" })}><Square /> {t("common.stop")}</Button>
           )}
-          <Button size="sm" variant="ghost" disabled={!lines.length} onClick={() => void copyText(lines.join("\n")).then(() => toast.success(t.copy))}><Copy /> {t.copy}</Button>
+          <Button size="sm" variant="ghost" disabled={!lines.length} onClick={() => void copyText(lines.join("\n")).then(() => toast.success(t("common.copy")))}><Copy /> {t("common.copy")}</Button>
           <Button
             size="sm"
             variant="ghost"
@@ -122,14 +122,14 @@ export function ActivityTab({ project }: { project: Project }) {
               if (path) void run({ type: "export_log", path }, "Saved")
             }}
           >
-            <Download /> {t.export}
+            <Download /> {t("common.export")}
           </Button>
         </div>
       </div>
       {job.failed && !job.running && <FailureHint lines={lines} />}
       {job.failed && !job.running && <ReportBar project={project} />}
       {omitted > 0 && <p className="text-caption text-fg-3">{omitted} earlier lines trimmed.</p>}
-      <p className="text-caption text-fg-3">{t.fixVerifyExplain}</p>
+      <p className="text-caption text-fg-3">{t("legacy.fixVerifyExplain")}</p>
       <pre
         ref={box}
         data-selectable
@@ -139,7 +139,7 @@ export function ActivityTab({ project }: { project: Project }) {
         }}
         className="h-[420px] overflow-auto rounded-lg border border-line bg-black/35 p-4 font-mono text-caption leading-5 whitespace-pre-wrap text-fg-2"
       >
-        {lines.length ? lines.join("\n") : <span className="text-fg-4">{t.noActivityLog}</span>}
+        {lines.length ? lines.join("\n") : <span className="text-fg-4">{t("library.activity.empty")}</span>}
       </pre>
       {job.running && job.can_send_input && (
         <form
@@ -169,7 +169,7 @@ export function ActivityTab({ project }: { project: Project }) {
 }
 
 function SessionReports({ project }: { project: Project }) {
-  const { t } = useT()
+  const t = useT()
   const [share, setShare] = useState<{ at: number; data: BenchShare } | null>(null)
   const sessions = [...(project.sessions ?? [])].reverse()
 
@@ -184,9 +184,9 @@ function SessionReports({ project }: { project: Project }) {
 
   return (
     <div className="space-y-3 rounded-lg border border-line bg-fill-1 p-4">
-      <h3 className="text-body font-semibold text-fg">{t.sessionsTitle}</h3>
+      <h3 className="text-body font-semibold text-fg">{t("legacy.sessionsTitle")}</h3>
       {sessions.length === 0 ? (
-        <p className="text-caption text-fg-3">{t.sessionsEmpty}</p>
+        <p className="text-caption text-fg-3">{t("legacy.sessionsEmpty")}</p>
       ) : (
         <div className="divide-y divide-line rounded-lg border border-line bg-bg-1">
           {sessions.slice(0, 10).map((s) => (
@@ -208,28 +208,28 @@ function SessionReports({ project }: { project: Project }) {
               </div>
               {s.b && (
                 <Button size="sm" variant="secondary" onClick={() => void openShare(s.at)}>
-                  <Share2 /> {t.shareSessionBtn}
+                  <Share2 /> {t("bench.report.share")}
                 </Button>
               )}
             </div>
           ))}
         </div>
       )}
-      <Dialog open={!!share} onOpenChange={(o) => !o && setShare(null)} title={t.shareSessionTitle}>
+      <Dialog open={!!share} onOpenChange={(o) => !o && setShare(null)} title={t("legacy.shareSessionTitle")}>
         {share && (
           <div className="space-y-3">
-            <p className="text-caption text-fg-2">{t.shareSessionHint}</p>
+            <p className="text-caption text-fg-2">{t("legacy.shareSessionHint")}</p>
             <pre className="max-h-56 overflow-auto rounded-lg border border-line bg-black/35 p-3 font-mono text-caption text-fg-2" data-selectable>
               {share.data.pretty}
             </pre>
             <div className="flex flex-wrap justify-end gap-2">
               {share.data.log_ready && (
                 <Button size="sm" variant="ghost" onClick={() => void run({ type: "bench_save_log", repo: project.repo, at: share.at })}>
-                  {t.saveLogBtn}
+                  {t("saves.logBtn")}
                 </Button>
               )}
               <Button size="sm" variant="primary" onClick={() => void openUrl(share.data.url)}>
-                {t.openGithubIssue}
+                {t("legacy.openGithubIssue")}
               </Button>
             </div>
           </div>

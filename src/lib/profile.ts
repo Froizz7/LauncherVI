@@ -1,9 +1,10 @@
 import { toast } from "sonner"
 import { setBackdrop, setBackdropRotateSec, useBackdropChoice, useBackdropRotateSec, type BackdropChoice } from "@/lib/backdrops"
-import type { Lang } from "@/lib/i18n"
 import { allProjects, run, useStore, type UiMode } from "@/lib/store"
 import { setTheme, useTheme, type Theme } from "@/lib/theme"
 import type { Graphics, LocalImportItem, Project, Snapshot } from "@/lib/types"
+
+type Lang = "en" | "fr"
 
 interface LocalBuildExport {
   name: string

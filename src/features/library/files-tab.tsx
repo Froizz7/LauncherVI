@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button"
 import { Markdown } from "@/components/ui/markdown"
 import { Spinner } from "@/components/ui/spinner"
 import { act, getBackend, openUrl } from "@/lib/api"
-import { shortStageT, useT } from "@/lib/i18n"
+import { useT, useLocale } from "@/i18n"
+import { shortStageT } from "@/lib/labels"
 import { run, useStore } from "@/lib/store"
 import type { Project, ProjectFileContent, ProjectFileEntry, ProjectFilesView } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -41,7 +42,7 @@ const filesCache = new Map<string, ProjectFilesView>()
 export function FilesTab({ project: p }: { project: Project }) {
   const snap = useStore((s) => s.snap)!
   const screenshot = useStore((s) => s.screenshot)
-  const { lang, t } = useT()
+  const lang = useLocale() === "fr" ? "fr" : "en"; const t = useT()
   const cachedView = filesCache.get(p.repo) ?? null
   const [data, setData] = useState<ProjectFilesView | null>(cachedView)
   const [loading, setLoading] = useState(!cachedView)
@@ -137,7 +138,7 @@ export function FilesTab({ project: p }: { project: Project }) {
   }
 
   if (screenshot) {
-    return <p className="text-body text-fg-3">{t.hiddenInScreenshot}</p>
+    return <p className="text-body text-fg-3">{t("legacy.hiddenInScreenshot")}</p>
   }
 
   const githubUrl = data?.github_url ?? p.web_url
@@ -150,7 +151,7 @@ export function FilesTab({ project: p }: { project: Project }) {
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center gap-2 text-caption text-fg-3">
             <FolderOpen className="size-3.5 shrink-0" />
-            <span>{t.localFolderLabel}</span>
+            <span>{t("legacy.localFolderLabel")}</span>
           </div>
           <p className="truncate font-mono text-secondary text-fg" data-selectable>
             {data?.root ?? p.local_path ?? p.repo}
@@ -160,12 +161,12 @@ export function FilesTab({ project: p }: { project: Project }) {
         <div className="flex flex-wrap items-center gap-2">
           {githubUrl && (
             <Button size="sm" variant="secondary" onClick={() => void openUrl(githubUrl)}>
-              <ExternalLink /> {t.openRepo}
+              <ExternalLink /> {t("library.hero.openRepo")}
             </Button>
           )}
           {p.compiled_path && (
             <Button size="sm" variant="secondary" onClick={() => void run({ type: "open", what: "build_dir", repo: p.repo })}>
-              <Hammer /> {t.openCompiledBtn}
+              <Hammer /> {t("legacy.openCompiledBtn")}
             </Button>
           )}
           <Button
@@ -174,31 +175,31 @@ export function FilesTab({ project: p }: { project: Project }) {
             disabled={data ? !data.exists : !p.installed && p.kind !== "local_src"}
             onClick={() => void run({ type: "open", what: "project_folder", repo: p.repo })}
           >
-            <FolderOpen /> {t.openFolder}
+            <FolderOpen /> {t("common.openFolder")}
           </Button>
         </div>
       </div>
 
       {loading ? (
         <div className="flex items-center gap-2 py-8 text-secondary text-fg-3">
-          <Spinner /> {t.checking}
+          <Spinner /> {t("common.checking")}
         </div>
       ) : error ? (
         <p className="text-body text-bad">{error}</p>
       ) : !data?.exists ? (
         <div className="rounded-xl border border-line bg-fill-1 px-5 py-6 text-secondary text-fg-3">
-          {t.folderMissing}
+          {t("legacy.folderMissing")}
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
           <div className="flex max-h-[540px] flex-col overflow-hidden rounded-xl border border-line bg-fill-1">
             <div className="flex items-center justify-between border-b border-line px-3.5 py-2.5">
-              <span className="text-caption font-semibold text-fg-2 uppercase">{t.filesListTitle}</span>
+              <span className="text-caption font-semibold text-fg-2 uppercase">{t("legacy.filesListTitle")}</span>
               <span className="text-caption text-fg-3 tabular-nums">{data.entries.length}</span>
             </div>
             <div className="flex-1 divide-y divide-line/60 overflow-y-auto">
               {data.entries.length === 0 ? (
-                <p className="px-3.5 py-4 text-caption text-fg-3">{t.noFilesAvailable}</p>
+                <p className="px-3.5 py-4 text-caption text-fg-3">{t("legacy.noFilesAvailable")}</p>
               ) : (
                 data.entries.map((entry) => {
                   const runnable = !entry.is_dir && isScriptPath(entry.rel_path)
@@ -228,8 +229,8 @@ export function FilesTab({ project: p }: { project: Project }) {
                         <button
                           type="button"
                           disabled={job.running}
-                          title={t.runScriptBtn}
-                          aria-label={`${t.runScriptBtn} ${entry.rel_path}`}
+                          title={t("settings.developer.harness.run")}
+                          aria-label={`${t("settings.developer.harness.run")} ${entry.rel_path}`}
                           onClick={() => void runScript(entry.rel_path)}
                           className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-md border border-line bg-fill-2 text-ok transition-colors hover:border-ok/40 hover:bg-ok/15 disabled:cursor-not-allowed disabled:opacity-40"
                         >
@@ -246,14 +247,14 @@ export function FilesTab({ project: p }: { project: Project }) {
           <div className="flex max-h-[540px] flex-col overflow-hidden rounded-xl border border-line bg-fill-1">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2">
               <span className="min-w-0 flex-1 truncate font-mono text-caption font-medium text-fg-2">
-                {preview?.rel_path ?? t.readmePreview}
+                {preview?.rel_path ?? t("legacy.readmePreview")}
               </span>
               <div className="flex items-center gap-2">
-                {preview?.truncated && <span className="text-[11px] text-warn">{t.fileTruncated}</span>}
+                {preview?.truncated && <span className="text-[11px] text-warn">{t("legacy.fileTruncated")}</span>}
                 {preview && previewIsMd && (
                   <Button size="sm" variant="ghost" onClick={() => setRawMd((v) => !v)}>
                     {rawMd ? <Eye className="size-3.5" /> : <Code2 className="size-3.5" />}
-                    {rawMd ? t.renderedViewBtn : t.rawViewBtn}
+                    {rawMd ? t("legacy.renderedViewBtn") : t("legacy.rawViewBtn")}
                   </Button>
                 )}
                 {preview && previewIsScript && (
@@ -264,7 +265,7 @@ export function FilesTab({ project: p }: { project: Project }) {
                     onClick={() => void runScript(preview.rel_path)}
                   >
                     {thisRepoBusy ? <Spinner className="size-3.5 text-white" /> : <Play className="size-3.5 fill-current" />}
-                    {t.runScriptBtn}
+                    {t("settings.developer.harness.run")}
                   </Button>
                 )}
               </div>
@@ -272,7 +273,7 @@ export function FilesTab({ project: p }: { project: Project }) {
             <div className="flex-1 overflow-y-auto p-4">
               {loadingFile ? (
                 <div className="flex items-center gap-2 text-secondary text-fg-3">
-                  <Spinner /> {t.checking}
+                  <Spinner /> {t("common.checking")}
                 </div>
               ) : preview ? (
                 previewIsMd && !rawMd ? (
@@ -283,7 +284,7 @@ export function FilesTab({ project: p }: { project: Project }) {
                   </pre>
                 )
               ) : (
-                <p className="text-secondary text-fg-3">{t.noFilesAvailable}</p>
+                <p className="text-secondary text-fg-3">{t("legacy.noFilesAvailable")}</p>
               )}
             </div>
           </div>
@@ -295,7 +296,7 @@ export function FilesTab({ project: p }: { project: Project }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-caption font-medium text-fg">
               <Terminal className="size-3.5 text-accent-fg" />
-              <span>{t.scriptConsoleTitle}</span>
+              <span>{t("legacy.scriptConsoleTitle")}</span>
               {job.stage && (
                 <span className={cn("rounded-full px-2 py-0.5 text-[11px]", job.failed ? "bg-bad/15 text-bad" : job.running ? "bg-accent-soft text-accent-fg" : "bg-ok/15 text-ok")}>
                   {shortStageT(job.stage, lang)}
@@ -304,7 +305,7 @@ export function FilesTab({ project: p }: { project: Project }) {
             </div>
             {job.stoppable && (
               <Button size="sm" variant="danger" onClick={() => void run({ type: "stop" })}>
-                <Square /> {t.stop}
+                <Square /> {t("common.stop")}
               </Button>
             )}
           </div>
@@ -313,7 +314,7 @@ export function FilesTab({ project: p }: { project: Project }) {
             data-selectable
             className="max-h-52 overflow-auto rounded-lg border border-line bg-black/40 p-3 font-mono text-[11.5px] leading-5 whitespace-pre-wrap text-fg-2"
           >
-            {logLines.slice(-150).join("\n") || t.checking}
+            {logLines.slice(-150).join("\n") || t("common.checking")}
           </pre>
         </div>
       )}

@@ -2125,6 +2125,9 @@ mod tests {
                 extra: is_extra("larp-v1.2.3-windows-UPDATE.zip"),
             },
         ];
-        assert_eq!(decide(&files, Some(Vendor::Nvidia)), (Some(0), Decision::Only));
+        assert_eq!(
+            decide(&files, Some(Vendor::Nvidia)),
+            (Some(0), Decision::Only)
+        );
     }
 }

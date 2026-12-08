@@ -53,6 +53,9 @@ jobs:
       - name: Type-check the UI
         run: pnpm exec tsc -b
 
+      - name: Test the UI
+        run: pnpm exec vitest run
+
       # The Rust crate embeds dist/ at compile time, so the UI is built before the tests.
       - name: Build the UI
         run: pnpm exec vite build

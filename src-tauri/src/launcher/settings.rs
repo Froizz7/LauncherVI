@@ -1,4 +1,4 @@
-﻿//! The player's settings: Saved, presets, the graphics switches, MemorySaver and OutputResolution.
+//! The player's settings: Saved, presets, the graphics switches, MemorySaver and OutputResolution.
 
 use super::*;
 
@@ -743,4 +743,3 @@ pub(crate) fn project_launch_overrides_are_independent_and_can_be_empty() {
         .1
         .contains("VICTORY_TEXTURE_DROP_MIPS"));
 }
-

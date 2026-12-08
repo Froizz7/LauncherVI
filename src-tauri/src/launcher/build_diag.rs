@@ -72,7 +72,12 @@ pub(crate) enum FailedBuild {
 /// What follows a failed build whose error (after [`explain_build_failure`]) is `error`:
 /// `old_back` when the update's earlier build was put back, `looked_before` when the release
 /// was already looked for because the source was found unbuildable before the build.
-pub(crate) fn failed_build(error: &str, old_back: bool, looked_before: bool, log: &[String]) -> FailedBuild {
+pub(crate) fn failed_build(
+    error: &str,
+    old_back: bool,
+    looked_before: bool,
+    log: &[String],
+) -> FailedBuild {
     // The project's own code does not build (#361, #363, #374, #379): its maker's to fix.
     let broken = error == PROJECT_CODE_BROKEN;
     // An update that does not build leaves the build it replaced, which still plays.

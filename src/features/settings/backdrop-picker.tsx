@@ -5,7 +5,6 @@ import { Select } from "@/components/ui/select"
 import { useT } from "@/i18n"
 import { SHOTS } from "@/lib/backdrop-shots"
 import { type Backdrop, BACKDROPS, setBackdrop, setBackdropRotateSec, useBackdropChoice, useBackdropRotateSec } from "@/lib/backdrops"
-import { useT as useLegacyT } from "@/lib/i18n"
 import { useStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
@@ -20,7 +19,6 @@ const SHOT_GROUPS = SHOTS.reduce<{ name: string; shots: Backdrop[] }[]>((groups,
 /** Which GTA VI picture sits behind the library, or a new one each launch: the artwork, then the screenshots. */
 export function BackdropPicker() {
   const t = useT()
-  const { t: tLegacy } = useLegacyT()
   const choice = useBackdropChoice()
   const rotateSec = useBackdropRotateSec()
   const own = useStore((s) => (s.snap?.backgrounds.length ?? 0) > 0)
@@ -76,21 +74,21 @@ export function BackdropPicker() {
         label={
           <span className="inline-flex items-center gap-2">
             <Clock className="size-4 text-fg-3" />
-            {tLegacy.settingsAutoRotate}
+            {t("legacy.settingsAutoRotate")}
           </span>
         }
-        hint={tLegacy.settingsAutoRotateHint}
+        hint={t("legacy.settingsAutoRotateHint")}
       >
         <Select
-          label={tLegacy.settingsAutoRotateInterval}
+          label={t("legacy.settingsAutoRotateInterval")}
           value={String(rotateSec)}
           onChange={(v) => setBackdropRotateSec(Number(v))}
           options={[
-            { value: "0", label: tLegacy.settingsAutoRotateOff },
+            { value: "0", label: t("legacy.settingsAutoRotateOff") },
             { value: "15", label: "15 s" },
             { value: "30", label: "30 s" },
-            { value: "60", label: tLegacy.settingsAutoRotate1min },
-            { value: "300", label: tLegacy.settingsAutoRotate5min },
+            { value: "60", label: t("legacy.settingsAutoRotate1min") },
+            { value: "300", label: t("legacy.settingsAutoRotate5min") },
           ]}
           className="h-8 w-40"
         />

@@ -3,7 +3,7 @@ import { useRef } from "react"
 import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
 import { Tooltip } from "@/components/ui/tooltip"
-import { useT } from "@/lib/i18n"
+import { useT } from "@/i18n"
 import { useStore, type View } from "@/lib/store"
 import { pawsUnlocked, unlockPaws } from "@/lib/theme"
 import { cn } from "@/lib/utils"
@@ -17,23 +17,23 @@ export function Rail() {
   const screenshot = useStore((s) => s.screenshot)
   const setScreenshot = useStore((s) => s.setScreenshot)
   const open = useStore((s) => s.open)
-  const { t } = useT()
+  const t = useT()
   const clicks = useRef(0)
 
   const onLogo = () => {
     clicks.current += 1
     if (clicks.current < 7 || pawsUnlocked()) return
     unlockPaws()
-    toast.success("Paws unlocked in Settings -> Appearance.")
+    toast.success(t("shell.unlocked"))
   }
 
   const job = snap?.job
   const nav: { id: View; label: string; icon: React.ReactNode; badge?: boolean }[] = [
-    { id: "dashboard", label: t.navOverview, icon: <Play className="fill-current" /> },
-    { id: "library", label: t.navLibrary, icon: <Layers /> },
-    { id: "build", label: t.navBuild, icon: <Hammer /> },
-    { id: "tools", label: t.navTools, icon: <Wrench />, badge: !!(job && (job.running || job.failed) && job.stage !== "Playing") },
-    { id: "storage", label: t.navStorage, icon: <HardDrive /> },
+    { id: "dashboard", label: t("legacy.navOverview"), icon: <Play className="fill-current" /> },
+    { id: "library", label: t("shell.nav.library"), icon: <Layers /> },
+    { id: "build", label: t("legacy.navBuild"), icon: <Hammer /> },
+    { id: "tools", label: t("legacy.navTools"), icon: <Wrench />, badge: !!(job && (job.running || job.failed) && job.stage !== "Playing") },
+    { id: "storage", label: t("legacy.navStorage"), icon: <HardDrive /> },
   ]
 
   return (
@@ -48,7 +48,7 @@ export function Rail() {
         />
       </div>
 
-      <nav className="mt-1 flex flex-col items-center gap-1.5" aria-label="Workspace">
+      <nav className="mt-1 flex flex-col items-center gap-1.5" aria-label={t("shell.nav.label")}>
         {nav.map((item) => {
           const active = view === item.id
           return (
@@ -78,10 +78,10 @@ export function Rail() {
         })}
 
         {!screenshot && (
-          <Tooltip label={t.navImport} side="right">
+          <Tooltip label={t("shell.list.import")} side="right">
             <button
               type="button"
-              aria-label={t.navImport}
+              aria-label={t("shell.list.import")}
               onClick={() => open({ kind: "import" })}
               className="mt-1 grid size-10 cursor-pointer place-items-center rounded-lg text-fg-3 transition-colors hover:bg-fill-2 hover:text-fg [&_svg]:size-[18px]"
             >
@@ -92,10 +92,10 @@ export function Rail() {
       </nav>
 
       <div className="mt-auto flex flex-col items-center gap-1.5">
-        <Tooltip label={screenshot ? t.screenshotOn : t.screenshotOff} side="right">
+        <Tooltip label={screenshot ? t("legacy.screenshotOn") : t("legacy.screenshotOff")} side="right">
           <button
             type="button"
-            aria-label="Screenshot mode"
+            aria-label={t("settings.privacy.screenshot")}
             onClick={() => setScreenshot(!screenshot)}
             className={cn(
               "grid size-10 cursor-pointer place-items-center rounded-lg transition-colors [&_svg]:size-[18px]",
@@ -106,10 +106,10 @@ export function Rail() {
           </button>
         </Tooltip>
 
-        <Tooltip label={t.navSettings} side="right">
+        <Tooltip label={t("shell.nav.settings")} side="right">
           <button
             type="button"
-            aria-label={t.navSettings}
+            aria-label={t("shell.nav.settings")}
             aria-current={view === "settings" ? "page" : undefined}
             onClick={() => setView("settings")}
             className={cn(

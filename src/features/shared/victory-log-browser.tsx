@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { act, copyText } from "@/lib/api"
 import { formatBytes } from "@/lib/format"
-import { useT } from "@/lib/i18n"
+import { useT, useLocale } from "@/i18n"
 import { useStore } from "@/lib/store"
 import type { VictoryLogEntry } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -19,7 +19,7 @@ interface Props {
 
 export function VictoryLogBrowser({ logs, title, emptyText, actions }: Props) {
   const screenshot = useStore((s) => s.screenshot)
-  const { lang, t } = useT()
+  const lang = useLocale() === "fr" ? "fr" : "en"; const t = useT()
 
   const [selectedLog, setSelectedLog] = useState<string | null>(null)
   const [logText, setLogText] = useState<string | null>(null)
@@ -176,8 +176,8 @@ export function VictoryLogBrowser({ logs, title, emptyText, actions }: Props) {
                   <ArrowDown />
                 </Button>
                 {logText && (
-                  <Button size="sm" variant="ghost" onClick={() => void copyText(logText).then(() => toast.success(t.copy))}>
-                    <Copy /> {t.copy}
+                  <Button size="sm" variant="ghost" onClick={() => void copyText(logText).then(() => toast.success(t("common.copy")))}>
+                    <Copy /> {t("common.copy")}
                   </Button>
                 )}
               </div>
@@ -190,7 +190,7 @@ export function VictoryLogBrowser({ logs, title, emptyText, actions }: Props) {
             >
               {loadingLog ? (
                 <div className="flex items-center gap-2 p-3 text-fg-3">
-                  <Spinner /> {t.checking}
+                  <Spinner /> {t("common.checking")}
                 </div>
               ) : !selectedLog ? (
                 <p className="p-3 text-fg-3">{lang === "fr" ? "Sélectionne un fichier à gauche." : "Select a log file on the left."}</p>

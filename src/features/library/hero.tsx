@@ -10,7 +10,8 @@ import { Tooltip } from "@/components/ui/tooltip"
 import { useT as useT221 } from "@/i18n"
 import { act, copyText, openUrl, pickFile } from "@/lib/api"
 import { fps, gpuText } from "@/lib/format"
-import { stageLabel, useT } from "@/lib/i18n"
+import { useT } from "@/i18n"
+import { stageLabel } from "@/lib/labels"
 import { run, useAlias, useStore } from "@/lib/store"
 import type { Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -26,7 +27,7 @@ export function leadSentence(summary: string): string | null {
 export function Hero({ project: p }: { project: Project }) {
   const snap = useStore((s) => s.snap)!
   const screenshot = useStore((s) => s.screenshot)
-  const { t } = useT()
+  const t = useT()
   const alias = useAlias()(p)
   const [renaming, setRenaming] = useState(false)
   const [draftName, setDraftName] = useState("")
@@ -34,14 +35,14 @@ export function Hero({ project: p }: { project: Project }) {
   const playing = snap.job.running && snap.job.stage === "Playing"
   const source =
     p.kind === "zip"
-      ? t.sourceZip
+      ? t("library.hero.imported")
       : p.kind === "local"
-        ? t.sourceLocal
+        ? t("legacy.sourceLocal")
         : p.kind === "local_src"
-          ? t.sourceLocalSrc
+          ? t("legacy.sourceLocalSrc")
           : p.custom
-            ? t.sourceLink
-            : t.sourceVip
+            ? t("library.hero.addedByLink")
+            : t("legacy.sourceVip")
   const lead = screenshot ? null : leadSentence(p.summary)
 
   const startRename = () => {
@@ -52,7 +53,7 @@ export function Hero({ project: p }: { project: Project }) {
   const commitRename = async () => {
     const clean = draftName.trim()
     if (!clean) return
-    await run({ type: "rename_custom", repo: p.repo, name: clean }, t.renamedToast)
+    await run({ type: "rename_custom", repo: p.repo, name: clean }, t("legacy.renamedToast"))
     setRenaming(false)
   }
 
@@ -74,7 +75,7 @@ export function Hero({ project: p }: { project: Project }) {
               {p.verified && (
                 <>
                   <span className="text-fg-4">·</span>
-                  <span className="inline-flex items-center gap-1"><BadgeCheck className="size-4" /> {t.verified}</span>
+                  <span className="inline-flex items-center gap-1"><BadgeCheck className="size-4" /> {t("library.hero.verified")}</span>
                 </>
               )}
             </p>
@@ -91,14 +92,14 @@ export function Hero({ project: p }: { project: Project }) {
                   value={draftName}
                   onChange={(e) => setDraftName(e.target.value)}
                   onKeyDown={(e) => e.key === "Escape" && setRenaming(false)}
-                  placeholder={t.renamePlaceholder}
+                  placeholder={t("legacy.renamePlaceholder")}
                   className="h-11 max-w-md font-display text-section font-semibold"
                 />
                 <Button type="submit" size="md" variant="primary" disabled={!draftName.trim()}>
-                  <Check /> {t.saveBtn}
+                  <Check /> {t("common.save")}
                 </Button>
                 <Button type="button" size="md" variant="ghost" onClick={() => setRenaming(false)}>
-                  <X /> {t.cancelBtn}
+                  <X /> {t("common.cancel")}
                 </Button>
               </form>
             ) : (
@@ -107,10 +108,10 @@ export function Hero({ project: p }: { project: Project }) {
                   {alias.name}
                 </h1>
                 {p.custom && !screenshot && (
-                  <Tooltip label={t.renameBtn}>
+                  <Tooltip label={t("legacy.renameBtn")}>
                     <button
                       type="button"
-                      aria-label={t.renameBtn}
+                      aria-label={t("legacy.renameBtn")}
                       onClick={startRename}
                       className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg border border-line bg-fill-1 text-fg-3 transition-colors hover:border-line-2 hover:bg-fill-2 hover:text-fg"
                     >
@@ -127,8 +128,8 @@ export function Hero({ project: p }: { project: Project }) {
         <div className="mt-6 flex items-center gap-2">
           <PrimaryAction project={p} />
           {p.web_url && !screenshot && (
-            <Tooltip label={t.openRepo}>
-              <Button variant="secondary" size="icon-lg" aria-label={t.openRepo} onClick={() => openUrl(p.web_url!).catch((error) => toast.error(String(error)))}>
+            <Tooltip label={t("library.hero.openRepo")}>
+              <Button variant="secondary" size="icon-lg" aria-label={t("library.hero.openRepo")} onClick={() => openUrl(p.web_url!).catch((error) => toast.error(String(error)))}>
                 <ExternalLink />
               </Button>
             </Tooltip>
@@ -144,21 +145,21 @@ export function Hero({ project: p }: { project: Project }) {
 }
 
 function Stats({ project: p }: { project: Project }) {
-  const { t } = useT()
+  const t = useT()
   const f = fps(p)
   const stats: { value: string; label: string; tip?: string }[] = []
-  if (f != null) stats.push({ value: `${f} fps`, label: t.statAverage })
+  if (f != null) stats.push({ value: `${f} fps`, label: t("library.hero.average") })
   if (p.render != null && (p.render > 0 || f != null))
-    stats.push({ value: `${Math.round(p.render * 100)}%`, label: t.statAccuracy, tip: t.statAccuracyTip })
+    stats.push({ value: `${Math.round(p.render * 100)}%`, label: t("library.hero.accuracy"), tip: t("library.hero.accuracyTip") })
   const stage = stageLabel(p.listing.stage, t)
-  if (stage) stats.push({ value: stage, label: t.statProgress })
+  if (stage) stats.push({ value: stage, label: t("legacy.statProgress") })
   if (p.listing.story != null && p.listing.story > 0)
-    stats.push({ value: `${Math.round(p.listing.story * 100)}%`, label: t.statStory })
+    stats.push({ value: `${Math.round(p.listing.story * 100)}%`, label: t("legacy.statStory") })
   if (p.listing.stability != null)
-    stats.push({ value: `${Math.round(p.listing.stability * 100)}%`, label: t.statStability })
-  if (p.gpu.length) stats.push({ value: gpuText(p.gpu), label: t.statMadeFor })
-  if (p.playtime) stats.push({ value: p.playtime, label: t.playtimeLabel })
-  if (p.personal_fps != null) stats.push({ value: `${p.personal_fps.toFixed(1)} fps`, label: t.personalFpsLabel })
+    stats.push({ value: `${Math.round(p.listing.stability * 100)}%`, label: t("legacy.statStability") })
+  if (p.gpu.length) stats.push({ value: gpuText(p.gpu), label: t("library.hero.madeFor") })
+  if (p.playtime) stats.push({ value: p.playtime, label: t("library.hero.playtime") })
+  if (p.personal_fps != null) stats.push({ value: `${p.personal_fps.toFixed(1)} fps`, label: t("legacy.personalFpsLabel") })
   if (!stats.length) return null
   return (
     <dl className="mt-6 flex flex-wrap items-stretch gap-y-3">
@@ -179,15 +180,15 @@ export function MoreMenu({ project: p, onRename }: { project: Project; onRename?
   const snap = useStore((s) => s.snap)!
   const open = useStore((s) => s.open)
   const screenshot = useStore((s) => s.screenshot)
-  const { t } = useT()
+  const t = useT()
   const t221 = useT221()
   const busy = snap.job.running
   const warning = useUpdateWarning(p.repo)
   return (
     <Menu>
-      <Tooltip label={t.moreMenu}>
+      <Tooltip label={t("library.hero.more")}>
         <MenuTrigger asChild>
-          <Button variant="secondary" size="icon-lg" aria-label={t.moreMenu}>
+          <Button variant="secondary" size="icon-lg" aria-label={t("library.hero.more")}>
             <MoreHorizontal />
           </Button>
         </MenuTrigger>
@@ -203,17 +204,17 @@ export function MoreMenu({ project: p, onRename }: { project: Project; onRename?
         )}
         {p.installed && !p.standalone && p.kind !== "local" && (
           <MenuItem disabled={busy || !snap.files.ok} onSelect={() => void run({ type: "warm", repo: p.repo })}>
-            <Wrench /> {t.warmShadersBtn}
+            <Wrench /> {t("legacy.warmShadersBtn")}
           </MenuItem>
         )}
         {p.installed && !p.standalone && !screenshot && (
-          <MenuItem disabled={busy || !snap.files.ok} onSelect={() => void run({ type: "deploy_to_game_dir", repo: p.repo }, t.deployToGameDirSuccess)}>
-            <Copy /> {t.deployToGameDir}
+          <MenuItem disabled={busy || !snap.files.ok} onSelect={() => void run({ type: "deploy_to_game_dir", repo: p.repo }, t("legacy.deployToGameDirSuccess"))}>
+            <Copy /> {t("legacy.deployToGameDir")}
           </MenuItem>
         )}
         {p.compiled_path && !screenshot && (
           <MenuItem onSelect={() => void run({ type: "open", what: "build_dir", repo: p.repo })}>
-            <FolderOpen /> {t.openCompiledBtn}
+            <FolderOpen /> {t("legacy.openCompiledBtn")}
           </MenuItem>
         )}
         {p.installed && p.kind !== "local" && <MenuSeparator />}
@@ -226,19 +227,19 @@ export function MoreMenu({ project: p, onRename }: { project: Project; onRename?
         <MenuSeparator />
         {onRename && (
           <MenuItem onSelect={onRename}>
-            <Pencil /> {t.renameBtn}
+            <Pencil /> {t("legacy.renameBtn")}
           </MenuItem>
         )}
         {p.custom && !screenshot && (
           <MenuItem onSelect={() => open({ kind: "properties", repo: p.repo })}>
-            <SlidersHorizontal /> {t.propertiesBtn}
+            <SlidersHorizontal /> {t("legacy.propertiesBtn")}
           </MenuItem>
         )}
         {p.kind === "local" && !screenshot && (
           <MenuItem
             disabled={busy}
             onSelect={async () => {
-              const picked = await pickFile(t.replaceExeBtn, [{ name: "Archive / Executable", extensions: ["zip", "7z", "rar", "exe"] }])
+              const picked = await pickFile(t("legacy.replaceExeBtn"), [{ name: "Archive / Executable", extensions: ["zip", "7z", "rar", "exe"] }])
               if (!picked) return
               try {
                 const res = await act<{ path: string; files?: number; version?: string | null }>({
@@ -246,14 +247,14 @@ export function MoreMenu({ project: p, onRename }: { project: Project; onRename?
                   repo: p.repo,
                   file_path: picked,
                 })
-                toast.success(res.version ? `${t.replaceExeDone} (${res.version})` : t.replaceExeDone)
+                toast.success(res.version ? `${t("legacy.replaceExeDone")} (${res.version})` : t("legacy.replaceExeDone"))
                 await useStore.getState().refresh()
               } catch (e) {
                 toast.error(String(e))
               }
             }}
           >
-            <RefreshCw /> {t.replaceExeBtn}
+            <RefreshCw /> {t("legacy.replaceExeBtn")}
           </MenuItem>
         )}
         {p.installed && p.own_launcher && (
@@ -263,52 +264,52 @@ export function MoreMenu({ project: p, onRename }: { project: Project; onRename?
         )}
         {p.installed && p.kind === "git" && (
           <MenuItem disabled={p.checking} onSelect={() => void run({ type: "check_repo", repo: p.repo })}>
-            <RefreshCw /> {t.checkUpdates}
+            <RefreshCw /> {t("library.menu.checkUpdates")}
           </MenuItem>
         )}
         {p.installed && (p.kind === "git" || p.kind === "local_src") && (
           <MenuItem disabled={busy} onSelect={warning.ask}>
-            <RotateCcw /> {t.reinstall}
+            <RotateCcw /> {t("library.menu.reinstall")}
           </MenuItem>
         )}
         {p.personal_fps != null && (
           <MenuItem disabled={busy} onSelect={() => void run({ type: "reset_personal_fps", repo: p.repo })}>
-            <RotateCcw /> {t.resetPersonalFps}
+            <RotateCcw /> {t("legacy.resetPersonalFps")}
           </MenuItem>
         )}
         {!screenshot && (
           <MenuItem onSelect={() => void run({ type: "open", what: "project_folder", repo: p.repo })} disabled={!p.installed && p.kind !== "local_src"}>
-            <FolderOpen /> {t.showInFolder}
+            <FolderOpen /> {t("library.menu.showInFolder")}
           </MenuItem>
         )}
         {p.web_url && !screenshot && (
           <MenuItem onSelect={() => void openUrl(p.web_url!).catch((error) => toast.error(String(error)))}>
-            <ExternalLink /> {t.openRepo}
+            <ExternalLink /> {t("library.hero.openRepo")}
           </MenuItem>
         )}
         {p.web_url && !screenshot && (
           <MenuItem
             onSelect={() =>
               copyText(p.web_url!)
-                .then(() => toast.success(t.linkCopied))
+                .then(() => toast.success(t("library.menu.linkCopied")))
                 .catch((error) => toast.error(String(error)))
             }
           >
-            <Copy /> {t.copyLink}
+            <Copy /> {t("library.menu.copyLink")}
           </MenuItem>
         )}
         {(p.installed && p.kind !== "local") || p.custom ? <MenuSeparator /> : null}
         <MenuItem onSelect={() => void run({ type: "set_hidden", repo: p.repo, value: !p.hidden })}>
-          {p.hidden ? <Eye /> : <EyeOff />} {p.hidden ? t.showBuildAction : t.hideBuildAction}
+          {p.hidden ? <Eye /> : <EyeOff />} {p.hidden ? t("legacy.showBuildAction") : t("legacy.hideBuildAction")}
         </MenuItem>
         {p.installed && p.kind !== "local" && (
           <MenuItem tone="danger" disabled={busy} onSelect={() => open({ kind: "uninstall", repo: p.repo })}>
-            <Trash2 /> {t.uninstallMenu}
+            <Trash2 /> {t("library.menu.uninstall")}
           </MenuItem>
         )}
         {p.custom && p.kind !== "zip" && (
-          <MenuItem tone="danger" onSelect={() => void run({ type: "remove_custom", repo: p.repo }, t.removedFromLib)}>
-            <X /> {t.removeFromLib}
+          <MenuItem tone="danger" onSelect={() => void run({ type: "remove_custom", repo: p.repo }, t("library.menu.removed"))}>
+            <X /> {t("library.menu.remove")}
           </MenuItem>
         )}
       </MenuContent>

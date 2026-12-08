@@ -129,10 +129,15 @@ fn unpack_zip_raw(zip: &mut zip::ZipArchive<File>, destination: &Path) -> io::Re
             continue;
         }
         if entry.size() > remaining {
-            return Err(io::Error::other(msg_str!("The extracted build exceeds 8 GiB.")));
+            return Err(io::Error::other(msg_str!(
+                "The extracted build exceeds 8 GiB."
+            )));
         }
         fs::create_dir_all(output.parent().expect("extracted file has a parent"))?;
-        let mut file = OpenOptions::new().write(true).create_new(true).open(&output)?;
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&output)?;
         let written = io::copy(&mut io::Read::take(&mut entry, remaining + 1), &mut file)?;
         remaining = remaining
             .checked_sub(written)
@@ -164,12 +169,18 @@ fn unpack_7z(input: &Path, destination: &Path) -> io::Result<usize> {
             return Ok(true);
         }
         if entry.size() > remaining {
-            return Err(sevenz_rust::Error::other("The extracted archive exceeds 8 GiB."));
+            return Err(sevenz_rust::Error::other(
+                "The extracted archive exceeds 8 GiB.",
+            ));
         }
         if let Some(parent) = output.parent() {
             fs::create_dir_all(parent)?;
         }
-        let mut file = OpenOptions::new().write(true).create(true).truncate(true).open(&output)?;
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .open(&output)?;
         let written = io::copy(&mut io::Read::take(reader, remaining + 1), &mut file)?;
         remaining = remaining
             .checked_sub(written)
@@ -250,7 +261,9 @@ fn unpack_rar(input: &Path, destination: &Path) -> io::Result<usize> {
             } else {
                 total_bytes = total_bytes.saturating_add(meta.len());
                 if total_bytes > MAX_EXPANDED_BYTES {
-                    return Err(io::Error::other(msg_str!("The extracted build exceeds 8 GiB.")));
+                    return Err(io::Error::other(msg_str!(
+                        "The extracted build exceeds 8 GiB."
+                    )));
                 }
                 count += 1;
             }
@@ -304,16 +317,24 @@ fn inspect_extracted_dir(destination: &Path, names: &[&str]) -> io::Result<Extra
         for entry in fs::read_dir(&dir)? {
             let entry = entry?;
             let path = entry.path();
-            let relative = path.strip_prefix(destination).unwrap_or(&path).to_path_buf();
+            let relative = path
+                .strip_prefix(destination)
+                .unwrap_or(&path)
+                .to_path_buf();
             if path.is_dir() {
-                if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("app")) {
+                if path
+                    .extension()
+                    .is_some_and(|e| e.eq_ignore_ascii_case("app"))
+                {
                     bundles.push(relative);
                 } else {
                     stack.push(path);
                 }
                 continue;
             }
-            if relative.file_name().is_some_and(|file| file == "Cargo.toml")
+            if relative
+                .file_name()
+                .is_some_and(|file| file == "Cargo.toml")
                 && relative.components().count() <= 2
             {
                 manifest = true;
@@ -325,7 +346,8 @@ fn inspect_extracted_dir(destination: &Path, names: &[&str]) -> io::Result<Extra
                 .as_deref()
                 .is_some_and(|ext| LIBRARY_EXTENSIONS.contains(&ext));
             let executable = extension.as_deref() == Some("exe")
-                || (!library && crate::platform::binary_kind(&path) != crate::platform::Binary::Unknown);
+                || (!library
+                    && crate::platform::binary_kind(&path) != crate::platform::Binary::Unknown);
             if executable {
                 crate::platform::make_executable(&path);
                 executables.push(relative);

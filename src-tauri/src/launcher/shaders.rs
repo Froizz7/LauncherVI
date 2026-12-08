@@ -196,4 +196,3 @@ pub(crate) fn pipelines_are_made_ahead_only_after_runs_wrote_new_ones() {
     assert!(warm_needed(&book, &mark), "runs wrote new pipelines since");
     std::fs::remove_dir_all(dir).unwrap();
 }
-

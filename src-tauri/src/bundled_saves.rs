@@ -95,8 +95,7 @@ pub(crate) fn import(id: &str, checkpoints_dir: &Path) -> Result<String, String>
         entry.id,
         std::process::id()
     ));
-    std::fs::write(&tmp, entry.data)
-        .map_err(|e| format!("Could not stage bundled save: {e}"))?;
+    std::fs::write(&tmp, entry.data).map_err(|e| format!("Could not stage bundled save: {e}"))?;
     let res = crate::save_zip::import(checkpoints_dir, &tmp)
         .map(|(name, _)| name)
         .map_err(|e| format!("Could not import bundled save: {e}"));

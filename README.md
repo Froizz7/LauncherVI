@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/Version-2.6.0-06b6d4?style=for-the-badge" alt="Version 2.6.0"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/Version-2.7.2-06b6d4?style=for-the-badge" alt="Version 2.7.2"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--or--later-6366f1?style=for-the-badge" alt="License GPL-3.0-or-later"></a>
   <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-0284c7?style=for-the-badge" alt="Windows & Linux">
 </p>
@@ -21,7 +21,7 @@
 
 ## ✨ Highlights
 
-- **Essential & Standard UI + Streamlined Themes**: defaults to the **Essential** hero view with smooth crossfade backgrounds and Big Picture gamepad navigation (`A`/`B`/`X`/`Y`, `LB`/`RB`), or switch anytime to the unified `#0e0e11` **Standard** dashboard with **Scarlett**, **Calm**, and **Emerald** themes.
+- **Essential & Standard UI + `Ctrl+K` Command Palette**: defaults to the **Essential** hero view with smooth crossfade backgrounds and Big Picture gamepad navigation (`A`/`B`/`X`/`Y`, `LB`/`RB`), or switch anytime to the unified `#0e0e11` **Standard** dashboard with **Scarlett**, **Calm**, and **Emerald** themes and instant `Ctrl+K` / `Cmd+K` global search.
 - **In-Game `F8` Overlay Menu & Discord Rich Presence**: configurable hotkey (`F8` default) to Quit, Restart, toggle Fullscreen / Borderless / Recenter, Mute/Unmute game audio, control **Spotify Radio**, and toggle Discord Rich Presence.
 - **Multi-Runtime Mods, Grade Filters & Load Order**: 1-click installer for `Froizz7/mod-launchervi` with **Grade A/B/C/D** filters and colored badges, built-in `.cfg` mod editor, drag-and-drop load order, `ScriptHookVI.dll` age check, and **Safe Launch (No Mods)**.
 - **5 Languages & Instant Storage Cache**: full localization in **English**, **Français**, **Español**, **简体中文**, and **日本語 (Japanese)** with lazy-loaded bundles, plus instant disk scan cache and project search in **Settings › Storage**.
@@ -57,6 +57,7 @@ pnpm tauri build                 # Build release (.exe + NSIS installer / AppIma
 
 - **Froizz** — LauncherVI
 - **Gemini, GLM** — AI Dev
+- **Subq Savant**
 - **[VILauncher](https://github.com/dazacode/vilauncher)** & all its contributors (and **[Mandyhub](https://github.com/TheGameOnAddict/mandyhub-sinkfinger)**)
 - **[AmericasLauncher](https://github.com/isaac-btw/AmericasLauncher)** — bundled chapter saves
 - **VIctory**, **PortWatch**, and **VIPortLive**

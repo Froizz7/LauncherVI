@@ -102,7 +102,10 @@ pub(crate) fn auto_update_defaults_off_and_copy_dir_newer_mirrors_shaders() {
     std::fs::write(src.join("nested.views"), b"views").unwrap();
     copy_dir_newer(&base.join("src/shader-replace"), &dst);
     assert_eq!(std::fs::read(dst.join("abc.dxil")).unwrap(), b"dxil");
-    assert_eq!(std::fs::read(dst.join("sub/nested.views")).unwrap(), b"views");
+    assert_eq!(
+        std::fs::read(dst.join("sub/nested.views")).unwrap(),
+        b"views"
+    );
     let _ = std::fs::remove_dir_all(&base);
 }
 
@@ -117,12 +120,15 @@ pub(crate) fn deploy_exe_to_game_dir(p: &Project, game_dir: &Path) -> Result<Str
         return Err("Choose your game files folder in Settings first.".into());
     }
     let exe = project_exe(p)?;
-    let name = exe
-        .file_name()
-        .ok_or("Executable has no filename.")?;
+    let name = exe.file_name().ok_or("Executable has no filename.")?;
     let dest = game_dir.join(name);
-    copy_if_newer(&exe, &dest)
-        .map_err(|e| format!("Could not copy {} to {}: {e}", exe.display(), dest.display()))?;
+    copy_if_newer(&exe, &dest).map_err(|e| {
+        format!(
+            "Could not copy {} to {}: {e}",
+            exe.display(),
+            dest.display()
+        )
+    })?;
     if let Some(d3d12) = exe
         .parent()
         .map(|dir| dir.join("D3D12"))
@@ -185,7 +191,8 @@ pub(crate) fn git_tag_or_short(dir: &Path) -> Option<String> {
         }
     }
     let mut rev = tools::git();
-    rev.args(["rev-parse", "--short=7", "HEAD"]).current_dir(dir);
+    rev.args(["rev-parse", "--short=7", "HEAD"])
+        .current_dir(dir);
     hide_window(&mut rev);
     let out = rev.output().ok()?;
     out.status
@@ -235,7 +242,8 @@ pub(crate) fn github_txt_commit(root: &Path) -> Option<String> {
     for line in text.lines().take(50) {
         let t = line.trim();
         if t.len() == 7
-            && t.bytes().all(|b| b.is_ascii_digit() || matches!(b, b'a'..=b'f'))
+            && t.bytes()
+                .all(|b| b.is_ascii_digit() || matches!(b, b'a'..=b'f'))
             && t.bytes().any(|b| matches!(b, b'a'..=b'f'))
         {
             return Some(t.to_string());
@@ -362,7 +370,11 @@ pub(crate) fn clean_github_url(raw: &str) -> Option<String> {
         || repo.is_empty()
         || matches!(
             owner.to_ascii_lowercase().as_str(),
-            "user-attachments" | "nvidia-rtx" | "gpuopen-librariesandsdks" | "microsoft" | "unicorn-engine"
+            "user-attachments"
+                | "nvidia-rtx"
+                | "gpuopen-librariesandsdks"
+                | "microsoft"
+                | "unicorn-engine"
         )
     {
         return None;
@@ -562,7 +574,18 @@ pub(crate) fn is_readable_text_name(path: &Path) -> bool {
             .and_then(|e| e.to_str())
             .map(|e| e.to_ascii_lowercase())
             .as_deref(),
-        Some("md" | "txt" | "toml" | "json" | "cmd" | "bat" | "ps1" | "yml" | "yaml" | "ron" | "config")
+        Some(
+            "md" | "txt"
+                | "toml"
+                | "json"
+                | "cmd"
+                | "bat"
+                | "ps1"
+                | "yml"
+                | "yaml"
+                | "ron"
+                | "config"
+        )
     )
 }
 
@@ -620,7 +643,12 @@ pub(crate) fn collect_project_entries(
             .to_string();
         let lower = name.to_ascii_lowercase();
         let is_dir = path.is_dir();
-        if is_dir && matches!(lower.as_str(), ".git" | ".cargo" | "target" | "node_modules") {
+        if is_dir
+            && matches!(
+                lower.as_str(),
+                ".git" | ".cargo" | "target" | "node_modules"
+            )
+        {
             continue;
         }
         let rel_path = path
@@ -671,14 +699,17 @@ pub(crate) fn resolve_project_script(
     let root = effective_project_root(p);
     let rel = Path::new(rel_path);
     if rel.is_absolute()
-        || rel
-            .components()
-            .any(|c| matches!(c, Component::ParentDir | Component::Prefix(_) | Component::RootDir))
+        || rel.components().any(|c| {
+            matches!(
+                c,
+                Component::ParentDir | Component::Prefix(_) | Component::RootDir
+            )
+        })
     {
         return Err("Invalid script path.".into());
     }
-    let canon_root = std::fs::canonicalize(&root)
-        .map_err(|e| format!("Project folder not accessible: {e}"))?;
+    let canon_root =
+        std::fs::canonicalize(&root).map_err(|e| format!("Project folder not accessible: {e}"))?;
     let target = std::fs::canonicalize(canon_root.join(rel))
         .map_err(|e| format!("Script not found: {e}"))?;
     if !target.starts_with(&canon_root) || !target.is_file() {
@@ -753,20 +784,26 @@ pub(crate) fn inspect_project_files(p: &Project) -> ProjectFilesView {
     }
 }
 
-pub(crate) fn read_project_text_file(p: &Project, rel_path: &str) -> Result<ProjectFileContent, String> {
+pub(crate) fn read_project_text_file(
+    p: &Project,
+    rel_path: &str,
+) -> Result<ProjectFileContent, String> {
     let root = effective_project_root(p);
     let rel = Path::new(rel_path);
     if rel.is_absolute()
-        || rel
-            .components()
-            .any(|c| matches!(c, Component::ParentDir | Component::Prefix(_) | Component::RootDir))
+        || rel.components().any(|c| {
+            matches!(
+                c,
+                Component::ParentDir | Component::Prefix(_) | Component::RootDir
+            )
+        })
     {
         return Err("Invalid file path.".into());
     }
-    let canon_root = std::fs::canonicalize(&root)
-        .map_err(|e| format!("Project folder not accessible: {e}"))?;
-    let target = std::fs::canonicalize(canon_root.join(rel))
-        .map_err(|e| format!("File not found: {e}"))?;
+    let canon_root =
+        std::fs::canonicalize(&root).map_err(|e| format!("Project folder not accessible: {e}"))?;
+    let target =
+        std::fs::canonicalize(canon_root.join(rel)).map_err(|e| format!("File not found: {e}"))?;
     if !target.starts_with(&canon_root) || !target.is_file() {
         return Err("File is outside the project folder.".into());
     }
@@ -884,7 +921,10 @@ pub(crate) fn pick_dir_exe(dir: &Path) -> Option<PathBuf> {
     exes.into_iter().next()
 }
 
-pub(crate) fn infer_gpu_from_path_and_readme(path: &Path, readme_text: Option<&str>) -> Vec<String> {
+pub(crate) fn infer_gpu_from_path_and_readme(
+    path: &Path,
+    readme_text: Option<&str>,
+) -> Vec<String> {
     let mut out = infer_gpu_from_path(path);
     if !out.is_empty() {
         return out;
@@ -1064,7 +1104,11 @@ pub(crate) fn walk_local_projects(
             kind: "cargo",
             path: dir.display().to_string(),
             gpu,
-            standalone: !dir.join("apps").join("victory").join("Cargo.toml").is_file()
+            standalone: !dir
+                .join("apps")
+                .join("victory")
+                .join("Cargo.toml")
+                .is_file()
                 && !dir.join(".victory-root").is_file()
                 && !is_darner_source(dir)
                 && !is_leonida_source(dir),

@@ -22,7 +22,8 @@ import { useBackdrop } from "@/lib/backdrops"
 import { assess, sortProjects, withSpec } from "@/lib/compat"
 import { formatBytes, fps } from "@/lib/format"
 import { useGamepadNavigation } from "@/lib/gamepad"
-import { sortLabel, stageLabel, useT } from "@/lib/i18n"
+import { useT } from "@/i18n"
+import { sortLabel, stageLabel } from "@/lib/labels"
 import { allProjects, run, useAlias, useSelected, useStore } from "@/lib/store"
 import type { CatalogView } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -39,7 +40,7 @@ export function SimpleShell() {
   const snap = useStore((s) => s.snap)!
   const screenshot = useStore((s) => s.screenshot)
   const open = useStore((s) => s.open)
-  const { t } = useT()
+  const t = useT()
   const t221 = useT221()
   const alias = useAlias()
   const customBgUrls = useMemo(() => snap.backgrounds.map((p) => convertFileSrc(p)), [snap.backgrounds])
@@ -146,7 +147,7 @@ export function SimpleShell() {
                   <Input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder={t.filterPlaceholder}
+                    placeholder={t("legacy.filterPlaceholder")}
                     className="h-9 border-white/10 bg-white/[0.04] pl-9 text-[13px]"
                   />
                 </div>
@@ -154,7 +155,7 @@ export function SimpleShell() {
                   <MenuTrigger asChild>
                     <button
                       type="button"
-                      title={t.sortLabel}
+                      title={t("shell.filter.sort")}
                       className={cn(
                         "grid size-9 shrink-0 cursor-pointer place-items-center rounded-md border transition-colors",
                         filterActive ? "border-accent/50 bg-accent/20 text-accent-fg" : "border-white/10 bg-white/[0.04] text-fg-3 hover:text-white",
@@ -164,12 +165,12 @@ export function SimpleShell() {
                     </button>
                   </MenuTrigger>
                   <MenuContent align="end" className="w-60">
-                    <p className="px-2.5 py-1 text-[11px] font-semibold tracking-wider text-fg-3 uppercase">{t.filterLabel}</p>
+                    <p className="px-2.5 py-1 text-[11px] font-semibold tracking-wider text-fg-3 uppercase">{t("legacy.filterLabel")}</p>
                     {([
-                      ["all", t.allTab],
-                      ["installed", t.installedTab],
-                      ["fit", t.fitsPcTab],
-                      ["custom", t.customTab],
+                      ["all", t("legacy.allTab")],
+                      ["installed", t("legacy.installedTab")],
+                      ["fit", t("legacy.fitsPcTab")],
+                      ["custom", t("legacy.customTab")],
                     ] as const).map(([id, label]) => (
                       <MenuItem key={id} onSelect={() => setFilterMode(id)}>
                         <Check className={cn("size-3.5", filterMode === id ? "opacity-100 text-accent-fg" : "opacity-0")} />
@@ -179,7 +180,7 @@ export function SimpleShell() {
                     <MenuSeparator />
                     <p className="px-2.5 py-1 text-[11px] font-semibold tracking-wider text-fg-3 uppercase">GPU</p>
                     {([
-                      ["all", t.allGpu],
+                      ["all", t("legacy.allGpu")],
                       ["nvidia", "NVIDIA"],
                       ["amd", "AMD"],
                       ["intel", "Intel"],
@@ -190,7 +191,7 @@ export function SimpleShell() {
                       </MenuItem>
                     ))}
                     <MenuSeparator />
-                    <p className="px-2.5 py-1 text-[11px] font-semibold tracking-wider text-fg-3 uppercase">{t.sortLabel}</p>
+                    <p className="px-2.5 py-1 text-[11px] font-semibold tracking-wider text-fg-3 uppercase">{t("shell.filter.sort")}</p>
                     {[0, 1, 2, 3, 4, 5, 6].map((idx) => (
                       <MenuItem key={idx} onSelect={() => setSortIdx(idx)}>
                         <Check className={cn("size-3.5", sortIdx === idx ? "opacity-100 text-accent-fg" : "opacity-0")} />
@@ -210,17 +211,17 @@ export function SimpleShell() {
                     >
                       <Check className={cn("size-3.5", snap.settings.show_nuked ? "opacity-100 text-accent-fg" : "opacity-0")} />
                       <Radiation className="size-3.5 text-fg-3" />
-                      {t.showNukedLabel}
+                      {t("shell.filter.showTakenDown")}
                     </MenuItem>
                     <MenuItem onSelect={() => void run({ type: "set_show_hidden", value: !snap.settings.show_hidden })}>
                       <Check className={cn("size-3.5", snap.settings.show_hidden ? "opacity-100 text-accent-fg" : "opacity-0")} />
-                      {t.showHiddenLabel}
+                      {t("legacy.showHiddenLabel")}
                     </MenuItem>
                   </MenuContent>
                 </Menu>
               </div>
               <p className="mt-3 px-1 text-[11px] font-semibold tracking-wider text-fg-3 uppercase">
-                {filterMode === "installed" ? t.installedTab : filterMode === "fit" ? t.fitsPcTab : filterMode === "custom" ? t.customTab : t.allTab} ({filtered.length})
+                {filterMode === "installed" ? t("legacy.installedTab") : filterMode === "fit" ? t("legacy.fitsPcTab") : filterMode === "custom" ? t("legacy.customTab") : t("legacy.allTab")} ({filtered.length})
               </p>
             </div>
           )}
@@ -288,7 +289,7 @@ export function SimpleShell() {
             </button>
             {!folded && !screenshot && (
               <Button size="md" variant="ghost" className="flex-1 justify-start text-fg-2" onClick={() => open({ kind: "import" })}>
-                <Plus /> {t.importBtn}
+                <Plus /> {t("common.import")}
               </Button>
             )}
           </div>
@@ -331,7 +332,7 @@ export function SimpleShell() {
               onClick={() => setPage("settings")}
               className={cn("relative cursor-pointer transition-colors", page === "settings" ? "text-white" : "text-white/55 hover:text-white/85")}
             >
-              {t.settingsTitle}
+              {t("settings.title")}
               {hasUpdateNotice && <span className="absolute -top-0.5 -right-2.5 size-2 rounded-full bg-accent" />}
             </button>
           </nav>
@@ -364,7 +365,7 @@ export function SimpleShell() {
                     </div>
                   </div>
                   <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-white/85">
-                    {screenshot ? t.descriptionHidden : active.summary}
+                    {screenshot ? t("legacy.descriptionHidden") : active.summary}
                   </p>
                   <div className="mt-6 flex flex-wrap items-center gap-3">
                     <PrimaryAction project={active} />
@@ -449,10 +450,10 @@ export function SimpleShell() {
                     {active.installed ? (
                       <>
                         <CheckCircle2 className="size-4 text-ok" />
-                        <span>{t.installed}</span>
+                        <span>{t("legacy.installed")}</span>
                       </>
                     ) : (
-                      <span>{t.notYet}</span>
+                      <span>{t("library.details.notYet")}</span>
                     )}
                     {active.favorite && (
                       <>
@@ -466,26 +467,26 @@ export function SimpleShell() {
                   <div className="mt-6 flex flex-wrap gap-9 border-t border-white/15 pt-4 text-[13px]">
                     <div>
                       <p className="text-[19px] font-semibold text-white">{active.fps != null ? `${fps(active)} fps` : "—"}</p>
-                      <p className="text-white/60">{t.statAverage}</p>
+                      <p className="text-white/60">{t("library.hero.average")}</p>
                     </div>
                     <div>
                       <p className="text-[19px] font-semibold text-white">{active.render != null ? `${Math.round(active.render * 100)}%` : "—"}</p>
-                      <p className="text-white/60">{t.statAccuracy}</p>
+                      <p className="text-white/60">{t("library.hero.accuracy")}</p>
                     </div>
                     {stage && (
                       <div>
                         <p className="text-[19px] font-semibold text-white">{stage}</p>
-                        <p className="text-white/60">{t.statProgress}</p>
+                        <p className="text-white/60">{t("legacy.statProgress")}</p>
                       </div>
                     )}
                     <div>
                       <p className="text-[19px] font-semibold text-white">{active.gpu.length ? active.gpu.join(", ") : "—"}</p>
-                      <p className="text-white/60">{t.statMadeFor}</p>
+                      <p className="text-white/60">{t("library.hero.madeFor")}</p>
                     </div>
                     {active.personal_fps != null && (
                       <div>
                         <p className="text-[19px] font-semibold text-white">{active.personal_fps.toFixed(1)} fps</p>
-                        <p className="text-white/60">{t.personalFpsLabel}</p>
+                        <p className="text-white/60">{t("legacy.personalFpsLabel")}</p>
                       </div>
                     )}
                   </div>
@@ -530,7 +531,7 @@ export function SimpleShell() {
 function SimpleModsPage() {
   const snap = useStore((s) => s.snap)!
   const screenshot = useStore((s) => s.screenshot)
-  const { t } = useT()
+  const t = useT()
   const [catalog, setCatalog] = useState<CatalogView | null>(null)
   const [modQuery, setModQuery] = useState("")
   const [modFilter, setModFilter] = useState<"all" | "launchervi" | "gradeA" | "gradeB" | "gradeC" | "gradeD" | "tool" | "menu">("all")
@@ -596,7 +597,7 @@ function SimpleModsPage() {
   }, [catalog?.mods, modFilter, modQuery])
 
   const addDll = async () => {
-    const path = await pickFile(t.modsAddDll, [{ name: "DLL", extensions: ["dll"] }])
+    const path = await pickFile(t("mods.addDll"), [{ name: "DLL", extensions: ["dll"] }])
     if (path) await run({ type: "mod_add", path })
   }
 
@@ -605,17 +606,17 @@ function SimpleModsPage() {
       <div className="mx-auto max-w-6xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="font-display text-2xl font-bold text-white">{t.buildTabMods}</h1>
+            <h1 className="font-display text-2xl font-bold text-white">{t("shell.nav.mods")}</h1>
             <p className="mt-1 text-caption text-fg-3">
               Des mods pour vos builds, issus du catalogue de la communauté.
             </p>
           </div>
           <div className="flex gap-2">
             <Button size="sm" variant="secondary" onClick={() => void addDll()}>
-              <Plus /> {t.modsAddDll}
+              <Plus /> {t("mods.addDll")}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => void run({ type: "open", what: "mods", repo: activeRuntime })}>
-              <FolderOpen /> {t.modsOpenFolder} ({activeRuntime})
+              <FolderOpen /> {t("mods.openFolder")} ({activeRuntime})
             </Button>
             <Button size="sm" variant="ghost" onClick={() => void loadCatalog(true)} disabled={catalog?.fetching}>
               <RefreshCw className={cn(catalog?.fetching && "animate-spin")} />
@@ -625,7 +626,7 @@ function SimpleModsPage() {
 
         {modsView && modsView.items.length > 0 && (
           <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-            <p className="mb-2 font-mono text-caption text-fg-3">{screenshot ? t.hiddenInScreenshot : modsView.folder}</p>
+            <p className="mb-2 font-mono text-caption text-fg-3">{screenshot ? t("legacy.hiddenInScreenshot") : modsView.folder}</p>
             <div className="divide-y divide-white/10">
               {modsView.items.map((mod) => (
                 <div key={mod.entry} className="flex items-center justify-between gap-3 py-2.5">
@@ -644,11 +645,11 @@ function SimpleModsPage() {
 
         {!catalog || catalog.status === "loading" ? (
           <div className="flex items-center justify-center gap-2 py-16 text-secondary text-fg-3">
-            <Spinner /> {t.scanning}
+            <Spinner /> {t("legacy.scanning")}
           </div>
         ) : catalog.mods.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center">
-            <p className="text-base font-semibold text-white">{t.modsCatalogEmpty}</p>
+            <p className="text-base font-semibold text-white">{t("mods.catalogEmpty")}</p>
             <p className="mt-4 text-[11px] text-fg-3">Builds qui chargent des mods</p>
             <div className="mt-2 flex max-w-md flex-wrap justify-center gap-1.5">
               {MOD_RUNTIMES.map((r) => (
@@ -663,7 +664,7 @@ function SimpleModsPage() {
                 onClick={() => void openUrl(catalog.contribute)}
                 className="mt-5 cursor-pointer text-caption text-fg-2 hover:text-white hover:underline"
               >
-                {t.modsCatalogContribute} ↗
+                {t("mods.catalogContribute")} ↗
               </button>
             )}
           </div>
@@ -759,7 +760,7 @@ function SimpleModsPage() {
                   <p className="mt-2 line-clamp-2 text-caption text-fg-3">{m.summary}</p>
                   <div className="mt-auto flex items-center justify-between gap-2 pt-3">
                     <span className="truncate text-caption text-fg-3">
-                      {[m.kind, m.license && m.license !== "NOASSERTION" ? m.license : null, m.size > 0 ? formatBytes(m.size) : null, m.installed ? t.modsCatalogInstalled : null].filter(Boolean).join(" · ")}
+                      {[m.kind, m.license && m.license !== "NOASSERTION" ? m.license : null, m.size > 0 ? formatBytes(m.size) : null, m.installed ? t("mods.catalogInstalled") : null].filter(Boolean).join(" · ")}
                     </span>
                     <div className="flex shrink-0 items-center gap-1.5">
                       {m.catalog === "launchervi" && (() => {

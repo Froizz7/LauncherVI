@@ -219,11 +219,20 @@ pub(crate) fn victory_env(c: &mut Command, p: &Project, l: &Launch) {
         }
         c.env(format!("{prefix}FIDELITYFX_DIR"), dir);
     }
-    if larp && !l.extra.lines().any(|line| line.split_once('=').is_some_and(|(k, _)| k.trim() == "LARP_SHADER_REPLACE")) {
-        let exe_dir = project_exe(p).ok().and_then(|e| e.parent().map(Path::to_path_buf));
+    if larp
+        && !l.extra.lines().any(|line| {
+            line.split_once('=')
+                .is_some_and(|(k, _)| k.trim() == "LARP_SHADER_REPLACE")
+        })
+    {
+        let exe_dir = project_exe(p)
+            .ok()
+            .and_then(|e| e.parent().map(Path::to_path_buf));
         let shader_dir = [
             exe_dir.as_ref().map(|d| d.join("shader-replace")),
-            exe_dir.as_ref().map(|d| d.join("bin").join("shader-replace")),
+            exe_dir
+                .as_ref()
+                .map(|d| d.join("bin").join("shader-replace")),
             Some(builds_dir(p).join("shader-replace")),
             Some(p.source_dir().join("target").join("shader-replace")),
             Some(p.source_dir().join("shader-replace")),
@@ -238,7 +247,10 @@ pub(crate) fn victory_env(c: &mut Command, p: &Project, l: &Launch) {
     let data = project_data(&p.repo);
     let _ = std::fs::create_dir_all(&data);
     c.env(format!("{prefix}DATA_DIR"), &data);
-    c.env(format!("{prefix}CACHE_DIR"), run_cache(&p.repo, &l.game_dir));
+    c.env(
+        format!("{prefix}CACHE_DIR"),
+        run_cache(&p.repo, &l.game_dir),
+    );
     if leonida {
         let menu_file = data.join("victory-settings.txt");
         c.env("LEONIDA_MENU_FILE", &menu_file);
@@ -841,14 +853,13 @@ pub(crate) fn local_build_version(p: &Project, exe: &Path) -> Option<String> {
         })
         .map(|s| s.trim().to_owned())
         .filter(|s| !s.is_empty());
-    from_txt.or_else(|| {
-        p.local_exe
-            .as_ref()
-            .map(|_| p.name.clone())
-    })
+    from_txt.or_else(|| p.local_exe.as_ref().map(|_| p.name.clone()))
 }
 
-pub(crate) fn replacement_places(repo: &str, profile: &crate::launch_profile::Profile) -> Vec<PathBuf> {
+pub(crate) fn replacement_places(
+    repo: &str,
+    profile: &crate::launch_profile::Profile,
+) -> Vec<PathBuf> {
     let Some((_, folder)) = profile.replacements else {
         return Vec::new();
     };
@@ -961,7 +972,12 @@ pub(crate) fn warm_up_failed_line(reason: &str) -> String {
 }
 
 /// Fills the same shader cache as Play, using the commands the installed fork exposes.
-pub(crate) fn warm(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Result<(), String> {
+pub(crate) fn warm(
+    job: &Arc<Mutex<Job>>,
+    ctx: &Ctx,
+    p: &Project,
+    l: &Launch,
+) -> Result<(), String> {
     place_build_outputs(job, p);
     if let Some(profile) = project_exe(p)
         .ok()
@@ -1074,4 +1090,3 @@ pub(crate) fn warm(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) ->
     }
     Ok(())
 }
-

@@ -560,7 +560,10 @@ pub(crate) fn rank(name: &str, pc: &Pc) -> Option<((u8, u8, u8), Kind)> {
     } else {
         1
     };
-    Some(((variant_rank, arch_rank, kind_rank * 4 + package_rank), kind))
+    Some((
+        (variant_rank, arch_rank, kind_rank * 4 + package_rank),
+        kind,
+    ))
 }
 
 /// Why the checkout at `repo` cannot be built by Cargo alone, or None when it can be tried.

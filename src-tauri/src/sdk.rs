@@ -180,7 +180,11 @@ pub(crate) fn resolve_project_sdk(project_root: Option<&Path>, shared: &SharedSd
 
     if let Some(root) = project_root.filter(|r| r.is_dir()) {
         for cand in candidate_dirs(root) {
-            let dlss_bin = cand.join("nvidia-sdk").join("Streamline").join("bin").join("x64");
+            let dlss_bin = cand
+                .join("nvidia-sdk")
+                .join("Streamline")
+                .join("bin")
+                .join("x64");
             let count = count_dlls(&dlss_bin, NVIDIA_DLLS);
             if count > local_dlss_count {
                 local_dlss_count = count;
@@ -250,7 +254,11 @@ pub(crate) fn resolve_project_sdk(project_root: Option<&Path>, shared: &SharedSd
     }
 }
 
-pub(crate) fn view_for(project_root: Option<&Path>, shared: &SharedSdk, any_script: (bool, bool)) -> SdkView {
+pub(crate) fn view_for(
+    project_root: Option<&Path>,
+    shared: &SharedSdk,
+    any_script: (bool, bool),
+) -> SdkView {
     let r = resolve_project_sdk(project_root, shared);
     SdkView {
         dlss_ready: r.dlss_dir.is_some(),
@@ -277,7 +285,9 @@ pub(crate) fn find_ps1_installer(
         "fsr" => Path::new("scripts").join("get-amd-fsr.ps1"),
         _ => return None,
     };
-    let roots = primary.into_iter().chain(fallback_roots.iter().map(PathBuf::as_path));
+    let roots = primary
+        .into_iter()
+        .chain(fallback_roots.iter().map(PathBuf::as_path));
     for root in roots {
         if !root.is_dir() {
             continue;
@@ -384,7 +394,7 @@ pub(crate) fn runtime_tools_view(
             }
         }
     }
-    logs.sort_by(|a, b| b.modified.cmp(&a.modified));
+    logs.sort_by_key(|a| std::cmp::Reverse(a.modified));
     logs.truncate(10);
     if crashes.is_file() {
         if let Ok(meta) = std::fs::metadata(&crashes) {
@@ -400,7 +410,7 @@ pub(crate) fn runtime_tools_view(
                 modified,
                 modified_text: format_modified(modified),
             });
-            logs.sort_by(|a, b| b.modified.cmp(&a.modified));
+            logs.sort_by_key(|a| std::cmp::Reverse(a.modified));
         }
     }
 
@@ -425,8 +435,8 @@ pub(crate) fn runtime_tools_view(
 }
 
 pub(crate) fn read_victory_log_file(path: &str) -> Result<String, String> {
-    let target = std::fs::canonicalize(Path::new(path.trim()))
-        .map_err(|e| format!("Log not found: {e}"))?;
+    let target =
+        std::fs::canonicalize(Path::new(path.trim())).map_err(|e| format!("Log not found: {e}"))?;
     let home = std::fs::canonicalize(victory_home()).ok();
     let legacy_data = std::fs::canonicalize(crate::brand::local_base().join("VIctory")).ok();
     let allowed = [home.as_deref(), legacy_data.as_deref()]
@@ -451,8 +461,7 @@ pub(crate) fn reset_victory_settings() -> Result<bool, String> {
     if !path.is_file() {
         return Ok(false);
     }
-    std::fs::remove_file(&path)
-        .map_err(|e| format!("Could not delete {}: {e}", path.display()))?;
+    std::fs::remove_file(&path).map_err(|e| format!("Could not delete {}: {e}", path.display()))?;
     Ok(true)
 }
 
@@ -534,19 +543,27 @@ fn collect_logs_in(home: &Path) -> Vec<VictoryLogEntry> {
     }
     let crashes = home.join("data").join("7952987A").join("crashes.log");
     push_log(&mut logs, crashes);
-    logs.sort_by(|a, b| b.modified.cmp(&a.modified).then_with(|| a.name.cmp(&b.name)));
+    logs.sort_by(|a, b| {
+        b.modified
+            .cmp(&a.modified)
+            .then_with(|| a.name.cmp(&b.name))
+    });
     logs.truncate(20);
     logs
 }
 
 fn resolve_settings_name(home: &Path, engine_hint: Option<&str>) -> &'static str {
     if engine_hint == Some("darner")
-        || home.file_name().is_some_and(|n| n.eq_ignore_ascii_case("darner"))
+        || home
+            .file_name()
+            .is_some_and(|n| n.eq_ignore_ascii_case("darner"))
         || home.join("darner-settings.txt").is_file()
     {
         "darner-settings.txt"
     } else if engine_hint == Some("larp")
-        || home.file_name().is_some_and(|n| n.eq_ignore_ascii_case("larp"))
+        || home
+            .file_name()
+            .is_some_and(|n| n.eq_ignore_ascii_case("larp"))
         || home.join("settings.ini").is_file()
     {
         "settings.ini"
@@ -603,7 +620,11 @@ pub(crate) fn victory_home_view_for(home: &Path, engine_hint: Option<&str>) -> V
     let (game_settings_path, game_settings_text) = match game_settings_file {
         Some(path) => {
             let text = std::fs::read(&path).ok().map(|b| {
-                let slice = if b.len() > 64 * 1024 { &b[..64 * 1024] } else { &b[..] };
+                let slice = if b.len() > 64 * 1024 {
+                    &b[..64 * 1024]
+                } else {
+                    &b[..]
+                };
                 String::from_utf8_lossy(slice).into_owned()
             });
             (Some(path.display().to_string()), text)
@@ -630,7 +651,11 @@ pub(crate) fn victory_home_view_for(home: &Path, engine_hint: Option<&str>) -> V
     let mut cache_bytes = 0u64;
     for (id, path) in specs {
         let dir_exists = path.is_dir();
-        let size = if dir_exists { crate::storage::dir_size(&path) } else { 0 };
+        let size = if dir_exists {
+            crate::storage::dir_size(&path)
+        } else {
+            0
+        };
         total_bytes += size;
         if id == "cache" || id == "warmed" {
             cache_bytes += size;
@@ -738,7 +763,11 @@ mod tests {
         assert!(res.dlss_shared);
         assert_eq!(res.dlss_script.as_deref(), Some(script.as_path()));
 
-        let local_bin = sub.join("nvidia-sdk").join("Streamline").join("bin").join("x64");
+        let local_bin = sub
+            .join("nvidia-sdk")
+            .join("Streamline")
+            .join("bin")
+            .join("x64");
         std::fs::create_dir_all(&local_bin).unwrap();
         for dll in NVIDIA_DLLS {
             std::fs::write(local_bin.join(dll), b"dll").unwrap();
