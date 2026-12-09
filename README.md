@@ -56,11 +56,10 @@ pnpm tauri build                 # Build release (.exe + NSIS installer / AppIma
 ## 🙌 Credits
 
 - **Froizz** — LauncherVI
-- **Gemini, GLM** — AI Dev
-- **Subq Savant**
+- **Gemini, GLM,Subq, Deepseek** — AI Dev
 - **[VILauncher](https://github.com/dazacode/vilauncher)** & all its contributors (and **[Mandyhub](https://github.com/TheGameOnAddict/mandyhub-sinkfinger)**)
 - **[AmericasLauncher](https://github.com/isaac-btw/AmericasLauncher)** — bundled chapter saves
-- **VIctory**, **PortWatch**, and **VIPortLive**
+- **PortWatch**, and **VIPortLive**
 
 ---
 
