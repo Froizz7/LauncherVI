@@ -21,6 +21,9 @@ interface ModsSectionProps extends ModCatalogState {
   activeModItems: ModEntry[]
 }
 
+// i18n-ignore: repository name.
+const LAUNCHERVI_MODS_REPO = "Froizz7/mod-launchervi"
+
 const gradeBadgeStyles: Record<string, string> = {
   A: "bg-emerald-500/15 text-emerald-400",
   B: "bg-sky-500/15 text-sky-400",
@@ -163,9 +166,9 @@ export function ModsSection({
       <section className="space-y-3 rounded-2xl border border-line bg-fill-1 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-body font-semibold text-fg">Mods LauncherVI</span>
+            <span className="text-body font-semibold text-fg">{t("mods.launcherviTitle")}</span>
             <span className="rounded bg-accent-soft px-2 py-0.5 font-mono text-[11px] text-accent-fg">
-              Froizz7/mod-launchervi
+              {LAUNCHERVI_MODS_REPO}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -180,7 +183,7 @@ export function ModsSection({
                     type: "install_launchervi_mod",
                     runtime: activeRuntime,
                   })
-                  toast.success(`${res.installed.length} mod(s) installé(s) (${activeRuntime})`)
+                  toast.success(t("mods.installAllDone", { count: res.installed.length, runtime: activeRuntime }))
                   void loadCatalog(false)
                 } catch (e) {
                   toast.error(String(e))
@@ -189,7 +192,7 @@ export function ModsSection({
                 }
               }}
             >
-              {installingMod === "all" ? <Spinner /> : <Download />} Tout installer
+              {installingMod === "all" ? <Spinner /> : <Download />} {t("mods.installAll")}
             </Button>
             <Button
               size="sm"
@@ -206,7 +209,7 @@ export function ModsSection({
           </div>
         ) : launcherviMods.length === 0 ? (
           <p className="py-2 text-secondary text-fg-3">
-            Catalogue Froizz7/mod-launchervi indisponible hors ligne.
+            {t("mods.launcherviOffline")}
           </p>
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
@@ -228,7 +231,7 @@ export function ModsSection({
                         )}
                         {isInstalled && (
                           <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[11px] font-medium text-emerald-400">
-                            Installé
+                            {t("mods.catalogInstalled")}
                           </span>
                         )}
                       </div>
@@ -252,7 +255,7 @@ export function ModsSection({
                               file: m.file ?? undefined,
                               runtime: activeRuntime,
                             })
-                            toast.success(`${res.installed.join(", ")} installé dans ${activeRuntime}`)
+                            toast.success(t("mods.installedIn", { mods: res.installed.join(", "), runtime: activeRuntime }))
                             void loadCatalog(false)
                           } catch (e) {
                             toast.error(String(e))
@@ -264,9 +267,9 @@ export function ModsSection({
                         {installingMod === m.id ? (
                           <Spinner />
                         ) : isInstalled ? (
-                          "Mettre à jour"
+                          t("mods.update")
                         ) : (
-                          "Installer"
+                          t("mods.install")
                         )}
                       </Button>
                       {m.source && (
@@ -308,22 +311,23 @@ export function ModsSection({
               <Input
                 value={modQuery}
                 onChange={(e) => setModQuery(e.target.value)}
-                placeholder="Rechercher un mod…"
+                placeholder={t("mods.search")}
                 className="h-8 max-w-xs text-caption"
               />
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-caption">
                 <div className="flex flex-wrap gap-1.5">
                   <FilterChip active={modFilter === "all"} onClick={() => setModFilter("all")}>
-                    Tous ({catalog.mods.length})
+                    {t("mods.all", { count: catalog.mods.length })}
                   </FilterChip>
                   <FilterChip active={modFilter === "launchervi"} onClick={() => setModFilter("launchervi")}>
-                    LauncherVI ({launcherviMods.length})
+                    {/* i18n-ignore: product name */}
+                    {`LauncherVI (${launcherviMods.length})`}
                   </FilterChip>
                 </div>
                 <span className="h-4 w-px bg-line" aria-hidden />
                 <div className="flex flex-wrap gap-1.5">
                   <FilterChip active={modFilter === "gradeA"} onClick={() => setModFilter("gradeA")}>
-                    Note A
+                    {t("mods.filterGradeA")}
                   </FilterChip>
                   <FilterChip active={modFilter === "gradeB"} onClick={() => setModFilter("gradeB")}>
                     {t("mods.filterGradeB")}
@@ -338,10 +342,10 @@ export function ModsSection({
                 <span className="h-4 w-px bg-line" aria-hidden />
                 <div className="flex flex-wrap gap-1.5">
                   <FilterChip active={modFilter === "tool"} onClick={() => setModFilter("tool")}>
-                    Outils
+                    {t("mods.filterTools")}
                   </FilterChip>
                   <FilterChip active={modFilter === "menu"} onClick={() => setModFilter("menu")}>
-                    Menus &amp; Scripts
+                    {t("mods.filterMenus")}
                   </FilterChip>
                 </div>
               </div>
@@ -361,7 +365,7 @@ export function ModsSection({
                         {m.grade && <GradeBadge grade={m.grade} />}
                       </div>
                       {m.authors.length > 0 && (
-                        <p className="truncate text-caption text-fg-3">par {m.authors.map((a) => a.name).join(", ")}</p>
+                        <p className="truncate text-caption text-fg-3">{t("mods.by", { authors: m.authors.map((a) => a.name).join(", ") })}</p>
                       )}
                     </div>
                   </div>
@@ -378,13 +382,13 @@ export function ModsSection({
                         return installedItem ? (
                           <>
                             <Button size="sm" variant="secondary" disabled>
-                              <Check className="size-3.5" /> Installé
+                              <Check className="size-3.5" /> {t("mods.catalogInstalled")}
                             </Button>
                             <Button
                               size="icon-sm"
                               variant="ghost"
-                              aria-label="Désinstaller"
-                              title="Désinstaller"
+                              aria-label={t("mods.uninstall")}
+                              title={t("mods.uninstall")}
                               onClick={() => void run({ type: "mod_remove", entry: installedItem.entry, runtime: activeRuntime })}
                             >
                               <Trash2 className="size-3.5 text-rose-400" />
@@ -403,7 +407,7 @@ export function ModsSection({
                                   file: m.file ?? undefined,
                                   runtime: activeRuntime,
                                 })
-                                toast.success(`${res.installed.join(", ")} installé dans ${activeRuntime}`)
+                                toast.success(t("mods.installedIn", { mods: res.installed.join(", "), runtime: activeRuntime }))
                                 void loadCatalog(false)
                               } catch (e) {
                                 toast.error(String(e))
@@ -412,7 +416,7 @@ export function ModsSection({
                               }
                             }}
                           >
-                            {installingMod === m.id ? <Spinner /> : "Installer"}
+                            {installingMod === m.id ? <Spinner /> : t("mods.install")}
                           </Button>
                         )
                       })()}

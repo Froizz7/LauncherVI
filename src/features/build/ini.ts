@@ -1,3 +1,5 @@
+// i18n-ignore-file: controller and preset names kept next to the INI keys they
+// describe, with the French name (bindings-tab.tsx picks it).
 export type BuildTab = "settings" | "bindings" | "saves" | "data" | "logs" | "mods"
 
 export interface ParsedSettingLine {

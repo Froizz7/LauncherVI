@@ -27,6 +27,7 @@ export default {
   on: "Activado",
   off: "Desactivado",
   none: "Ninguno",
+  missing: "Faltante",
   unknown: "Desconocido",
   ok: "Aceptar",
   install: "Instalar",

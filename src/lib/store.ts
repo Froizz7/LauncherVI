@@ -1,11 +1,12 @@
 import { toast } from "sonner"
 import { create } from "zustand"
-import { setLocale } from "@/i18n"
+import { setLocale, t } from "@/i18n"
 import { act as send, getBackend } from "./api"
+import { BACKDROPS } from "./backdrops"
 import type { Lang } from "./labels"
 import type { Action, BulkKind, PlayChoice, Project, Snapshot } from "./types"
 
-export type View = "dashboard" | "library" | "build" | "tools" | "storage" | "settings"
+export type View = "dashboard" | "library" | "build" | "tools" | "storage" | "portwatch" | "settings"
 export type LibraryMode = "browse" | "detail"
 export type ProjectTab = "overview" | "files" | "graphics" | "launch" | "notes" | "changes" | "activity"
 export type UiMode = "simple" | "advanced"
@@ -16,14 +17,7 @@ const WIDE_LAYOUT_KEY = "launchervi.wideLayout"
 const SIMPLE_BG_KEY = "launchervi.simpleBg"
 const SIMPLE_BG_SHUFFLE_KEY = "launchervi.simpleBgShuffle"
 
-export const SIMPLE_BACKGROUNDS = [
-  { label: "Vice Aurora", url: "/backdrops/vice-aurora.svg" },
-  { label: "Cyber Coast", url: "/backdrops/cyber-coast.svg" },
-  { label: "Midnight Peaks", url: "/backdrops/midnight-peaks.svg" },
-  { label: "Sunset Silk", url: "/backdrops/sunset-silk.svg" },
-  { label: "Violet Bay", url: "/backdrops/violet-bay.svg" },
-  { label: "Emerald Grid", url: "/backdrops/emerald-grid.svg" },
-]
+export const SIMPLE_BACKGROUNDS = BACKDROPS.map((b) => ({ label: b.name, url: b.src }))
 
 function loadUiScale(): number {
   try {
@@ -412,6 +406,6 @@ export function useAlias() {
     if (!screenshot || !snap) return { name: p.name, repo: p.repo, owner: p.owner }
     const index = allProjects(snap).findIndex((q) => q.repo === p.repo) + 1
     const n = String(index).padStart(2, "0")
-    return { name: `Example project ${n}`, repo: `example/project-${n}`, owner: null }
+    return { name: t("common.exampleProject", { n }), repo: `example/project-${n}`, owner: null }
   }
 }

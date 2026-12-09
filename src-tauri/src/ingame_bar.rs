@@ -58,6 +58,70 @@ pub struct Info {
     spotify_installed: bool,
     /// Currently playing Spotify track ("Artist - Track"), if detected.
     spotify_track: Option<String>,
+    /// The game's volume on its audio session (0..=1).
+    volume: f32,
+    /// The audio outputs to choose from.
+    devices: Vec<Device>,
+    /// The game's use of the PC, for the Stats tab.
+    stats: Stats,
+    /// The bar's size step (0: 100 %, 1: 125 %, 2: 150 %).
+    scale: usize,
+    /// Where the player dragged it from its first place.
+    offset: (i32, i32),
+}
+
+/// One audio output.
+#[derive(Clone, Serialize, Debug, PartialEq)]
+pub struct Device {
+    pub id: String,
+    pub name: String,
+    pub default: bool,
+}
+
+/// What the game uses right now.
+#[derive(Clone, Serialize, Debug, Default, PartialEq)]
+pub struct Stats {
+    /// Percent of one core, so it can pass 100 on a multi-core PC.
+    pub cpu: f32,
+    /// Working set, in MB.
+    pub memory_mb: u64,
+    /// The game window's size.
+    pub width: u32,
+    pub height: u32,
+}
+
+/// The bar's size steps.
+pub const SCALES: [f64; 3] = [1.0, 1.25, 1.5];
+
+#[derive(Clone, Copy)]
+struct Layout {
+    scale: usize,
+    offset: (i32, i32),
+}
+
+static LAYOUT: Mutex<Layout> = Mutex::new(Layout {
+    scale: 0,
+    offset: (0, 0),
+});
+
+/// Sets the bar's place and size from the saved settings when a Play follows a game.
+pub fn set_layout(scale: usize, offset: Option<(i32, i32)>) {
+    let mut layout = LAYOUT.lock().unwrap();
+    layout.scale = scale.min(SCALES.len() - 1);
+    layout.offset = offset.unwrap_or((0, 0));
+}
+
+pub fn set_scale(step: usize) {
+    LAYOUT.lock().unwrap().scale = step.min(SCALES.len() - 1);
+}
+
+pub fn set_offset(offset: (i32, i32)) {
+    LAYOUT.lock().unwrap().offset = offset;
+}
+
+fn layout() -> (usize, (i32, i32)) {
+    let layout = *LAYOUT.lock().unwrap();
+    (layout.scale.min(SCALES.len() - 1), layout.offset)
 }
 
 struct Showing {
@@ -187,11 +251,91 @@ pub fn build_label(built: Option<&str>) -> Option<String> {
 
 /// What the page shows; none when no game is followed.
 pub fn info() -> Option<Info> {
-    let mut info = SHOWN.lock().unwrap().info.clone()?;
+    let (pid, mut info) = {
+        let shown = SHOWN.lock().unwrap();
+        (shown.pid, shown.info.clone()?)
+    };
     if info.spotify_installed {
         info.spotify_track = crate::platform::spotify_now_playing();
     }
+    if let Some(pid) = pid {
+        if let Some(volume) = crate::platform::game_volume(pid) {
+            info.volume = volume;
+        }
+        info.devices = crate::platform::audio_devices()
+            .into_iter()
+            .map(|(id, name, default)| Device { id, name, default })
+            .collect();
+        if let Some((cpu, memory_mb)) = crate::platform::process_stats(pid) {
+            info.stats.cpu = cpu;
+            info.stats.memory_mb = memory_mb;
+        }
+        if let Some(rect) = crate::fullscreen::game_rect(pid) {
+            info.stats.width = rect.2.max(0) as u32;
+            info.stats.height = rect.3.max(0) as u32;
+        }
+    }
+    let (scale, offset) = layout();
+    info.scale = scale;
+    info.offset = offset;
     Some(info)
+}
+
+/// Sets the game's volume (0..=1) and remembers it.
+pub fn set_volume(level: f32) -> f32 {
+    let level = level.clamp(0.0, 1.0);
+    let pid = {
+        let mut shown = SHOWN.lock().unwrap();
+        if let Some(info) = shown.info.as_mut() {
+            info.volume = level;
+        }
+        shown.pid
+    };
+    if let Some(pid) = pid {
+        crate::platform::set_game_volume(pid, level);
+    }
+    level
+}
+
+/// Makes an audio output the default one. Whether the system took it.
+pub fn set_device(id: &str) -> bool {
+    crate::platform::set_default_audio_device(id)
+}
+
+/// Saves the current save folder as a checkpoint. Its path, or why not.
+pub fn checkpoint() -> Result<String, String> {
+    let repo = current_repo().ok_or_else(|| "No game is running.".to_owned())?;
+    let project = crate::launcher::project_data(&repo);
+    let source =
+        crate::saves::save_folder(&project).ok_or_else(|| "No save to copy yet.".to_owned())?;
+    let root = crate::launcher::workspace().join("checkpoints");
+    let stamp = crate::job_log::history_stamp(SystemTime::now());
+    crate::saves::checkpoint(&root, &format!("In-game {stamp}"), &source)
+        .map(|path| path.display().to_string())
+        .map_err(|error| error.to_string())
+}
+
+/// Takes a picture of the game window and saves it as a PNG. Its path, or why not.
+pub fn capture() -> Result<String, String> {
+    let pid = SHOWN.lock().unwrap().pid.ok_or("No game is running.")?;
+    // The bar is over the game: it goes for the picture, and comes back after.
+    set_hidden(true);
+    std::thread::sleep(Duration::from_millis(450));
+    let shot = crate::platform::capture_game(pid);
+    set_hidden(false);
+    let (width, height, mut pixels) =
+        shot.ok_or_else(|| "The game's window could not be captured.".to_owned())?;
+    for pixel in pixels.chunks_exact_mut(4) {
+        pixel.swap(0, 2); // BGRA -> RGBA
+    }
+    let png = crate::png::encode_rgba(width, height, &pixels);
+    let folder = crate::launcher::workspace().join("screenshots");
+    std::fs::create_dir_all(&folder)
+        .map_err(|error| format!("Could not make the screenshots folder: {error}"))?;
+    let path = folder.join(format!("LauncherVI-{}.png", now_ms()));
+    std::fs::write(&path, png)
+        .map_err(|error| format!("Could not save the screenshot: {error}"))?;
+    Ok(path.display().to_string())
 }
 
 /// The player pressed Stop on the bar: it says so until the game has closed.
@@ -248,6 +392,11 @@ pub fn follow(
             rpc_show_build,
             spotify_installed,
             spotify_track: None,
+            volume: 1.0,
+            devices: Vec::new(),
+            stats: Stats::default(),
+            scale: layout().0,
+            offset: (0, 0),
         },
         !start_visible,
     );
@@ -313,7 +462,8 @@ fn watch(app: &AppHandle, pid: u32, showing: u64, running: &impl Fn() -> bool) {
             continue;
         };
         let monitors = monitors(app);
-        let Some(target) = place(game, &monitors) else {
+        let (step, offset) = layout();
+        let Some(target) = place(game, &monitors, SCALES[step], offset) else {
             continue;
         };
         if !visible || placed != Some(target) {
@@ -390,7 +540,7 @@ fn monitors(app: &AppHandle) -> Vec<(Rect, f64)> {
 
 /// Where the bar goes for a game window at `game`: centred at the top of the screen that
 /// holds the middle of the game (else the one it overlaps most), in that screen's scale.
-fn place(game: Rect, monitors: &[(Rect, f64)]) -> Option<Rect> {
+fn place(game: Rect, monitors: &[(Rect, f64)], bar_scale: f64, offset: (i32, i32)) -> Option<Rect> {
     let (cx, cy) = (game.0 + game.2 / 2, game.1 + game.3 / 2);
     let contains = |r: &Rect| cx >= r.0 && cx < r.0 + r.2 && cy >= r.1 && cy < r.1 + r.3;
     let overlap = |r: &Rect| {
@@ -398,18 +548,20 @@ fn place(game: Rect, monitors: &[(Rect, f64)]) -> Option<Rect> {
         let h = (game.1 + game.3).min(r.1 + r.3) - game.1.max(r.1);
         i64::from(w.max(0)) * i64::from(h.max(0))
     };
-    let (screen, scale) = monitors
+    let (screen, factor) = monitors
         .iter()
         .find(|(r, _)| contains(r))
         .or_else(|| monitors.iter().max_by_key(|(r, _)| overlap(r)))?;
-    let px = |logical: f64| (logical * scale).round() as i32;
+    let px = |logical: f64| (logical * bar_scale * factor).round() as i32;
     let (width, height) = (px(WIDTH).min(screen.2), px(HEIGHT));
-    Some((
-        screen.0 + (screen.2 - width) / 2,
-        screen.1 + px(TOP_GAP),
-        width,
-        height,
-    ))
+    // The player's drag moves it from the first place, kept inside the screen.
+    let x = (screen.0
+        + (screen.2 - width) / 2
+        + (f64::from(offset.0) * bar_scale * factor).round() as i32)
+        .clamp(screen.0, screen.0 + screen.2 - width);
+    let y = (screen.1 + px(TOP_GAP) + (f64::from(offset.1) * bar_scale * factor).round() as i32)
+        .clamp(screen.1, screen.1 + screen.3 - height);
+    Some((x, y, width, height))
 }
 
 #[test]
@@ -418,20 +570,43 @@ fn the_bar_sits_at_the_top_middle_of_the_games_screen() {
     let right = ((1920, -200, 2560, 1440), 1.5);
     // A fullscreen game on the second screen, scaled 150 %.
     assert_eq!(
-        place((1920, -200, 2560, 1440), &[left, right]),
+        place((1920, -200, 2560, 1440), &[left, right], 1.0, (0, 0)),
         Some((1920 + (2560 - 810) / 2, -200 + 18, 810, 390))
     );
     // A window whose middle is on the first screen.
     assert_eq!(
-        place((100, 100, 1280, 720), &[left, right]),
+        place((100, 100, 1280, 720), &[left, right], 1.0, (0, 0)),
         Some(((1920 - 540) / 2, 12, 540, 260))
     );
     // Its middle off every screen: the one it overlaps most.
     assert_eq!(
-        place((1800, 1000, 400, 400), &[left, right]).map(|r| r.0),
+        place((1800, 1000, 400, 400), &[left, right], 1.0, (0, 0)).map(|r| r.0),
         Some(1920 + (2560 - 810) / 2)
     );
-    assert_eq!(place((0, 0, 10, 10), &[]), None);
+    assert_eq!(place((0, 0, 10, 10), &[], 1.0, (0, 0)), None);
+}
+
+#[test]
+fn the_bar_keeps_the_size_and_place_the_player_chose() {
+    let target = place(
+        (0, 0, 1920, 1080),
+        &[((0, 0, 1920, 1080), 1.0)],
+        SCALES[1],
+        (100, 40),
+    )
+    .unwrap();
+    assert_eq!(target.2, (WIDTH * SCALES[1]) as i32);
+    assert_eq!(target.0, (1920 - target.2) / 2 + (100.0 * SCALES[1]) as i32);
+    assert_eq!(target.1, ((TOP_GAP + 40.0) * SCALES[1]) as i32);
+    // A drag past the screen's edge stops at it.
+    let target = place(
+        (0, 0, 1920, 1080),
+        &[((0, 0, 1920, 1080), 1.0)],
+        SCALES[1],
+        (-5000, -5000),
+    )
+    .unwrap();
+    assert_eq!((target.0, target.1), (0, 0));
 }
 
 #[test]
@@ -461,6 +636,11 @@ fn a_restart_keeps_the_bar_and_its_choice() {
         rpc_show_build: true,
         spotify_installed: false,
         spotify_track: None,
+        volume: 1.0,
+        devices: Vec::new(),
+        stats: Stats::default(),
+        scale: 0,
+        offset: (0, 0),
     };
     let mut shown = Showing::new();
     let first = shown.begin(1, info("a"), false);

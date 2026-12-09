@@ -43,6 +43,7 @@ mod pad_bridge;
 mod patches;
 mod platform;
 mod play_stats;
+mod png;
 mod previous;
 mod progress;
 mod proton;
@@ -311,6 +312,57 @@ async fn ingame_bar_do(what: String, handle: tauri::AppHandle) -> Result<(), Str
     }
 }
 
+/// Takes a picture of the game and saves it as a PNG; its path.
+#[tauri::command]
+async fn ingame_bar_capture() -> Result<String, String> {
+    ingame_bar::capture()
+}
+
+/// Saves the current save folder as a checkpoint; its path.
+#[tauri::command]
+async fn ingame_bar_checkpoint() -> Result<String, String> {
+    ingame_bar::checkpoint()
+}
+
+/// Sets the game's volume (0..=1); the level applied.
+#[tauri::command]
+async fn ingame_bar_set_volume(level: f64) -> f32 {
+    ingame_bar::set_volume(level as f32)
+}
+
+/// Makes an audio output the default one.
+#[tauri::command]
+async fn ingame_bar_set_device(id: String) -> Result<(), String> {
+    if ingame_bar::set_device(&id) {
+        Ok(())
+    } else {
+        Err("The output device could not be changed.".into())
+    }
+}
+
+/// The bar's size step and drag offset, saved for the next Play.
+#[tauri::command]
+async fn ingame_bar_layout(
+    scale: Option<usize>,
+    offset: Option<(i32, i32)>,
+    handle: tauri::AppHandle,
+) -> Result<(), String> {
+    off_window(handle, move |state, _| {
+        let mut app = state.app.lock().unwrap();
+        if let Some(scale) = scale {
+            app.saved.bar_scale = scale.min(ingame_bar::SCALES.len() - 1);
+            ingame_bar::set_scale(scale);
+        }
+        if let Some(offset) = offset {
+            app.saved.bar_offset = Some(offset);
+            ingame_bar::set_offset(offset);
+        }
+        state.persist(&app);
+        Ok(())
+    })
+    .await
+}
+
 fn main() {
     // Before anything else: Finder and the Dock give an app a bare PATH, and an
     // AppImage's libraries must not reach the programs the launcher starts.
@@ -381,7 +433,12 @@ fn main() {
             probe_link,
             window_look,
             ingame_bar_info,
-            ingame_bar_do
+            ingame_bar_do,
+            ingame_bar_capture,
+            ingame_bar_checkpoint,
+            ingame_bar_set_volume,
+            ingame_bar_set_device,
+            ingame_bar_layout
         ])
         .build(tauri::generate_context!())
         .expect("LauncherVI could not start")

@@ -1,6 +1,7 @@
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { App } from "./App"
+import { ErrorBoundary } from "./components/shell/error-boundary"
 import { IngameBar } from "./features/overlay/ingame-bar"
 import { UpdateScreen } from "./features/updater/update-screen"
 import { inTauri, platformName } from "./lib/api"
@@ -22,6 +23,6 @@ document.addEventListener("contextmenu", (e) => {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {bar ? <IngameBar /> : updater ? <UpdateScreen /> : <App />}
+    <ErrorBoundary>{bar ? <IngameBar /> : updater ? <UpdateScreen /> : <App />}</ErrorBoundary>
   </StrictMode>,
 )

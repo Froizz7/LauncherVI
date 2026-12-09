@@ -8,6 +8,10 @@ import { saveFile } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import type { VictoryHomeView } from "@/lib/types"
 
+// i18n-ignore: saves folder and archive name.
+const VICTORY_SAVES_DIR = "%LOCALAPPDATA%\\victory\\data\\7952987A\\saves"
+const VICTORY_SAVES_ZIP = "Victory-Saves.zip"
+
 interface SavesTabProps {
   screenshot: boolean
   view: VictoryHomeView | null
@@ -26,7 +30,7 @@ export function SavesTab({ screenshot, view, checkpointName, setCheckpointName }
             <Bookmark className="size-4 text-accent-fg" /> {t("legacy.buildTabSaves")}
           </span>
           <p className="mt-0.5 font-mono text-caption text-fg-3" data-selectable>
-            {screenshot ? t("legacy.hiddenInScreenshot") : view?.saves_dir ?? "%LOCALAPPDATA%\\victory\\data\\7952987A\\saves"}
+            {screenshot ? t("legacy.hiddenInScreenshot") : view?.saves_dir ?? VICTORY_SAVES_DIR}
           </p>
         </div>
         {!screenshot && (
@@ -44,7 +48,7 @@ export function SavesTab({ screenshot, view, checkpointName, setCheckpointName }
                   size="sm"
                   variant="secondary"
                   onClick={async () => {
-                    const path = await saveFile("Export Victory saves", "Victory-Saves.zip", [{ name: "ZIP archive", extensions: ["zip"] }])
+                    const path = await saveFile(t("build.saves.exportTitle"), VICTORY_SAVES_ZIP, [{ name: "ZIP archive", extensions: ["zip"] }])
                     if (path && view.saves_dir) void run({ type: "export_save", source: view.saves_dir, path }, t("legacy.savedToast"))
                   }}
                 >
@@ -94,7 +98,7 @@ export function SavesTab({ screenshot, view, checkpointName, setCheckpointName }
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-body font-medium text-fg">
-                    {screenshot ? `Save slot ${String(i + 1).padStart(2, "0")}` : formatSaveSlotTitle(slot, lang)}
+                    {screenshot ? t("build.saves.saveSlot", { n: String(i + 1).padStart(2, "0") }) : formatSaveSlotTitle(slot, lang)}
                   </span>
                   <span
                     className={cn(

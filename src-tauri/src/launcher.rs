@@ -179,6 +179,7 @@ impl App {
                     local_exe: None,
                     local_source: None,
                     home_url: None,
+                    update_url: None,
                     highlights: Vec::new(),
                     blockers: Vec::new(),
                     listing: Default::default(),
@@ -366,6 +367,7 @@ impl App {
             if let Some(chosen) = self.chosen_branch(&p.repo) {
                 p.branch = Some(chosen.to_owned());
             }
+            p.update_url = self.update_source(&p.repo).map(str::to_owned);
         }
         v
     }
@@ -396,6 +398,15 @@ impl App {
             .iter()
             .find(|(saved, _)| project_key(saved) == project_key(repo))
             .map(|(_, branch)| branch.as_str())
+    }
+
+    /// The update source the player chose for `repo`, if any.
+    pub(crate) fn update_source(&self, repo: &str) -> Option<&str> {
+        self.saved
+            .update_sources
+            .iter()
+            .find(|(saved, _)| project_key(saved) == project_key(repo))
+            .map(|(_, url)| url.as_str())
     }
 
     /// Looks again at `p`'s install and the newest version online.
@@ -551,6 +562,22 @@ impl App {
                 ..Default::default()
             };
         }
+        if matches!(kind, Kind::Play(_)) && self.saved.auto_checkpoint {
+            // Best effort: a failed checkpoint is noted in the job, never stopping the game.
+            if let Some(source) = crate::saves::save_folder(&project_data(&p.repo)) {
+                let stamp = crate::job_log::history_stamp(std::time::SystemTime::now());
+                let outcome = crate::saves::checkpoint(
+                    &workspace().join("checkpoints"),
+                    &format!("Auto {stamp}"),
+                    &source,
+                );
+                let line = match outcome {
+                    Ok(path) => format!("Checkpoint saved to {}", path.display()),
+                    Err(error) => format!("Could not save a checkpoint: {error}"),
+                };
+                job.lock().unwrap().log.push(line);
+            }
+        }
         let settings = self.saved.project_launch.get(&project_key(&p.repo));
         let (args, extra) = self.saved.launch_overrides(&p.repo);
         let graphics = self.saved.graphics_for(&p.repo);
@@ -578,6 +605,8 @@ impl App {
             warm_first: self.saved.warm_before_play,
             pipelines: self.saved.warm_pipelines,
             ingame_bar: self.saved.ingame_bar,
+            bar_scale: self.saved.bar_scale,
+            bar_offset: self.saved.bar_offset,
             safe_launch: matches!(kind, Kind::Play(_))
                 && std::mem::take(&mut self.pending_safe_launch),
             args,

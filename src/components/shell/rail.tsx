@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Hammer, HardDrive, Layers, Play, Plus, Settings2, Wrench } from "lucide-react"
+import { Eye, EyeOff, Globe, Hammer, HardDrive, Layers, Play, Plus, Settings2, Wrench } from "lucide-react"
 import { useRef } from "react"
 import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
@@ -7,6 +7,9 @@ import { useT } from "@/i18n"
 import { useStore, type View } from "@/lib/store"
 import { pawsUnlocked, unlockPaws } from "@/lib/theme"
 import { cn } from "@/lib/utils"
+
+// i18n-ignore: product name.
+const APP_NAME = "LauncherVI"
 
 /** Minimal ScarlettPort-inspired slim left icon rail. */
 export function Rail() {
@@ -34,6 +37,7 @@ export function Rail() {
     { id: "build", label: t("legacy.navBuild"), icon: <Hammer /> },
     { id: "tools", label: t("legacy.navTools"), icon: <Wrench />, badge: !!(job && (job.running || job.failed) && job.stage !== "Playing") },
     { id: "storage", label: t("legacy.navStorage"), icon: <HardDrive /> },
+    { id: "portwatch", label: t("shell.portwatch.title"), icon: <Globe /> },
   ]
 
   return (
@@ -41,7 +45,7 @@ export function Rail() {
       <div className="drag flex w-full justify-center pb-3">
         <img
           src="/logo.png"
-          alt="LauncherVI"
+          alt={APP_NAME}
           onClick={onLogo}
           draggable={false}
           className="no-drag size-8 cursor-pointer rounded-[8px] ring-1 ring-white/15 transition-transform hover:scale-105"

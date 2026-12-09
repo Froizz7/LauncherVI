@@ -1,6 +1,6 @@
 [package]
 name = "launchervi"
-version = "2.7.2"
+version = "2.8.5"
 edition = "2021"
 rust-version = "1.82"
 description = "LauncherVI: enhanced community launcher for VIctory-based projects with Command Hub dashboard, submodule sync, and resilient tool setup. Forked from VILauncher and Mandyhub."
@@ -31,12 +31,16 @@ ring = "0.17"
 zip = { version = "9.8.2", default-features = false, features = ["deflate"] }
 sevenz-rust = "0.6"
 regex = { version = "1", default-features = false, features = ["std", "unicode-perl"] }
+# Screenshots: the PNG zlib stream (already in the tree through zip).
+flate2 = "1"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_System_ProcessStatus", "Win32_System_Performance", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Time", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging", "Win32_UI_Shell", "Win32_System_Com", "Win32_System_Registry", "Win32_Graphics_Gdi", "Win32_System_Console", "Win32_Storage_FileSystem", "Win32_Security"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_System_ProcessStatus", "Win32_System_Performance", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Time", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging", "Win32_UI_Shell", "Win32_System_Com", "Win32_System_Registry", "Win32_Graphics_Gdi", "Win32_System_Console", "Win32_Storage_FileSystem", "Win32_Security", "Win32_Devices_Display"] }
 
 # Direct3D 12 feature queries (platform/d3d12.rs): windows-sys has no COM interfaces.
-windows = { version = "0.62", features = ["Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D12", "Win32_Graphics_Dxgi", "Win32_Media_Audio", "Win32_System_Com"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Devices_FunctionDiscovery", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D12", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Gdi", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_UI_Shell_PropertiesSystem"] }
+# The IPolicyConfig interface macro writes `windows_core::` paths.
+windows-core = "0.62"
 
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
 window-vibrancy = "0.6"

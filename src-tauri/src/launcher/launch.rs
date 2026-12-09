@@ -85,6 +85,9 @@ pub(crate) struct Launch {
     pub(crate) pipelines: bool,
     /// Show the in-game bar over the game (ingame_bar.rs).
     pub(crate) ingame_bar: bool,
+    /// The in-game bar's size step and drag offset, as the player left them.
+    pub(crate) bar_scale: usize,
+    pub(crate) bar_offset: Option<(i32, i32)>,
     /// Launch without mods enabled (temporarily suspends active mods for this session).
     pub(crate) safe_launch: bool,
     pub(crate) args: Vec<String>,

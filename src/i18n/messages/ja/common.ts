@@ -25,6 +25,7 @@ export default {
   on: "オン",
   off: "オフ",
   none: "なし",
+  missing: "不足",
   unknown: "不明",
   ok: "OK",
   install: "インストール",

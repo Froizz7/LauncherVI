@@ -466,6 +466,7 @@ pub(crate) fn parse_list(name: &str, body: &serde_json::Value) -> Result<Vec<Pro
                 local_source: None,
                 archive_exe: None,
                 home_url: None,
+                update_url: None,
                 download: None,
                 repo,
             })

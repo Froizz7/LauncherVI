@@ -6,9 +6,12 @@ import { Dialog } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { copyText, getBackend, openUrl, saveFile } from "@/lib/api"
-import { useT, useLocale } from "@/i18n"
+import { useT } from "@/i18n"
 import { run, useStore } from "@/lib/store"
 import type { BenchShare, Project, ReportView } from "@/lib/types"
+
+// i18n-ignore: log file name.
+const ACTIVITY_LOG_FILE = "launchervi.log"
 
 function ReportBar({ project }: { project: Project }) {
   const [busy, setBusy] = useState(false)
@@ -42,19 +45,13 @@ function ReportBar({ project }: { project: Project }) {
 }
 
 function FailureHint({ lines }: { lines: string[] }) {
-  const lang = useLocale() === "fr" ? "fr" : "en"
+  const t = useT()
   const joined = lines.join("\n")
   let hint: string | null = null
   if (/0x8a15002b|-1978335189/i.test(joined)) {
-    hint =
-      lang === "fr"
-        ? "Erreur WinGet 0x8a15002b : outil déjà présent ou source WinGet non à jour. Rust bascule automatiquement sur rustup-init.exe ; pour Git/MSVC, lance LauncherVI en Administrateur."
-        : "WinGet error 0x8a15002b usually means the tool is already partially installed or winget metadata needs Administrator privileges. Rust falls back to rustup-init.exe automatically."
+    hint = t("system.diag.winget")
   } else if (/third_party|submodule|Cargo\.toml.*os error 3/i.test(joined)) {
-    hint =
-      lang === "fr"
-        ? "Dépendance de sous-module manquante (ex. third_party/tombox). Clique sur Mettre à jour ou Réinstaller pour synchroniser les sous-modules automatiquement."
-        : "A local submodule dependency (such as third_party/tombox) was missing on disk. Click Update or Reinstall to sync submodules automatically."
+    hint = t("system.diag.submodule")
   }
   if (!hint) return null
   return (
@@ -69,7 +66,7 @@ export function ActivityTab({ project }: { project: Project }) {
   const snapJob = useStore((s) => s.snap!.job)
   const job = project.build_job ?? (snapJob.repo === project.repo ? snapJob : snapJob)
   const logRepo = project.build_job ? project.repo : null
-  const lang = useLocale() === "fr" ? "fr" : "en"; const t = useT()
+  const t = useT()
   const [lines, setLines] = useState<string[]>([])
   const [omitted, setOmitted] = useState(0)
   const [cmdInput, setCmdInput] = useState("")
@@ -118,8 +115,8 @@ export function ActivityTab({ project }: { project: Project }) {
             variant="ghost"
             disabled={!lines.length}
             onClick={async () => {
-              const path = await saveFile("Export log", "launchervi.log", [{ name: "Log", extensions: ["log", "txt"] }])
-              if (path) void run({ type: "export_log", path }, "Saved")
+              const path = await saveFile(t("library.activity.exportTitle"), ACTIVITY_LOG_FILE, [{ name: t("library.activity.exportFilter"), extensions: ["log", "txt"] }])
+              if (path) void run({ type: "export_log", path }, t("library.activity.exported"))
             }}
           >
             <Download /> {t("common.export")}
@@ -128,7 +125,7 @@ export function ActivityTab({ project }: { project: Project }) {
       </div>
       {job.failed && !job.running && <FailureHint lines={lines} />}
       {job.failed && !job.running && <ReportBar project={project} />}
-      {omitted > 0 && <p className="text-caption text-fg-3">{omitted} earlier lines trimmed.</p>}
+      {omitted > 0 && <p className="text-caption text-fg-3">{t("library.activity.omitted", { count: omitted })}</p>}
       <p className="text-caption text-fg-3">{t("legacy.fixVerifyExplain")}</p>
       <pre
         ref={box}
@@ -155,11 +152,11 @@ export function ActivityTab({ project }: { project: Project }) {
           <Input
             value={cmdInput}
             onChange={(e) => setCmdInput(e.target.value)}
-            placeholder={lang === "fr" ? "Envoyer une commande au processus…" : "Send input to running process…"}
+            placeholder={t("library.activity.sendPlaceholder")}
             className="h-8 flex-1 font-mono text-caption"
           />
           <Button type="submit" size="sm" variant="secondary" disabled={!cmdInput.trim()}>
-            {lang === "fr" ? "Envoyer" : "Send"}
+            {t("library.activity.send")}
           </Button>
         </form>
       )}

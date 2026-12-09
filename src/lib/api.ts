@@ -1,3 +1,4 @@
+import { t } from "@/i18n"
 import type { Action, AgentEventsView, LinkProbe, LogView, Snapshot, UpdateNotes } from "./types"
 
 export function platformName(): "windows" | "macos" | "other" {
@@ -125,7 +126,7 @@ export async function copyText(text: string) {
   field.select()
   const copied = document.execCommand("copy")
   field.remove()
-  if (!copied) throw new Error("The link could not be copied.")
+  if (!copied) throw new Error(t("common.errors.copyFailed"))
 }
 
 /**

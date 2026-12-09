@@ -5,9 +5,12 @@ import { Button } from "@/components/ui/button"
 import { Segmented } from "@/components/ui/segmented"
 import { Spinner } from "@/components/ui/spinner"
 import { VictoryLogBrowser } from "@/features/shared/victory-log-browser"
+
+// i18n-ignore: game data folder.
+const VICTORY_DATA_DIR = "data\\7952987A"
 import { act } from "@/lib/api"
 import { formatBytes } from "@/lib/format"
-import { useT, useLocale } from "@/i18n"
+import { useT } from "@/i18n"
 import { run, useStore } from "@/lib/store"
 import type { VictoryHomeView } from "@/lib/types"
 import { DEFAULT_BINDINGS_INI, parseIniEntries, upsertKey, type BuildTab } from "./ini"
@@ -27,7 +30,7 @@ import {
 export function BuildView() {
   const snap = useStore((s) => s.snap)!
   const screenshot = useStore((s) => s.screenshot)
-  const lang = useLocale() === "fr" ? "fr" : "en"; const t = useT()
+  const t = useT()
   const busy = snap.job.running
   const selected = useMemo(
     () => snap.list.items.find((p) => p.repo === snap.selected) ?? snap.custom.find((p) => p.repo === snap.selected) ?? null,
@@ -170,9 +173,9 @@ export function BuildView() {
   const isLarpSettings = Boolean(view?.settings_path.toLowerCase().endsWith("settings.ini"))
   const settingsFileName = isDarnerSettings ? "darner-settings.txt" : isLarpSettings ? "settings.ini" : "victory-settings.txt"
   const openHomeLabel = isDarnerSettings
-    ? (lang === "fr" ? "Ouvrir le dossier Darner" : "Open Darner folder")
+    ? t("build.openDarner")
     : isLarpSettings
-      ? (lang === "fr" ? "Ouvrir le dossier Larp" : "Open Larp folder")
+      ? t("build.openLarp")
       : t("system.openVictoryHome")
   const knownKeys = useMemo(() => {
     const base = Object.keys(VICTORY_SETTING_SPECS).map((k) =>
@@ -220,7 +223,7 @@ export function BuildView() {
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Segmented
-            label="Build & Victory sections"
+            label={t("build.sections")}
             size="sm"
             value={tab}
             options={[
@@ -241,9 +244,7 @@ export function BuildView() {
           </div>
         ) : view && !view.exists && tab !== "settings" && tab !== "bindings" && tab !== "mods" ? (
           <div className="rounded-2xl border border-line bg-fill-1 p-8 text-center text-body text-fg-3">
-            {lang === "fr"
-              ? `Le dossier ${view.root} n'existe pas encore. Lance d'abord ce build.`
-              : `Folder ${view.root} does not exist yet. Launch this build first.`}
+            {t("build.folderMissing", { root: view.root })}
           </div>
         ) : tab === "settings" ? (
           <SettingsTab
@@ -327,7 +328,7 @@ export function BuildView() {
                     <FolderOpen /> {t("system.openVictoryLogs")}
                   </Button>
                   <Button size="sm" variant="secondary" onClick={() => void run({ type: "open", what: "victory_data" })}>
-                    <FolderOpen /> data\7952987A
+                    <FolderOpen /> {VICTORY_DATA_DIR}
                   </Button>
                 </>
               )

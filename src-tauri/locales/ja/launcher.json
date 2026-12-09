@@ -13,6 +13,7 @@
   "Could not save the checkpoint: {error}": "チェックポイントを保存できませんでした: {error}",
   "Enter an HTTP proxy URL with a host and port, such as http://127.0.0.1:7890, without credentials.": "http://127.0.0.1:7890 のようにホストとポートを含む HTTP プロキシ URL を、認証情報なしで入力してください。",
   "Enter an HTTPS, HTTP, SSH or Git clone link without a password in it.": "パスワードを含まない HTTPS、HTTP、SSH または Git クローンのリンクを入力してください。",
+  "Link the whole repository, not one folder of it.": "???????????????????????????????",
   "It is not waiting in the queue.": "キューで待機していません。",
   "Mods are loaded on Windows only: this PC has no mods folder.": "Mod は Windows でのみ読み込まれます: この PC には mods フォルダーがありません。",
   "No such verdict.": "そのような判定はありません。",
@@ -166,5 +167,7 @@
   "The game's program {path} is in the game folder but cannot be opened ({error}), so the build cannot start the game. Copy the game files from your own copy into a folder of your own (a game installed by the Xbox app or the Microsoft Store keeps its files closed to other programs), choose that folder in Settings, then press Play.": "ゲームのプログラム {path} はゲームフォルダーにありますが、開けませんでした({error})。そのためビルドはゲームを開始できません。自分のゲームファイルのコピーを自分のフォルダーにコピーし(Xbox アプリや Microsoft Store がインストールしたゲームは、ファイルを他のプログラムから閉じています)、設定でそのフォルダーを選択してから「プレイ」を押してください。",
   "{name} could not be reached: {error}.": "{name} に接続できませんでした: {error}。",
   "{name} sent something unreadable: {error}.": "{name} が読み取れないデータを送信しました: {error}。",
-  "{name}'s list has no projects.": "{name} のリストにはプロジェクトがありません。"
+  "{name}'s list has no projects.": "{name} のリストにはプロジェクトがありません。",
+  "Enter http://host:port.": "http://ホスト:ポート の形式で入力してください。",
+  "Only http and https links can be tried.": "試せるのは http と https のリンクだけです。"
 }

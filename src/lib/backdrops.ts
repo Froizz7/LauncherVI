@@ -1,3 +1,4 @@
+// i18n-ignore-file: backdrop names are product names.
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { SHOTS } from "./backdrop-shots"
 

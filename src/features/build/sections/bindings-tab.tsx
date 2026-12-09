@@ -15,6 +15,9 @@ import {
   type ParsedSettingLine,
 } from "../ini"
 
+// i18n-ignore: file name.
+const BINDINGS_FILE = "bindings.ini"
+
 interface BindingsTabProps {
   screenshot: boolean
   view: VictoryHomeView | null
@@ -61,7 +64,7 @@ export function BindingsTab({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <span className="flex items-center gap-2 text-body font-semibold text-fg">
-            <Keyboard className="size-4 text-accent-fg" /> bindings.ini
+            <Keyboard className="size-4 text-accent-fg" /> {BINDINGS_FILE}
           </span>
           <p className="mt-0.5 font-mono text-caption text-fg-3" data-selectable>
             {screenshot ? t("legacy.hiddenInScreenshot") : view?.bindings_path}
@@ -78,7 +81,7 @@ export function BindingsTab({
             disabled={savingBindings}
             onClick={() => setDraftBindings(DEFAULT_BINDINGS_INI)}
           >
-            <RotateCcw /> {lang === "fr" ? "Valeurs par défaut" : "Reset defaults"}
+            <RotateCcw /> {t("library.bindings.resetDefaults")}
           </Button>
           <Button size="sm" variant="primary" disabled={!dirtyBindings || savingBindings} onClick={() => void saveBindings()}>
             {savingBindings ? <Spinner className="text-white" /> : <Save />} {t("common.save")}
@@ -89,12 +92,10 @@ export function BindingsTab({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-fill-1 px-4 py-3">
         <div className="min-w-0 flex-1">
           <p className="text-body font-medium text-fg">
-            {lang === "fr" ? "Mode Clavier & Souris (VICTORY_MNK)" : "Mouse and Keyboard (VICTORY_MNK)"}
+            {t("library.bindings.mnk")}
           </p>
           <p className="text-caption text-fg-3">
-            {lang === "fr"
-              ? "Doit être activé pour que victory.exe crée et utilise bindings.ini (désactive la manette tant qu'il est actif)."
-              : "Must be ON for victory.exe to create and use bindings.ini (disables controller while active)."}
+            {t("library.bindings.mnkHint")}
           </p>
         </div>
         <Switch
@@ -108,9 +109,7 @@ export function BindingsTab({
       {!view?.bindings_exists && !draftBindings.trim() ? (
         <div className="space-y-3 rounded-xl border border-line bg-fill-1 px-5 py-6 text-center">
           <p className="text-body text-fg-2">
-            {lang === "fr"
-              ? "bindings.ini n'existe pas encore. Active Clavier & Souris et lance le jeu, ou crée-le directement ici avec un preset."
-              : "bindings.ini does not exist yet. Turn on Mouse & Keyboard and launch the game, or create it here with a preset."}
+            {t("library.bindings.missing")}
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             {BINDING_PRESETS.slice(0, 2).map((preset) => (
@@ -143,12 +142,10 @@ export function BindingsTab({
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-fill-1 px-4 py-3">
             <div>
               <p className="text-secondary font-medium text-fg">
-                {lang === "fr" ? "Presets rapides" : "Quick presets"}
+                {t("library.bindings.quickPresets")}
               </p>
               <p className="text-caption text-fg-3">
-                {lang === "fr"
-                  ? "Applique immédiatement la disposition (garde ta sensibilité) puis clique sur Enregistrer."
-                  : "Applies layout right away (keeps sensitivity), then click Save."}
+                {t("library.bindings.quickPresetsHint")}
               </p>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -164,9 +161,9 @@ export function BindingsTab({
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-fill-1 px-4 py-3">
               <div className="min-w-[200px]">
                 <p className="text-body font-medium text-fg">
-                  {lang === "fr" ? "Sensibilité souris" : "Mouse sensitivity"}
+                  {t("library.bindings.sensitivity")}
                 </p>
-                <p className="text-caption text-fg-3">Sensitivity (0.02 – 0.60, {lang === "fr" ? "défaut" : "default"} 0.135)</p>
+                <p className="text-caption text-fg-3">{t("library.bindings.sensitivityHint")}</p>
               </div>
               <div className="flex items-center gap-3">
                 <input
@@ -194,9 +191,7 @@ export function BindingsTab({
           {capturingBind != null && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/40 bg-accent-soft px-4 py-2.5 text-caption text-accent-fg">
               <span>
-                {lang === "fr"
-                  ? "Appuie sur une touche du clavier ou un bouton de souris (Échap pour annuler)…"
-                  : "Press any keyboard key or mouse button (Esc to cancel)…"}
+                {t("library.bindings.capture")}
               </span>
               <Button size="sm" variant="ghost" onClick={() => setCapturingBind(null)}>
                 {t("common.cancel")}
@@ -228,7 +223,7 @@ export function BindingsTab({
                         variant={listening ? "primary" : "secondary"}
                         onClick={() => setCapturingBind(listening ? null : entry.lineIndex)}
                       >
-                        {listening ? (lang === "fr" ? "Appuie…" : "Press…") : lang === "fr" ? "Définir" : "Bind"}
+                        {listening ? t("library.bindings.press") : t("library.bindings.bind")}
                       </Button>
                     </div>
                   </div>

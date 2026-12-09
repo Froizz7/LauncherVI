@@ -25,6 +25,7 @@ export default {
   on: "On",
   off: "Off",
   none: "None",
+  missing: "Missing",
   unknown: "Unknown",
   ok: "OK",
   install: "Install",

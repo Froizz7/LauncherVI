@@ -12,7 +12,8 @@
 //    player outside the catalogs: JSX text, UI attributes (aria-label, label,
 //    hint, placeholder, title…), rendered strings in JSX, toasts and dialogs'
 //    titles, and English sentences anywhere. Write `// i18n-ignore` on the line
-//    (or the line above) for text that must stay as it is.
+//    (or the line above) for text that must stay as it is. A data file that keeps
+//    its own English/French labels writes `// i18n-ignore-file` in its first lines.
 //
 // Exit code: 0 clean (warnings allowed), 1 problems found, 2 usage error.
 
@@ -189,6 +190,8 @@ async function sourceFiles(dir, out = []) {
 let codeProblems = 0
 for (const file of await sourceFiles(join(ROOT, "src"))) {
   const code = await readFile(file, "utf8")
+  // A settings or bindings table holds its own labels; it is data, not UI copy.
+  if (code.slice(0, 600).includes("i18n-ignore-file")) continue
   const lines = code.split("\n")
   const starts = [0]
   for (let i = 0; i < code.length; i++) if (code[i] === "\n") starts.push(i + 1)

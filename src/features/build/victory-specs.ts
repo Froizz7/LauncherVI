@@ -1,3 +1,5 @@
+// i18n-ignore-file: official Victory-NVIDIA setting and value names, kept as the
+// config spells them; the label carries the French name (settings-tab.tsx picks it).
 export interface VictorySettingSpec {
   label: { en: string; fr: string }
   options?: readonly { value: string; label: string }[]

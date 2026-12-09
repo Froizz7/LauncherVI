@@ -22,14 +22,20 @@ mod windows;
 mod windows_bar;
 
 #[cfg(windows)]
-pub(crate) use windows::is_reparse_point;
+pub(crate) use windows::{is_reparse_point, webview2_version};
+
+#[cfg(not(windows))]
+pub(crate) fn webview2_version() -> String {
+    String::new()
+}
 
 // The in-game bar (ingame_bar.rs): Windows only. Elsewhere the bar does not open, and these
 // answer as if nothing were there.
 #[cfg(windows)]
 pub(crate) use windows_bar::{
-    hide_bar, in_front, is_front, keep_unfocused, send_media_key, set_game_display, set_game_mute,
-    show_bar, spotify_now_playing, Hotkey,
+    audio_devices, capture_game, game_volume, hide_bar, in_front, is_front, keep_unfocused,
+    process_stats, send_media_key, set_default_audio_device, set_game_display, set_game_mute,
+    set_game_volume, show_bar, spotify_now_playing, Hotkey,
 };
 
 #[cfg(not(windows))]
@@ -46,6 +52,36 @@ pub(crate) fn set_game_display(_pid: u32, _mode: &str) {}
 #[cfg(not(windows))]
 pub(crate) fn set_game_mute(_pid: u32, _mute: bool) -> bool {
     false
+}
+
+#[cfg(not(windows))]
+pub(crate) fn set_game_volume(_pid: u32, _level: f32) -> bool {
+    false
+}
+
+#[cfg(not(windows))]
+pub(crate) fn game_volume(_pid: u32) -> Option<f32> {
+    None
+}
+
+#[cfg(not(windows))]
+pub(crate) fn audio_devices() -> Vec<(String, String, bool)> {
+    Vec::new()
+}
+
+#[cfg(not(windows))]
+pub(crate) fn set_default_audio_device(_id: &str) -> bool {
+    false
+}
+
+#[cfg(not(windows))]
+pub(crate) fn process_stats(_pid: u32) -> Option<(f32, u64)> {
+    None
+}
+
+#[cfg(not(windows))]
+pub(crate) fn capture_game(_pid: u32) -> Option<(u32, u32, Vec<u8>)> {
+    None
 }
 
 #[cfg(not(windows))]

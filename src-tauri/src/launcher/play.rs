@@ -89,6 +89,7 @@ pub(crate) fn play(
         job.lock().unwrap().last_log.clear();
         let _ = std::fs::remove_file(project_state(&p.repo).join("last-run.txt"));
         let (bar, started) = (l.ingame_bar, crate::ingame_bar::now_ms());
+        crate::ingame_bar::set_layout(l.bar_scale, l.bar_offset);
         let result = run_with(job, ctx, &mut command, |pid| {
             record_play_spawn(job, p, pid);
             follow_with_bar(job, p, bar, pid, started);
@@ -265,6 +266,7 @@ pub(crate) fn play(
     let fullscreen = l.fullscreen;
     let game_dir = l.game_dir.clone();
     let (bar, started) = (l.ingame_bar, crate::ingame_bar::now_ms());
+    crate::ingame_bar::set_layout(l.bar_scale, l.bar_offset);
     {
         let mut j = job.lock().unwrap();
         j.stoppable = true;
@@ -272,6 +274,7 @@ pub(crate) fn play(
         j.last_log.clear();
     }
     let _ = std::fs::remove_file(project_state(&p.repo).join("last-run.txt"));
+    let monitor = saved_monitor(&p.repo);
     let spawned = |pid| {
         record_play_spawn(job, p, pid);
         if p.local_exe.is_none() {
@@ -283,7 +286,9 @@ pub(crate) fn play(
             }
         }
         if fullscreen {
-            fullscreen::keep_borderless(pid);
+            fullscreen::keep_borderless(pid, monitor);
+        } else if let Some((x, y)) = monitor {
+            fullscreen::move_when_ready(pid, x, y);
         }
         follow_with_bar(job, p, bar, pid, started);
         // The game's own splash covers the start until its window is up.

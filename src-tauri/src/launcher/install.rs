@@ -219,9 +219,13 @@ pub(crate) fn install(
         clear_stale_git_locks(job, &dir);
         let refspec = crate::versions::refspec(&p.repo)
             .unwrap_or_else(|| p.branch.clone().unwrap_or_else(|| "HEAD".into()));
-        // A mirrored project is fetched from its mirror: `origin` is still the GitHub repo
-        // it was cloned from. The remote is left as it is, for when GitHub has it again.
-        let from = p.listing.mirror.clone().unwrap_or_else(|| "origin".into());
+        // A project pointed at another source fetches from it; a mirrored one from its mirror:
+        // `origin` is still the GitHub repo it was cloned from. The remote is left as it is.
+        let from = if p.update_url.is_some() {
+            p.clone_url()
+        } else {
+            p.listing.mirror.clone().unwrap_or_else(|| "origin".into())
+        };
         run_download(
             job,
             ctx,
@@ -744,7 +748,7 @@ pub(crate) fn release_for(
     l: &Launch,
 ) -> Result<Option<(release::Release, release::Asset, release::Kind)>, String> {
     let say = |line: String| job.lock().unwrap().log.push(line);
-    let (repo_label, latest) = if let Some(repo) = release::github_repo(&p.repo) {
+    let (repo_label, latest) = if let Some(repo) = p.release_repo() {
         (
             repo.clone(),
             crate::versions::release_wanted(&p.repo, &repo),

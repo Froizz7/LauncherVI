@@ -106,6 +106,43 @@ pub(crate) fn output_switch(l: &Launch) -> Option<String> {
     l.output.dimensions()
 }
 
+/// LarpCity's HDR variables: the switch, plus the display's peak and SDR white when known.
+fn larp_hdr_aliases(peak: Option<u32>, white: Option<u32>) -> Vec<(&'static str, String)> {
+    let mut out = vec![("DARNER_HDR", "1".to_owned())];
+    if let Some(peak) = peak.filter(|peak| (200..=10_000).contains(peak)) {
+        out.push(("DARNER_HDR_MAX_NITS", peak.to_string()));
+    }
+    if let Some(white) = white.filter(|white| (80..=500).contains(white)) {
+        out.push(("DARNER_HDR_PAPER_WHITE", white.to_string()));
+    }
+    out
+}
+
+fn env_value(command: &Command, key: &str) -> Option<String> {
+    command.get_envs().find_map(|(name, value)| {
+        (name == key)
+            .then(|| value.map(|value| value.to_string_lossy().into_owned()))
+            .flatten()
+    })
+}
+
+#[cfg(test)]
+#[test]
+fn larp_hdr_aliases_carry_the_displays_nits_within_their_range() {
+    assert_eq!(
+        larp_hdr_aliases(Some(1000), Some(203)),
+        vec![
+            ("DARNER_HDR", "1".to_owned()),
+            ("DARNER_HDR_MAX_NITS", "1000".to_owned()),
+            ("DARNER_HDR_PAPER_WHITE", "203".to_owned()),
+        ]
+    );
+    assert_eq!(
+        larp_hdr_aliases(Some(50), Some(900)),
+        vec![("DARNER_HDR", "1".to_owned())]
+    );
+}
+
 #[cfg(test)]
 #[test]
 pub(crate) fn series_s_starts_keep_the_titles_output_size() {
@@ -271,6 +308,21 @@ pub(crate) fn victory_env(c: &mut Command, p: &Project, l: &Launch) {
             // KLBF Lab's own switches (KLBF_FPS_CAP, KLBF_DSTORAGE_CACHE_MB...) as well as VICTORY_ ones.
             if script_preset::has_switch_prefix(k) && k != script_preset::OWN_STARTER_ONLY {
                 c.env(k, v.trim());
+            }
+        }
+    }
+    // LarpCity's launch script clears LARP_* before starting the game, so its HDR settings
+    // reach it as the DARNER_ aliases (hdr.rs reads both). The nits come from the display
+    // the player put the game on, or the primary one.
+    if larp
+        && env_value(c, "LARP_HDR").as_deref() == Some("1")
+        && env_value(c, "DARNER_HDR").is_none()
+    {
+        let (x, y) = saved_monitor(&p.repo).unwrap_or((0, 0));
+        let (_, peak, white) = crate::fullscreen::hdr_nits(x, y);
+        for (key, value) in larp_hdr_aliases(peak, white) {
+            if env_value(c, key).is_none() {
+                c.env(key, value);
             }
         }
     }

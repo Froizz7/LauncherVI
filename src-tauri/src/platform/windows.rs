@@ -1095,6 +1095,39 @@ pub(super) fn prefer_high_performance_gpu(exe: &Path) -> Result<bool, String> {
     }
 }
 
+/// WebView2's version, from the EdgeUpdate key the runtime writes (empty when absent).
+pub(crate) fn webview2_version() -> String {
+    use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ};
+
+    let subkey: Vec<u16> = "SOFTWARE\\WOW6432Node\\Microsoft\\EdgeUpdate\\Clients\\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+        .encode_utf16()
+        .chain([0])
+        .collect();
+    let name: Vec<u16> = "pv".encode_utf16().chain([0]).collect();
+    let mut buffer = [0u16; 64];
+    let mut bytes = (buffer.len() * 2) as u32;
+    // SAFETY: NUL-terminated names, and a buffer whose size is given in bytes.
+    let read = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            subkey.as_ptr(),
+            name.as_ptr(),
+            RRF_RT_REG_SZ,
+            std::ptr::null_mut(),
+            buffer.as_mut_ptr().cast(),
+            &mut bytes,
+        )
+    };
+    if read != 0 {
+        return String::new();
+    }
+    let end = buffer
+        .iter()
+        .position(|&unit| unit == 0)
+        .unwrap_or(buffer.len());
+    String::from_utf16_lossy(&buffer[..end])
+}
+
 #[cfg(test)]
 mod tests {
     use super::command_line;

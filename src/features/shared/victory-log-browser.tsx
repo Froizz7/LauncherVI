@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { act, copyText } from "@/lib/api"
 import { formatBytes } from "@/lib/format"
-import { useT, useLocale } from "@/i18n"
+import { useT } from "@/i18n"
 import { useStore } from "@/lib/store"
 import type { VictoryLogEntry } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -19,7 +19,7 @@ interface Props {
 
 export function VictoryLogBrowser({ logs, title, emptyText, actions }: Props) {
   const screenshot = useStore((s) => s.screenshot)
-  const lang = useLocale() === "fr" ? "fr" : "en"; const t = useT()
+  const t = useT()
 
   const [selectedLog, setSelectedLog] = useState<string | null>(null)
   const [logText, setLogText] = useState<string | null>(null)
@@ -85,7 +85,7 @@ export function VictoryLogBrowser({ logs, title, emptyText, actions }: Props) {
           <div className="flex max-h-[540px] flex-col overflow-hidden rounded-2xl border border-line bg-fill-1">
             <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
               <span className="text-caption font-semibold text-fg-2 uppercase">
-                {lang === "fr" ? "Plus récents d'abord" : "Most recent first"}
+                {t("library.logBrowser.newestFirst")}
               </span>
               <span className="text-caption text-fg-3 tabular-nums">{logs.length}</span>
             </div>
@@ -126,10 +126,10 @@ export function VictoryLogBrowser({ logs, title, emptyText, actions }: Props) {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
               <div className="min-w-0 flex-1">
                 <p className="truncate font-mono text-caption font-semibold text-fg">
-                  {selectedLogEntry?.name ?? "Log"}
+                  {selectedLogEntry?.name ?? t("library.logBrowser.log")}
                   {selectedLogEntry && selectedLogEntry.size > 128 * 1024 && (
                     <span className="ml-2 font-sans font-normal text-fg-3">
-                      ({lang === "fr" ? "128 derniers Ko" : "last 128 KB"})
+                      ({t("library.logBrowser.lastKb")})
                     </span>
                   )}
                 </p>
@@ -146,7 +146,7 @@ export function VictoryLogBrowser({ logs, title, emptyText, actions }: Props) {
                   <input
                     value={logFilter}
                     onChange={(e) => setLogFilter(e.target.value)}
-                    placeholder={lang === "fr" ? "Filtrer…" : "Filter…"}
+                    placeholder={t("library.logBrowser.filter")}
                     className="h-7 w-32 rounded-md border border-line bg-fill-1 pr-2 pl-6 text-caption text-fg placeholder:text-fg-4 focus-visible:border-accent/60 focus-visible:outline-none"
                   />
                 </label>
@@ -155,12 +155,12 @@ export function VictoryLogBrowser({ logs, title, emptyText, actions }: Props) {
                   variant={errorsOnly ? "primary" : "ghost"}
                   onClick={() => setErrorsOnly((v) => !v)}
                 >
-                  <AlertCircle /> {lang === "fr" ? "Erreurs" : "Errors"}
+                  <AlertCircle /> {t("library.logBrowser.errors")}
                 </Button>
                 <Button
                   size="sm"
                   variant={wrapLines ? "secondary" : "ghost"}
-                  title={lang === "fr" ? "Retour à la ligne" : "Wrap lines"}
+                  title={t("library.logBrowser.wrap")}
                   onClick={() => setWrapLines((v) => !v)}
                 >
                   <WrapText />
@@ -168,7 +168,7 @@ export function VictoryLogBrowser({ logs, title, emptyText, actions }: Props) {
                 <Button
                   size="sm"
                   variant="ghost"
-                  title={lang === "fr" ? "Aller en bas" : "Scroll to bottom"}
+                  title={t("library.logBrowser.bottom")}
                   onClick={() => {
                     if (logBoxRef.current) logBoxRef.current.scrollTop = logBoxRef.current.scrollHeight
                   }}
@@ -193,10 +193,10 @@ export function VictoryLogBrowser({ logs, title, emptyText, actions }: Props) {
                   <Spinner /> {t("common.checking")}
                 </div>
               ) : !selectedLog ? (
-                <p className="p-3 text-fg-3">{lang === "fr" ? "Sélectionne un fichier à gauche." : "Select a log file on the left."}</p>
+                <p className="p-3 text-fg-3">{t("library.logBrowser.selectFile")}</p>
               ) : filteredLogLines.length === 0 ? (
                 <p className="p-3 text-fg-3">
-                  {logText ? (lang === "fr" ? "Aucune ligne ne correspond au filtre." : "No lines match the filter.") : "(empty file)"}
+                  {logText ? t("library.logBrowser.noMatch") : t("library.logBrowser.emptyFile")}
                 </p>
               ) : (
                 <div className={cn("min-w-full", wrapLines ? "whitespace-pre-wrap break-all" : "w-max whitespace-pre")}>

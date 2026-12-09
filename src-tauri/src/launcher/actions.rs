@@ -16,6 +16,35 @@ pub(crate) enum Action {
         repo: Option<String>,
     },
     RefreshProjects,
+    /// The PortWatch VI community data (its main bar and race), as JSON.
+    PortStatus,
+    /// Sets NVIDIA's shader heap for the project's program (`larp.exe nv-profile --mb 2048`).
+    LarpNvProfile {
+        repo: String,
+    },
+    /// Reads one of Larp's own files (`controls.ini`, `menu_style.ini`) from its package.
+    ReadLarpFile {
+        repo: String,
+        name: String,
+    },
+    /// Writes one of Larp's own files (`controls.ini`, `menu_style.ini`) in its package.
+    WriteLarpFile {
+        repo: String,
+        name: String,
+        text: String,
+    },
+    /// Copies Larp's own files from an older Larp folder, keeping the ones already there.
+    ImportLarpFiles {
+        repo: String,
+        source_path: String,
+    },
+    /// The displays this PC has, to move the game window onto one.
+    GameMonitors,
+    /// Moves the running game's window onto the display at (`x`, `y`).
+    MoveGameToMonitor {
+        x: i32,
+        y: i32,
+    },
     ResetPersonalFps {
         repo: String,
     },
@@ -41,6 +70,31 @@ pub(crate) enum Action {
     DiagnosticSummary {
         repo: String,
     },
+    /// Settings › Developer: what the launcher runs on, as name/value pairs.
+    EnvironmentInfo,
+    /// Settings › Developer: a full diagnostic report as text, cleaned of private text.
+    DiagnosticReport,
+    /// Settings › Developer: the same report, written to `path`.
+    SaveDiagnosticReport {
+        path: String,
+    },
+    /// Settings › Developer: tries `proxy` (empty: none) on `url`, answering its code and time.
+    TestProxy {
+        proxy: String,
+        url: Option<String>,
+    },
+    /// Settings › Developer: writes the settings to `path`.
+    ExportSettings {
+        path: String,
+    },
+    /// Settings › Developer: applies a settings file, keeping builds and play stats.
+    ImportSettings {
+        path: String,
+    },
+    /// Settings › Developer: every preference back to its default, keeping builds and play stats.
+    ResetSettings,
+    /// Settings › Developer: clears the caches that can be rebuilt (update notes, shaders).
+    ClearCaches,
     OpenLink {
         url: String,
     },
@@ -436,6 +490,11 @@ pub(crate) enum Action {
         repo: String,
         value: Option<String>,
     },
+    /// Another git repo a build's updates come from (a fork); `None` goes back to its own.
+    SetUpdateSource {
+        repo: String,
+        url: Option<String>,
+    },
     SetProjectSwitches {
         repo: String,
         value: Option<String>,
@@ -793,6 +852,111 @@ impl App {
                     private: self.private_text(),
                 });
                 serde_json::to_value(text).map_err(|error| error.to_string())?
+            }
+            Action::EnvironmentInfo => {
+                let system = self.system.lock().unwrap().clone().unwrap_or_default();
+                json!({
+                    "launcher": env!("CARGO_PKG_VERSION"),
+                    "profile": if cfg!(debug_assertions) { "debug" } else { "release" },
+                    "system": format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
+                    "osVersion": system.os_version.clone().unwrap_or_default(),
+                    "cpu": system.cpu.clone().unwrap_or_default(),
+                    "gpu": system.gpus.iter().map(|gpu| gpu.name.clone()).collect::<Vec<_>>().join(", "),
+                    "ram": system.ram_gb.map(|gb| format!("{gb:.0} GB")).unwrap_or_default(),
+                    "webview2": crate::platform::webview2_version(),
+                    "node": program_version("node", &["--version"]),
+                    "pnpm": program_version("pnpm", &["--version"]),
+                    "rustc": program_version("rustc", &["--version"]),
+                    "cargo": program_version("cargo", &["--version"]),
+                })
+            }
+            Action::DiagnosticReport => Value::String(self.diagnostic_report()),
+            Action::SaveDiagnosticReport { path } => {
+                std::fs::write(&path, self.diagnostic_report())
+                    .map_err(|error| format!("Could not write {path}: {error}"))?;
+                json!(path)
+            }
+            Action::TestProxy { proxy, url } => {
+                let url = url
+                    .map(|url| url.trim().to_owned())
+                    .filter(|url| !url.is_empty())
+                    .unwrap_or_else(|| "https://github.com".into());
+                if !(url.starts_with("http://") || url.starts_with("https://")) {
+                    return Err(msg_str!("Only http and https links can be tried.").into());
+                }
+                let mut builder = ureq::AgentBuilder::new()
+                    .timeout_connect(std::time::Duration::from_secs(6))
+                    .timeout_read(std::time::Duration::from_secs(10))
+                    .user_agent(crate::brand::USER_AGENT);
+                let proxy = proxy.trim();
+                if !proxy.is_empty() {
+                    if !crate::proxy::valid(proxy) {
+                        return Err(msg_str!("Enter http://host:port.").into());
+                    }
+                    builder =
+                        builder.proxy(ureq::Proxy::new(proxy).map_err(|error| error.to_string())?);
+                }
+                let agent = builder.build();
+                let started = std::time::Instant::now();
+                let answer = agent.get(&url).call();
+                let ms = started.elapsed().as_millis() as u64;
+                match answer {
+                    Ok(response) => json!({ "ok": true, "status": response.status(), "ms": ms }),
+                    Err(ureq::Error::Status(code, _)) => {
+                        json!({ "ok": false, "status": code, "ms": ms })
+                    }
+                    Err(error) => json!({
+                        "ok": false,
+                        "status": serde_json::Value::Null,
+                        "ms": ms,
+                        "error": error.to_string(),
+                    }),
+                }
+            }
+            Action::ExportSettings { path } => {
+                let text = serde_json::to_string_pretty(&self.saved)
+                    .map_err(|error| format!("Could not write the settings: {error}"))?;
+                std::fs::write(&path, text)
+                    .map_err(|error| format!("Could not write {path}: {error}"))?;
+                json!(path)
+            }
+            Action::ImportSettings { path } => {
+                let text = std::fs::read_to_string(&path)
+                    .map_err(|error| format!("Could not read {path}: {error}"))?;
+                let mut next: Saved = serde_json::from_str(&text)
+                    .map_err(|error| format!("That is not a settings file: {error}"))?;
+                // Builds, their kept copies and play stats are not "settings": they stay.
+                next.custom = self.saved.custom.clone();
+                next.kept = self.saved.kept.clone();
+                next.play_stats = self.saved.play_stats.clone();
+                self.saved = next;
+                Value::Null
+            }
+            Action::ResetSettings => {
+                // Builds, their kept copies and play stats are not "settings": they stay.
+                self.saved = Saved {
+                    custom: self.saved.custom.clone(),
+                    kept: self.saved.kept.clone(),
+                    play_stats: self.saved.play_stats.clone(),
+                    ..Saved::default()
+                };
+                Value::Null
+            }
+            Action::ClearCaches => {
+                if self.job_running().0 {
+                    return Err(msg_str!("Wait for the current job to finish.").into());
+                }
+                let root = cache_root();
+                if root.exists() {
+                    std::fs::remove_dir_all(&root).map_err(|error| {
+                        format!(
+                            "Could not clear the shader cache at {}: {error}",
+                            root.display()
+                        )
+                    })?;
+                }
+                crate::update_notes::clear_cache();
+                Value::Null
             }
             Action::SetListOptions {
                 show_nuked,
@@ -2021,6 +2185,30 @@ impl App {
                 }
                 Value::Null
             }
+            Action::SetUpdateSource { repo, url } => {
+                let parsed = match url.as_deref().map(str::trim).filter(|v| !v.is_empty()) {
+                    Some(raw) => {
+                        let parsed = super::listing::parse_git_link(raw).ok_or(msg_str!(
+                            "Enter an HTTPS, HTTP, SSH or Git clone link without a password in it."
+                        ))?;
+                        if parsed.repo.contains('#') {
+                            return Err(msg_str!(
+                                "Link the whole repository, not one folder of it."
+                            )
+                            .into());
+                        }
+                        Some(parsed.repo)
+                    }
+                    None => None,
+                };
+                self.saved.update_sources.retain(|(saved, _)| {
+                    crate::launcher::project_key(saved) != crate::launcher::project_key(&repo)
+                });
+                if let Some(source) = parsed {
+                    self.saved.update_sources.push((repo, source));
+                }
+                Value::Null
+            }
             Action::SetProjectKeepGameSettings { repo, value }
             | Action::SetKeepGameSettings { repo, value } => {
                 self.launch_mut(&repo).keep_game_settings = value;
@@ -2032,6 +2220,180 @@ impl App {
                 self.tidy_launch(&repo);
                 Value::Null
             }
+            Action::PortStatus => {
+                const URLS: [&str; 2] = [
+                    "https://portwatch-vi.xyz/data/community.json",
+                    "https://raw.githubusercontent.com/4lwayz/portwatch-vi/main/data/community.json",
+                ];
+                let mut last = String::new();
+                let mut body = None;
+                for url in URLS {
+                    match crate::download::agent().get(url).call() {
+                        Ok(response) => {
+                            let mut text = String::new();
+                            let mut reader =
+                                std::io::Read::take(response.into_reader(), 4 * 1024 * 1024);
+                            match std::io::Read::read_to_string(&mut reader, &mut text) {
+                                Ok(_) => {
+                                    body = Some(text);
+                                    break;
+                                }
+                                Err(error) => last = error.to_string(),
+                            }
+                        }
+                        Err(error) => last = error.to_string(),
+                    }
+                }
+                let text =
+                    body.ok_or_else(|| format!("PortWatch VI could not be reached: {last}"))?;
+                serde_json::from_str::<Value>(&text)
+                    .map_err(|error| format!("Invalid PortWatch VI data: {error}"))?
+            }
+
+            Action::LarpNvProfile { repo } => {
+                let p = self.project(&repo)?;
+                let exe = project_exe(&p)?;
+                let mut command = std::process::Command::new(&exe);
+                command.args(["nv-profile", "--mb", "2048"]);
+                #[cfg(windows)]
+                {
+                    use std::os::windows::process::CommandExt as _;
+                    command.creation_flags(0x08000000);
+                }
+                let out = command
+                    .output()
+                    .map_err(|error| format!("Could not run {}: {error}", exe.display()))?;
+                let text = format!(
+                    "{}{}",
+                    String::from_utf8_lossy(&out.stdout),
+                    String::from_utf8_lossy(&out.stderr)
+                );
+                if !out.status.success() {
+                    return Err(format!("nv-profile: {}", text.trim()));
+                }
+                json!({ "output": text })
+            }
+
+            Action::ReadLarpFile { repo, name } => {
+                const LARP_FILES: [&str; 2] = ["controls.ini", "menu_style.ini"];
+                if !LARP_FILES.contains(&name.as_str()) {
+                    return Err(format!("Not a Larp file the launcher edits: {name}"));
+                }
+                let p = self.project(&repo)?;
+                let exe = project_exe(&p)?;
+                let dir = exe.parent().ok_or("The program has no folder.")?;
+                // The package root: the folder with options.ini, beside the program or one up (bin).
+                let root = if dir.join("options.ini").is_file() {
+                    dir.to_path_buf()
+                } else if dir
+                    .parent()
+                    .is_some_and(|parent| parent.join("options.ini").is_file())
+                {
+                    dir.parent().unwrap_or(dir).to_path_buf()
+                } else {
+                    dir.to_path_buf()
+                };
+                let path = root.join(&name);
+                let text = std::fs::read_to_string(&path).unwrap_or_default();
+                json!({ "path": path.display().to_string(), "text": text, "exists": path.is_file() })
+            }
+
+            Action::WriteLarpFile { repo, name, text } => {
+                const LARP_FILES: [&str; 2] = ["controls.ini", "menu_style.ini"];
+                if !LARP_FILES.contains(&name.as_str()) {
+                    return Err(format!("Not a Larp file the launcher edits: {name}"));
+                }
+                if text.len() > 256 * 1024 {
+                    return Err("The file exceeds 256 KB.".to_owned());
+                }
+                let p = self.project(&repo)?;
+                let exe = project_exe(&p)?;
+                let dir = exe.parent().ok_or("The program has no folder.")?;
+                let root = if dir.join("options.ini").is_file() {
+                    dir.to_path_buf()
+                } else if dir
+                    .parent()
+                    .is_some_and(|parent| parent.join("options.ini").is_file())
+                {
+                    dir.parent().unwrap_or(dir).to_path_buf()
+                } else {
+                    dir.to_path_buf()
+                };
+                let path = root.join(&name);
+                std::fs::write(&path, text)
+                    .map_err(|error| format!("Could not write {}: {error}", path.display()))?;
+                json!({ "path": path.display().to_string() })
+            }
+
+            Action::ImportLarpFiles { repo, source_path } => {
+                let src = Path::new(source_path.trim());
+                if !src.is_dir() {
+                    return Err(format!("Larp folder not found: {}", src.display()));
+                }
+                let p = self.project(&repo)?;
+                let exe = project_exe(&p)?;
+                let dir = exe.parent().ok_or("The program has no folder.")?;
+                let root = if dir.join("options.ini").is_file() {
+                    dir.to_path_buf()
+                } else if dir
+                    .parent()
+                    .is_some_and(|parent| parent.join("options.ini").is_file())
+                {
+                    dir.parent().unwrap_or(dir).to_path_buf()
+                } else {
+                    dir.to_path_buf()
+                };
+                let mut copied = Vec::new();
+                let mut kept = Vec::new();
+                for name in [
+                    "controls.ini",
+                    "menu_style.ini",
+                    "options.ini",
+                    "user.env",
+                    "user.ps1",
+                    "game-dir.txt",
+                ] {
+                    let from = src.join(name);
+                    if !from.is_file() {
+                        continue;
+                    }
+                    let to = root.join(name);
+                    if to.exists() {
+                        kept.push(name);
+                        continue;
+                    }
+                    std::fs::copy(&from, &to)
+                        .map_err(|error| format!("Could not copy {name}: {error}"))?;
+                    copied.push(name);
+                }
+                json!({ "copied": copied, "kept": kept, "folder": root.display().to_string() })
+            }
+
+            Action::GameMonitors => {
+                let job = self.job.lock().unwrap();
+                let saved = job.repo.as_deref().and_then(saved_monitor);
+                json!({
+                    "monitors": crate::fullscreen::monitors()
+                        .into_iter()
+                        .map(|(name, x, y, width, height, primary)| json!({
+                            "name": name, "x": x, "y": y, "width": width, "height": height, "primary": primary
+                        }))
+                        .collect::<Vec<_>>(),
+                    "saved": saved.map(|(x, y)| format!("{x},{y}")),
+                })
+            }
+
+            Action::MoveGameToMonitor { x, y } => {
+                let job = self.job.lock().unwrap();
+                if let Some(repo) = job.repo.as_deref() {
+                    save_monitor(repo, x, y);
+                }
+                let moved = job
+                    .pid
+                    .is_some_and(|pid| crate::fullscreen::move_game_to_monitor(pid, x, y));
+                json!({ "moved": moved, "saved": true })
+            }
+
             Action::InspectRuntime => {
                 let ws = workspace();
                 let game_dir = self.saved.game_dir.trim();
@@ -2801,6 +3163,96 @@ impl App {
         }
     }
 
+    /// The full diagnostic report (Settings › Developer): what the launcher runs on, the
+    /// builds, and the newest log, cleaned of the player's private text.
+    fn diagnostic_report(&self) -> String {
+        let system = self.system.lock().unwrap().clone().unwrap_or_default();
+        let mut lines = vec![
+            format!(
+                "LauncherVI {} ({} build)",
+                env!("CARGO_PKG_VERSION"),
+                if cfg!(debug_assertions) {
+                    "debug"
+                } else {
+                    "release"
+                }
+            ),
+            format!(
+                "System: {} {} ({})",
+                crate::report::plain(&system.os_version.clone().unwrap_or_default()),
+                std::env::consts::OS,
+                std::env::consts::ARCH
+            ),
+            format!("CPU: {}", system.cpu.clone().unwrap_or_default()),
+            format!(
+                "GPU: {}",
+                system
+                    .gpus
+                    .iter()
+                    .map(|gpu| gpu.name.clone())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+            format!(
+                "Memory: {}",
+                system
+                    .ram_gb
+                    .map(|gb| format!("{gb:.0} GB"))
+                    .unwrap_or_default()
+            ),
+            format!("WebView2: {}", crate::platform::webview2_version()),
+            format!(
+                "Node: {} · pnpm: {} · Rust: {}",
+                program_version("node", &["--version"]),
+                program_version("pnpm", &["--version"]),
+                program_version("rustc", &["--version"])
+            ),
+            format!(
+                "{} languages · in-game bar: {} · save protection: {}",
+                crate::i18n::Locale::ALL.len(),
+                if self.saved.ingame_bar { "on" } else { "off" },
+                if self.saved.save_protection {
+                    "on"
+                } else {
+                    "off"
+                }
+            ),
+        ];
+        let projects = self.all_projects();
+        let installed = projects
+            .iter()
+            .filter(|p| project_installed(&p.repo))
+            .count();
+        lines.push(String::new());
+        lines.push(format!(
+            "Builds: {} known, {installed} installed",
+            projects.len()
+        ));
+        for p in &projects {
+            let built = std::fs::read_to_string(built_file(&p.repo))
+                .ok()
+                .and_then(|text| crate::ingame_bar::build_label(Some(&text)))
+                .unwrap_or_default();
+            lines.push(format!(
+                "- {} ({}): {}{}{}",
+                p.name,
+                p.repo,
+                if project_installed(&p.repo) {
+                    "installed"
+                } else {
+                    "not installed"
+                },
+                if built.is_empty() { "" } else { ", " },
+                built
+            ));
+        }
+        lines.push(String::new());
+        lines.push("Last log:".into());
+        lines.extend(newest_log_tail(80));
+        let private = self.private_text();
+        crate::report::scrub(&lines.join("\n"), &private)
+    }
+
     pub(crate) fn private_text(&self) -> Vec<String> {
         crate::report::private_text(&workspace(), self.saved.chosen_dirs())
     }
@@ -3148,6 +3600,7 @@ impl App {
                     summary: item.summary,
                     custom: true,
                     home_url: item.home_url,
+                    update_url: None,
                     local_exe,
                     local_source,
                     archive_exe: None,
@@ -3286,6 +3739,7 @@ impl App {
                 local_source: None,
                 archive_exe: None,
                 home_url: None,
+                update_url: None,
                 download: None,
                 highlights: Vec::new(),
                 blockers: Vec::new(),
@@ -3936,4 +4390,51 @@ fn install_allowed(saved: &Saved, p: &Project) -> Result<(), String> {
         ));
     }
     Ok(())
+}
+
+/// A program's version line (`node --version`), or "not found".
+fn program_version(program: &str, args: &[&str]) -> String {
+    let mut command = std::process::Command::new(program);
+    command.args(args);
+    crate::platform::configure_background_command(&mut command);
+    command
+        .output()
+        .ok()
+        .map(|out| {
+            String::from_utf8_lossy(&out.stdout)
+                .trim()
+                .lines()
+                .next()
+                .unwrap_or_default()
+                .to_owned()
+        })
+        .filter(|line| !line.is_empty())
+        .unwrap_or_else(|| "not found".into())
+}
+
+/// The last `count` lines of the newest log in the workspace's logs folder, if any.
+fn newest_log_tail(count: usize) -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(workspace().join("logs")) else {
+        return Vec::new();
+    };
+    let newest = entries
+        .flatten()
+        .filter(|entry| entry.path().extension().is_some_and(|ext| ext == "log"))
+        .filter_map(|entry| {
+            let modified = entry.metadata().ok()?.modified().ok()?;
+            Some((modified, entry.path()))
+        })
+        .max_by_key(|(modified, _)| *modified);
+    let Some((_, path)) = newest else {
+        return Vec::new();
+    };
+    let name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let text = std::fs::read_to_string(&path).unwrap_or_default();
+    let mut lines = vec![format!("({name})")];
+    let tail: Vec<&str> = text.lines().rev().take(count).collect();
+    lines.extend(tail.into_iter().rev().map(str::to_owned));
+    lines
 }

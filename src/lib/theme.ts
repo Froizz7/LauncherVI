@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react"
 
+// i18n-ignore-file: look names are product names.
 export const THEMES = [
   { id: "crimson", label: "Scarlett", swatch: "#e12d39" },
   { id: "calm", label: "Calm", swatch: "#5b9aa5" },

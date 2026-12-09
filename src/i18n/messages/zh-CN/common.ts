@@ -27,6 +27,7 @@ export default {
   on: "开",
   off: "关",
   none: "无",
+  missing: "缺失",
   unknown: "未知",
   ok: "确定",
   install: "安装",

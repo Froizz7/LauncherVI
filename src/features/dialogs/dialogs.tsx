@@ -25,6 +25,13 @@ import { QuickSetupDialog } from "./quick-setup"
 import { chooseXboxFolder, SaveBackupsDialog, SaveImportDialog } from "./save-import"
 import { TrustDialog } from "./trust-dialog"
 
+// i18n-ignore: example link shown in the box.
+const GIT_LINK_PLACEHOLDER = "https://github.com/owner/project"
+// i18n-ignore: example URL shown in the box.
+const REPO_URL_PLACEHOLDER = "https://github.com/owner/repo"
+// i18n-ignore: file name.
+const SAVE_EXPORT_FILE = "LauncherVI-Save.zip"
+
 export function Dialogs() {
   const dialog = useStore((s) => s.dialog)
   const open = useStore((s) => s.open)
@@ -192,7 +199,7 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose(): void }) {
                 variant="primary"
                 disabled={busy}
                 onClick={async () => {
-                  const path = await pickFile("Import a build archive", [{ name: "Build archive", extensions: ["zip", "7z", "rar"] }])
+                  const path = await pickFile(t("dialogs.import.pickArchive"), [{ name: t("dialogs.import.archive"), extensions: ["zip", "7z", "rar"] }])
                   if (!path) return
                   if (acknowledged.includes("import-repo")) importZip(path)
                   else {
@@ -211,7 +218,7 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose(): void }) {
         }
       >
         <Segmented
-          label="Import mode"
+          label={t("dialogs.import.mode")}
           className="flex w-full"
           value={mode}
           options={[
@@ -239,8 +246,8 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose(): void }) {
                   setPicked(null)
                 }}
                 onKeyDown={(e) => e.key === "Enter" && link.trim() && !checking && void submitLink()}
-                placeholder="https://github.com/owner/project"
-                aria-label="Git link"
+                placeholder={GIT_LINK_PLACEHOLDER}
+                aria-label={t("legacy.tabGitLink")}
                 className="h-10 pl-9"
               />
             </label>
@@ -495,19 +502,19 @@ function MoveDialog() {
     <Dialog
       open
       onOpenChange={(o) => !o && answer("cancel")}
-      title="Move your installed projects?"
-      description="Your projects and their saves are in the old folder. Moving them to another drive can take a while."
+      title={t("dialogs.move.title")}
+      description={t("dialogs.move.description")}
       footer={
         <>
-          <Button variant="primary" onClick={() => answer("move")}>Move them</Button>
-          <Button onClick={() => answer("keep")}>Don't move</Button>
+          <Button variant="primary" onClick={() => answer("move")}>{t("dialogs.move.move")}</Button>
+          <Button onClick={() => answer("keep")}>{t("dialogs.move.keep")}</Button>
           <Button variant="ghost" onClick={() => answer("cancel")}>{t("common.cancel")}</Button>
         </>
       }
     >
       <dl className="space-y-2 rounded-lg border border-line bg-fill-1 p-3 font-mono text-caption">
-        <div className="flex gap-3"><dt className="w-10 text-fg-3">From</dt><dd className="break-all text-fg-2">{pending[0]}</dd></div>
-        <div className="flex gap-3"><dt className="w-10 text-fg-3">To</dt><dd className="break-all text-fg">{pending[1]}</dd></div>
+        <div className="flex gap-3"><dt className="w-10 text-fg-3">{t("dialogs.move.from")}</dt><dd className="break-all text-fg-2">{pending[0]}</dd></div>
+        <div className="flex gap-3"><dt className="w-10 text-fg-3">{t("dialogs.move.to")}</dt><dd className="break-all text-fg">{pending[1]}</dd></div>
       </dl>
     </Dialog>
   )
@@ -515,12 +522,13 @@ function MoveDialog() {
 
 function ImportErrorDialog() {
   const error = useStore((s) => s.snap!.job.import_error)
+  const t = useT()
   if (!error) return null
   return (
     <Dialog
       open
       onOpenChange={(o) => !o && void run({ type: "dismiss_import_error" })}
-      title="The build couldn't be imported"
+      title={t("dialogs.importError")}
       description={error}
       footer={<Button variant="primary" onClick={() => void run({ type: "dismiss_import_error" })}>OK</Button>}
     />
@@ -712,11 +720,26 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
   useEffect(() => {
     void load()
   }, [repo])
+  // LB/RB switch the tabs while a gamepad is used; a sub-page keeps them for itself.
+  useEffect(() => {
+    if (sub) return
+    const onShoulder = (event: Event) => {
+      const dir = (event as CustomEvent<-1 | 1>).detail
+      const tabs: SaveTab[] = ["this_build", "other_builds", "favorites"]
+      setTab((current) => tabs[(tabs.indexOf(current) + dir + tabs.length) % tabs.length])
+      setIndex(0)
+      setNaming(null)
+      setDeleting(false)
+      event.preventDefault()
+    }
+    document.addEventListener("pad-shoulder", onShoulder)
+    return () => document.removeEventListener("pad-shoulder", onShoulder)
+  }, [sub])
   const options: SaveOption[] = list?.[tab] ?? []
   const option = options[index]
   const exportable = option?.path ?? option?.source ?? null
   const label = option?.kind === "continue" ? t("common.continue") : t("common.play")
-  const empty = tab === "other_builds" ? "Saves from your other builds show here once you've saved in them." : "To keep a checkpoint, pick a save and choose Add to favourites."
+  const empty = tab === "other_builds" ? t("dialogs.saves.emptyOther") : t("dialogs.saves.emptyFavorites")
   const back = () => {
     setSub(null)
     void load({ tab: "this_build" })
@@ -728,8 +751,8 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
         open
         onOpenChange={(o) => !o && onClose()}
         eyebrow={p ? alias(p).name : undefined}
-        title={lang === "fr" ? "Sauvegardes de chapitres (AmericasLauncher)" : "Chapter Saves (AmericasLauncher)"}
-        description={lang === "fr" ? "Importe une sauvegarde prête à l'emploi dans tes favoris/checkpoints." : "Import a ready-to-play chapter save into your checkpoints."}
+        title={t("dialogs.saves.chaptersTitle")}
+        description={t("dialogs.saves.chaptersDescription")}
         className="w-[min(540px,calc(100vw-48px))]"
         footer={<Button variant="ghost" onClick={back}>{t("common.cancel")}</Button>}
       >
@@ -752,7 +775,7 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
                   }
                 }}
               >
-                <Download /> {lang === "fr" ? "Importer" : "Import"}
+                <Download /> {t("common.import")}
               </Button>
             </div>
           ))}
@@ -775,12 +798,12 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
             <Button
               variant="danger-solid"
               onClick={async () => {
-                if (exportable) await run({ type: "delete_save", path: exportable }, "Moved to deleted-saves")
+                if (exportable) await run({ type: "delete_save", path: exportable }, t("dialogs.saves.deleted"))
                 setDeleting(false)
                 void load({ tab })
               }}
             >
-              <Trash2 /> Delete
+              <Trash2 /> {t("common.delete")}
             </Button>
             <Button variant="ghost" onClick={() => setDeleting(false)}>{t("common.cancel")}</Button>
           </>
@@ -792,7 +815,7 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
               onClick={async () => {
                 const ok = await run({ type: "checkpoint", name: naming, source: option!.source! })
                 if (ok !== undefined) {
-                  toast.success("Saved")
+                  toast.success(t("dialogs.saves.saved"))
                   setNaming(null)
                   void load({ tab: "favorites", title: naming.trim() })
                 }
@@ -828,7 +851,7 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
                   <MenuContent side="top">
                     <MenuItem
                       onSelect={async () => {
-                        const path = await pickFile("Import a save ZIP", [{ name: "Save ZIP", extensions: ["zip"] }])
+                        const path = await pickFile(t("dialogs.saves.importZip"), [{ name: t("dialogs.saves.importZipType"), extensions: ["zip"] }])
                         if (path) {
                           const name = await run<string>({ type: "import_save_zip", path })
                           if (name) {
@@ -857,7 +880,7 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
                         }
                       }}
                     >
-                      {lang === "fr" ? "Chapitres (AmericasLauncher)…" : "Chapter saves (AmericasLauncher)…"}
+                      {t("dialogs.saves.chaptersMenu")}
                     </MenuItem>
                     <MenuSeparator />
                     <MenuItem onSelect={() => setSub("backups")}>{t221("saveImport.menu.backups")}</MenuItem>
@@ -870,7 +893,7 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
       }
     >
       <Segmented
-        label="Saves"
+        label={t("dialogs.saves.tabs.label")}
         className="flex w-full"
         value={tab}
         options={[
@@ -897,7 +920,7 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
               setNaming(null)
               setDeleting(false)
             }}
-            title={screenshot && tab !== "this_build" ? `Example save ${String(i + 1).padStart(2, "0")}` : o.title}
+            title={screenshot && tab !== "this_build" ? t("dialogs.saves.example", { n: String(i + 1).padStart(2, "0") }) : o.title}
             detail={o.detail}
             icon={tab === "favorites" ? <Star className="size-4 shrink-0 text-fg-3" /> : undefined}
           />
@@ -922,10 +945,10 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
       </div>
       {naming != null ? (
         <div className="mt-4 space-y-1.5">
-          <Input autoFocus value={naming} onChange={(e) => setNaming(e.target.value)} placeholder="e.g. Intro complete" aria-label="Checkpoint name" />
+          <Input autoFocus value={naming} onChange={(e) => setNaming(e.target.value)} placeholder={t("dialogs.saves.checkpointExample")} aria-label={t("dialogs.saves.checkpointName")} />
         </div>
       ) : deleting ? (
-        <p className="mt-4 text-secondary text-fg-2">Delete “{option?.title}”?</p>
+        <p className="mt-4 text-secondary text-fg-2">{t("dialogs.saves.confirmDelete", { name: option?.title ?? "" })}</p>
       ) : (
         option && !screenshot && (
           <div className="mt-3 flex flex-wrap gap-1">
@@ -935,14 +958,14 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
                 size="sm"
                 variant="ghost"
                 onClick={async () => {
-                  const path = await saveFile("Export save", "LauncherVI-Save.zip", [{ name: "ZIP archive", extensions: ["zip"] }])
-                  if (path) void run({ type: "export_save", source: exportable, path }, "Saved")
+                  const path = await saveFile(t("dialogs.saves.exportTitle"), SAVE_EXPORT_FILE, [{ name: t("dialogs.saves.exportType"), extensions: ["zip"] }])
+                  if (path) void run({ type: "export_save", source: exportable, path }, t("dialogs.saves.saved"))
                 }}
               >
                 <Download /> {t("common.export")}
               </Button>
             )}
-            {exportable && <Button size="sm" variant="ghost" className="text-bad hover:text-bad" onClick={() => setDeleting(true)}><Trash2 /> Delete</Button>}
+            {exportable && <Button size="sm" variant="ghost" className="text-bad hover:text-bad" onClick={() => setDeleting(true)}><Trash2 /> {t("common.delete")}</Button>}
           </div>
         )
       )}
@@ -961,6 +984,7 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
   const [name, setName] = useState(project?.name ?? "")
   const [path, setPath] = useState(project?.local_target ?? project?.local_path ?? "")
   const [homeUrl, setHomeUrl] = useState(project?.web_url ?? "")
+  const [updateUrl, setUpdateUrl] = useState(project?.update_url ?? "")
   const [gpu, setGpu] = useState<string[]>(project?.gpu ?? [])
   const [summary, setSummary] = useState(project?.summary ?? "")
   const [version, setVersion] = useState(project?.version ?? "")
@@ -979,6 +1003,7 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
     setName(project.name)
     setPath(project.local_target ?? project.local_path ?? "")
     setHomeUrl(project.web_url ?? "")
+    setUpdateUrl(project.update_url ?? "")
     setGpu(project.gpu)
     setSummary(project.summary)
     setVersion(project.version ?? "")
@@ -1006,22 +1031,27 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
     try {
       const parsedFps = fpsVal.trim() ? Number(fpsVal.trim()) : 0
       const parsedRender = renderVal.trim() ? Number(renderVal.trim()) : 0
-      await act({
-        type: "update_custom",
-        repo: project.repo,
-        name: cleanName,
-        path: isLocal ? path.trim() : null,
-        home_url: homeUrl.trim() || null,
-        gpu,
-        summary: summary.trim(),
-        ...(version.trim() !== (project.version ?? "") ? { version: version.trim() } : {}),
-        fps: Number.isFinite(parsedFps) ? parsedFps : 0,
-        render: Number.isFinite(parsedRender) ? parsedRender : 0,
-        verified,
-        image: image.trim(),
-        engine,
-        settings_path: settingsPath.trim(),
-      })
+      if (project.custom) {
+        await act({
+          type: "update_custom",
+          repo: project.repo,
+          name: cleanName,
+          path: isLocal ? path.trim() : null,
+          home_url: homeUrl.trim() || null,
+          gpu,
+          summary: summary.trim(),
+          ...(version.trim() !== (project.version ?? "") ? { version: version.trim() } : {}),
+          fps: Number.isFinite(parsedFps) ? parsedFps : 0,
+          render: Number.isFinite(parsedRender) ? parsedRender : 0,
+          verified,
+          image: image.trim(),
+          engine,
+          settings_path: settingsPath.trim(),
+        })
+      }
+      if (project.kind === "git") {
+        await act({ type: "set_update_source", repo: project.repo, url: updateUrl.trim() || null })
+      }
       toast.success(t("legacy.savedToast"))
       await useStore.getState().refresh()
       onClose()
@@ -1051,6 +1081,11 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
       }
     >
       <div className="space-y-4">
+        {!project.custom && (
+          <p className="rounded-lg border border-line bg-fill-1 px-3 py-2 text-caption text-fg-3">
+            {t("dialogs.properties.catalogNote")}
+          </p>
+        )}
         <div className="space-y-1.5">
           <label className="text-caption font-medium text-fg-2">{t("legacy.renamePlaceholder")}</label>
           <Input
@@ -1119,7 +1154,7 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
                   variant="secondary"
                   disabled={replacing}
                   onClick={async () => {
-                    const picked = await pickFile(t("legacy.replaceExeBtn"), [{ name: "Executable / Archive", extensions: ["exe", "zip", "7z", "rar"] }])
+                    const picked = await pickFile(t("legacy.replaceExeBtn"), [{ name: t("dialogs.properties.executableArchive"), extensions: ["exe", "zip", "7z", "rar"] }])
                     if (!picked) return
                     setReplacing(true)
                     setError(null)
@@ -1185,9 +1220,13 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
               value={engine}
               options={[
                 { value: "auto", label: t("legacy.engineAuto") },
+                // i18n-ignore: product names
                 { value: "darner", label: "Darner" },
+                // i18n-ignore: product name
                 { value: "larp", label: "CNF / Larp" },
+                // i18n-ignore: product name
                 { value: "victory", label: "VIctory" },
+                // i18n-ignore: product name
                 { value: "leonida", label: "Leonida" },
               ]}
               onChange={setEngine}
@@ -1215,7 +1254,7 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-caption font-medium text-fg-2">Chemin settings (dossier config/data)</label>
+          <label className="text-caption font-medium text-fg-2">{t("dialogs.properties.settingsPath")}</label>
           <div className="flex flex-wrap gap-2">
             <Input
               value={settingsPath}
@@ -1232,12 +1271,12 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
                           ? "leonida"
                           : "victory"
                 return eff === "larp"
-                  ? "Auto (%LOCALAPPDATA%\\LauncherVI\\data\\… ou %LOCALAPPDATA%\\larp)"
+                  ? t("dialogs.properties.autoPathLarp")
                   : eff === "darner"
-                    ? "Auto (%LOCALAPPDATA%\\darner)"
+                    ? t("dialogs.properties.autoPathDarner")
                     : eff === "leonida"
-                      ? "Auto (%LOCALAPPDATA%\\Leonida\\d3d12)"
-                      : "Auto (%LOCALAPPDATA%\\victory)"
+                      ? t("dialogs.properties.autoPathLeonida")
+                      : t("dialogs.properties.autoPathVictory")
               })()}
               className="min-w-[200px] flex-1 font-mono text-secondary"
             />
@@ -1245,7 +1284,7 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
               size="sm"
               variant="secondary"
               onClick={async () => {
-                const picked = await pickFolder("Chemin settings")
+                const picked = await pickFolder(t("dialogs.properties.settingsFolder"))
                 if (picked) setSettingsPath(picked)
               }}
             >
@@ -1264,7 +1303,7 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
                 setSettingsPath("")
               }}
             >
-              Auto
+              {t("dialogs.properties.auto")}
             </Button>
           </div>
         </div>
@@ -1279,10 +1318,26 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
           <Input
             value={homeUrl}
             onChange={(e) => setHomeUrl(e.target.value)}
-            placeholder="https://github.com/owner/repo"
+            placeholder={REPO_URL_PLACEHOLDER}
             className="font-mono text-secondary"
           />
         </div>
+
+        {project.kind === "git" && (
+          <div className="space-y-1.5">
+            <label className="text-caption font-medium text-fg-2">{t("dialogs.properties.updateSource")}</label>
+            <Input
+              value={updateUrl}
+              onChange={(e) => {
+                setUpdateUrl(e.target.value)
+                setError(null)
+              }}
+              placeholder={REPO_URL_PLACEHOLDER}
+              className="font-mono text-secondary"
+            />
+            <p className="text-caption text-fg-3">{t("dialogs.properties.updateSourceHint")}</p>
+          </div>
+        )}
 
         <div className="space-y-1.5">
           <label className="text-caption font-medium text-fg-2">{t("legacy.gpuSupportLabel")}</label>

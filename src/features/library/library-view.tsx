@@ -175,7 +175,7 @@ export function LibraryView() {
           <Button size="sm" variant="secondary" className="mb-4 w-fit" onClick={() => setLibraryMode("browse")}>
             <ArrowLeft /> {t("legacy.backToLibrary")}
           </Button>
-          <h1 className="font-display text-page font-bold text-fg">The project list didn&apos;t arrive</h1>
+          <h1 className="font-display text-page font-bold text-fg">{t("library.list.errorTitle")}</h1>
           {!screenshot && snap.list.error && (
             <p className="mt-3 text-caption text-fg-3" data-selectable>
               {snap.list.error}
@@ -267,7 +267,7 @@ export function LibraryView() {
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Segmented
-            label="Catalog view"
+            label={t("library.list.catalogView")}
             size="sm"
             value={catalogTab}
             options={[
@@ -292,7 +292,7 @@ export function LibraryView() {
             </label>
 
             <Segmented
-              label="GPU filter"
+              label={t("library.list.gpuFilter")}
               size="sm"
               value={gpuFilter}
               options={[
@@ -305,7 +305,7 @@ export function LibraryView() {
             />
 
             <Select
-              label="Sort builds"
+              label={t("library.list.sort")}
               value={String(sortIdx)}
               options={[0, 1, 2, 3, 4, 5, 6].map((i) => ({ value: String(i), label: sortLabel(i, t) }))}
               onChange={(v) => setSortIdx(Number(v))}
@@ -345,7 +345,7 @@ export function LibraryView() {
         {catalogTab === "installed" && (
           <div className="flex flex-wrap items-center gap-2">
             <Segmented
-              label="Installed source filter"
+              label={t("library.list.sourceFilter")}
               size="sm"
               value={sourceFilter}
               options={[
@@ -465,7 +465,7 @@ export function LibraryView() {
                           )}
                           {p.listing.mirror && (
                             <span className="rounded bg-fill-3 px-1.5 py-0.5 text-[10px] font-medium text-fg-2">
-                              Miroir
+                              {t("library.list.mirror")}
                             </span>
                           )}
                           {p.kind === "local" && <span className="rounded bg-fill-3 px-1.5 py-0.5 text-[10px] font-medium text-fg-2">EXE · {t("legacy.localBadge")}</span>}

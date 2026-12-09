@@ -34,6 +34,10 @@ const formatBytes = (n: number | null | undefined) => {
   return gb >= 1 ? `${gb.toFixed(1)} GB` : `${Math.max(1, Math.round(n / (1024 * 1024)))} MB`
 }
 
+// i18n-ignore: log file and data folder names.
+const LOG_FILE = "launchervi.log"
+const VICTORY_DATA_DIR = "data\\7952987A"
+
 const REQUIRED_GAME_FILES = [
   "game_scarlett_master.exe",
   "MicrosoftGame.Config",
@@ -104,11 +108,11 @@ export function ToolsView() {
 
   const joined = lines.join("\n")
   const diagnosticHint = /0x8a15002b|-1978335189/i.test(joined)
-    ? "WinGet 0x8a15002b detected: Rust falls back automatically to rustup-init.exe; for Git/MSVC try running LauncherVI as Administrator or installing manually."
+    ? tr("system.diag.winget")
     : /failed to read .*third_party|Cargo\.toml.*os error 3/i.test(joined)
-      ? "Missing submodule path detected: LauncherVI syncs submodules automatically on Install/Update/Reinstall."
+      ? tr("system.diag.submodule")
       : /package ID specification `victory` did not match/i.test(joined)
-        ? "Cargo workspace mismatch detected: fixed in this build via rust_project::is_victory autodetection (re-install or Fix & verify)."
+        ? tr("system.diag.cargo")
         : null
 
   return (
@@ -135,7 +139,7 @@ export function ToolsView() {
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Segmented
-            label="Tools and logs sections"
+            label={tr("system.tabsLabel")}
             size="sm"
             value={tab}
             options={[
@@ -170,9 +174,9 @@ export function ToolsView() {
             </div>
             <div className="space-y-2.5">
               {[
-                { name: "Git (with submodules)", ok: t?.git ?? false, note: "Clones repos & recursive submodules (e.g. third_party/tombox)." },
-                { name: "Rust & Cargo", ok: t?.cargo ?? false, note: "Uses WinGet with automatic official rustup-init.exe fallback." },
-                { name: "C++ Build Tools (MSVC)", ok: t?.msvc ?? false, note: "Visual Studio 2022 linker required by Cargo on Windows." },
+                { name: tr("system.git"), ok: t?.git ?? false, note: tr("system.gitNote") },
+                { name: tr("system.rust"), ok: t?.cargo ?? false, note: tr("system.rustNote") },
+                { name: tr("system.msvc"), ok: t?.msvc ?? false, note: tr("system.msvcNote") },
               ].map((tool) => (
                 <div key={tool.name} className="flex items-start gap-3 rounded-xl border border-line bg-fill-1 p-3">
                   {tool.ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok" /> : <XCircle className="mt-0.5 size-4 shrink-0 text-bad" />}
@@ -205,7 +209,7 @@ export function ToolsView() {
                     size="sm"
                     variant="secondary"
                     onClick={async () => {
-                      const d = await pickFolder("The folder with your game files")
+                      const d = await pickFolder(tr("dialogs.setup.files.pick"))
                       if (d) void run({ type: "set_game_dir", path: d })
                     }}
                   >
@@ -257,25 +261,25 @@ export function ToolsView() {
                   name: tr("system.osBuildLabel"),
                   ok: sys?.windows_build ? sys.windows_build >= 19045 : null,
                   value: sys?.os ? `${sys.os}${sys.windows_build ? ` (build ${sys.windows_build})` : ""}` : "—",
-                  note: "Windows 10 22H2 / Windows 11 recommended for Agility SDK 1.614+",
+                  note: tr("system.osNote"),
                 },
                 {
                   name: tr("system.hagsLabel"),
                   ok: sys?.hags ?? null,
                   value: sys?.hags === true ? "ON" : sys?.hags === false ? "OFF" : "—",
-                  note: "Required by DLSS 3/4 Frame Generation and Multi-Frame Gen.",
+                  note: tr("system.hagsNote"),
                 },
                 {
                   name: tr("system.avx2Label"),
                   ok: sys?.avx2 ?? null,
                   value: sys?.avx2 === true ? "Supported" : sys?.avx2 === false ? "Missing" : "—",
-                  note: sys?.cpu ? `${sys.cpu} (${sys.cpu_cores ?? "?"} threads)` : "Required by Scarlett recompiled game instructions.",
+                  note: sys?.cpu ? `${sys.cpu} (${sys.cpu_cores ?? "?"} threads)` : tr("system.avx2Note"),
                 },
                 {
                   name: tr("system.vcRedistLabel"),
                   ok: sys?.vc_redist ?? null,
                   value: sys?.vc_redist === true ? "vcruntime140_1.dll OK" : sys?.vc_redist === false ? "Missing" : "—",
-                  note: "Required by Streamline / FidelityFX & MSVC native builds.",
+                  note: tr("system.vcNote"),
                 },
                 {
                   name: tr("system.diskFreeLabel"),
@@ -283,7 +287,7 @@ export function ToolsView() {
                   value: runtime
                     ? `Game: ${formatBytes(runtime.game_free_bytes)} · Cache: ${formatBytes(runtime.workspace_free_bytes)}`
                     : "—",
-                  note: "Shader preload cache + builds need several GB free.",
+                  note: tr("system.diskNote"),
                 },
               ].map((item) => (
                 <div key={item.name} className="flex items-start gap-3 rounded-xl border border-line bg-fill-1 p-3">
@@ -333,7 +337,7 @@ export function ToolsView() {
               <div className="grid gap-2.5 sm:grid-cols-3">
                 <div className="rounded-xl border border-line bg-fill-1 p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-body font-medium text-fg">DLSS (Streamline)</span>
+                    <span className="text-body font-medium text-fg">{tr("system.dlssStreamline")}</span>
                     {runtime.dlss_ready ? <CheckCircle2 className="size-4 text-ok" /> : <XCircle className="size-4 text-warn" />}
                   </div>
                   <p className="mt-1 font-mono text-caption text-fg-3">
@@ -379,7 +383,7 @@ export function ToolsView() {
                     {runtime.mfg_ready ? <CheckCircle2 className="size-4 text-ok" /> : <AlertCircle className="size-4 text-fg-3" />}
                   </div>
                   <p className="mt-1 text-caption text-fg-3">
-                    {runtime.mfg_ready ? "dlssg_to_fsr3_amd_is_better.dll ready" : "Optional for RTX 20/30 Frame Gen"}
+                    {runtime.mfg_ready ? tr("system.mfgReady") : tr("system.mfgOptional")}
                   </p>
                 </div>
               </div>
@@ -417,7 +421,7 @@ export function ToolsView() {
                   <Square /> {tr("common.stop")}
                 </Button>
               )}
-              <Button size="sm" variant="ghost" disabled={!lines.length} onClick={() => void copyText(joined).then(() => toast.success("Log copied"))}>
+              <Button size="sm" variant="ghost" disabled={!lines.length} onClick={() => void copyText(joined).then(() => toast.success(tr("library.activity.logCopied")))}>
                 <Copy /> {tr("common.copy")}
               </Button>
               <Button
@@ -425,8 +429,8 @@ export function ToolsView() {
                 variant="ghost"
                 disabled={!lines.length}
                 onClick={async () => {
-                  const path = await saveFile("Export build log", "launchervi.log", [{ name: "Log", extensions: ["log", "txt"] }])
-                  if (path) void run({ type: "export_log", path }, "Log exported")
+                  const path = await saveFile(tr("library.activity.exportTitle"), LOG_FILE, [{ name: tr("library.activity.exportFilter"), extensions: ["log", "txt"] }])
+                  if (path) void run({ type: "export_log", path }, tr("library.activity.exported"))
                 }}
               >
                 <Download /> {tr("common.export")}
@@ -441,7 +445,7 @@ export function ToolsView() {
             </div>
           )}
 
-          {omitted > 0 && <p className="text-caption text-fg-3">{omitted} earlier lines trimmed.</p>}
+          {omitted > 0 && <p className="text-caption text-fg-3">{tr("library.activity.omitted", { count: omitted })}</p>}
           <pre
             ref={box}
             data-selectable
@@ -474,7 +478,7 @@ export function ToolsView() {
                   <FolderOpen /> {tr("system.openVictoryLogs")}
                 </Button>
                 <Button size="sm" variant="secondary" onClick={() => void run({ type: "open", what: "victory_data" })}>
-                  <FolderOpen /> data\7952987A
+                  <FolderOpen /> {VICTORY_DATA_DIR}
                 </Button>
                 {runtime?.settings_exists && (
                   <Button

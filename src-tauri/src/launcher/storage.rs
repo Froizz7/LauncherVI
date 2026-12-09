@@ -144,6 +144,31 @@ pub(crate) fn project_state(repo: &str) -> PathBuf {
     workspace().join("data").join(slug(repo))
 }
 
+/// Where the player put the game's window: the chosen display's top-left corner.
+pub(crate) fn saved_monitor(repo: &str) -> Option<(i32, i32)> {
+    parse_monitor(&std::fs::read_to_string(project_state(repo).join("monitor.txt")).ok()?)
+}
+
+/// Remembers the display chosen for this build's game window.
+pub(crate) fn save_monitor(repo: &str, x: i32, y: i32) {
+    let dir = project_state(repo);
+    let _ = std::fs::create_dir_all(&dir);
+    let _ = std::fs::write(dir.join("monitor.txt"), format!("{x},{y}"));
+}
+
+fn parse_monitor(text: &str) -> Option<(i32, i32)> {
+    let (x, y) = text.trim().split_once(',')?;
+    Some((x.trim().parse().ok()?, y.trim().parse().ok()?))
+}
+
+#[cfg(test)]
+#[test]
+fn a_saved_monitor_is_two_numbers() {
+    assert_eq!(parse_monitor("1920,-1080\n"), Some((1920, -1080)));
+    assert_eq!(parse_monitor("left,0"), None);
+    assert_eq!(parse_monitor(""), None);
+}
+
 /// The parts of an install folder that belong to projects.
 pub(crate) const PROJECT_PARTS: &[&str] = &[
     "repos",

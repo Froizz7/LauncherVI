@@ -354,6 +354,397 @@ pub(crate) fn spotify_now_playing() -> Option<String> {
     search.found
 }
 
+/// Sets the volume (0..=1) of audio sessions belonging to `pid`. Returns `true` if applied.
+pub(crate) fn set_game_volume(pid: u32, level: f32) -> bool {
+    use windows::core::Interface;
+    use windows::Win32::Media::Audio::{
+        eMultimedia, eRender, IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator,
+        ISimpleAudioVolume, MMDeviceEnumerator,
+    };
+    use windows::Win32::System::Com::{
+        CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED,
+    };
+
+    let level = level.clamp(0.0, 1.0);
+    unsafe {
+        let init = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let res = (|| -> windows::core::Result<bool> {
+            let enumerator: IMMDeviceEnumerator =
+                CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
+            let device = enumerator.GetDefaultAudioEndpoint(eRender, eMultimedia)?;
+            let mgr: IAudioSessionManager2 = device.Activate(CLSCTX_ALL, None)?;
+            let sessions = mgr.GetSessionEnumerator()?;
+            let count = sessions.GetCount()?;
+            let mut applied = false;
+            for i in 0..count {
+                if let Ok(ctrl) = sessions.GetSession(i) {
+                    if let Ok(ctrl2) = ctrl.cast::<IAudioSessionControl2>() {
+                        if ctrl2.GetProcessId().unwrap_or(0) == pid {
+                            if let Ok(vol) = ctrl.cast::<ISimpleAudioVolume>() {
+                                let _ = vol.SetMasterVolume(level, std::ptr::null());
+                                applied = true;
+                            }
+                        }
+                    }
+                }
+            }
+            Ok(applied)
+        })();
+        if init.is_ok() {
+            CoUninitialize();
+        }
+        res.unwrap_or(false)
+    }
+}
+
+/// The volume (0..=1) of the audio sessions belonging to `pid`, if any.
+pub(crate) fn game_volume(pid: u32) -> Option<f32> {
+    use windows::core::Interface;
+    use windows::Win32::Media::Audio::{
+        eMultimedia, eRender, IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator,
+        ISimpleAudioVolume, MMDeviceEnumerator,
+    };
+    use windows::Win32::System::Com::{
+        CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED,
+    };
+
+    unsafe {
+        let init = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let res = (|| -> windows::core::Result<Option<f32>> {
+            let enumerator: IMMDeviceEnumerator =
+                CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
+            let device = enumerator.GetDefaultAudioEndpoint(eRender, eMultimedia)?;
+            let mgr: IAudioSessionManager2 = device.Activate(CLSCTX_ALL, None)?;
+            let sessions = mgr.GetSessionEnumerator()?;
+            let count = sessions.GetCount()?;
+            let mut found = None;
+            for i in 0..count {
+                if let Ok(ctrl) = sessions.GetSession(i) {
+                    if let Ok(ctrl2) = ctrl.cast::<IAudioSessionControl2>() {
+                        if ctrl2.GetProcessId().unwrap_or(0) == pid {
+                            if let Ok(vol) = ctrl.cast::<ISimpleAudioVolume>() {
+                                found = vol.GetMasterVolume().ok();
+                            }
+                        }
+                    }
+                }
+            }
+            Ok(found)
+        })();
+        if init.is_ok() {
+            CoUninitialize();
+        }
+        res.ok().flatten()
+    }
+}
+
+/// The audio outputs this PC can play to: (id, name, is the default one).
+pub(crate) fn audio_devices() -> Vec<(String, String, bool)> {
+    use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
+    use windows::Win32::Media::Audio::{
+        eMultimedia, eRender, IMMDeviceEnumerator, MMDeviceEnumerator, DEVICE_STATE_ACTIVE,
+    };
+    use windows::Win32::System::Com::StructuredStorage::{
+        PropVariantClear, PropVariantToStringAlloc,
+    };
+    use windows::Win32::System::Com::{
+        CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_ALL,
+        COINIT_MULTITHREADED, STGM_READ,
+    };
+
+    unsafe {
+        let init = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let res = (|| -> windows::core::Result<Vec<(String, String, bool)>> {
+            let enumerator: IMMDeviceEnumerator =
+                CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
+            let default_id = enumerator
+                .GetDefaultAudioEndpoint(eRender, eMultimedia)
+                .and_then(|d| d.GetId())
+                .map(|id| id.to_string().unwrap_or_default())
+                .unwrap_or_default();
+            let collection = enumerator.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE)?;
+            let count = collection.GetCount()?;
+            let mut out = Vec::new();
+            for i in 0..count {
+                let Ok(device) = collection.Item(i) else {
+                    continue;
+                };
+                let Ok(id) = device.GetId() else {
+                    continue;
+                };
+                let id = id.to_string().unwrap_or_default();
+                let mut name = String::new();
+                if let Ok(store) = device.OpenPropertyStore(STGM_READ) {
+                    if let Ok(mut value) = store.GetValue(&PKEY_Device_FriendlyName) {
+                        if let Ok(text) = PropVariantToStringAlloc(&value) {
+                            name = text.to_string().unwrap_or_default();
+                            CoTaskMemFree(Some(text.0.cast()));
+                        }
+                        let _ = PropVariantClear(&mut value);
+                    }
+                }
+                if name.is_empty() {
+                    name = id.clone();
+                }
+                out.push((id.clone(), name, id == default_id));
+            }
+            Ok(out)
+        })();
+        if init.is_ok() {
+            CoUninitialize();
+        }
+        res.unwrap_or_default()
+    }
+}
+
+/// Makes `id` (an audio output's id) the default output for sound and multimedia.
+pub(crate) fn set_default_audio_device(id: &str) -> bool {
+    policy_config::set_default_endpoint(id)
+}
+
+const CLSID_POLICY_CONFIG: windows::core::GUID =
+    windows::core::GUID::from_u128(0x870af99c_171d_4f9e_af0d_e63df40c2bc9);
+
+// The undocumented Windows interface that changes the default audio device (used by
+// Windows' own sound settings). Every method before SetDefaultEndpoint is declared to keep
+// the vtable order exact; they are never called here.
+#[allow(non_snake_case)]
+mod policy_config {
+    #[windows::core::interface("f8679f50-850a-41cf-9c72-430f290290c8")]
+    pub(crate) unsafe trait IPolicyConfig: windows::core::IUnknown {
+        unsafe fn GetMixFormat(
+            &self,
+            device: windows::core::PCWSTR,
+            format: *mut *mut core::ffi::c_void,
+        ) -> windows::core::HRESULT;
+        unsafe fn GetDeviceFormat(
+            &self,
+            device: windows::core::PCWSTR,
+            default: i32,
+            format: *mut *mut core::ffi::c_void,
+        ) -> windows::core::HRESULT;
+        unsafe fn ResetDeviceFormat(&self, device: windows::core::PCWSTR)
+            -> windows::core::HRESULT;
+        unsafe fn SetDeviceFormat(
+            &self,
+            device: windows::core::PCWSTR,
+            endpoint: *mut core::ffi::c_void,
+            mix: *mut core::ffi::c_void,
+        ) -> windows::core::HRESULT;
+        unsafe fn GetProcessingPeriod(
+            &self,
+            device: windows::core::PCWSTR,
+            default: i32,
+            period: *mut i64,
+            minimum: *mut i64,
+        ) -> windows::core::HRESULT;
+        unsafe fn SetProcessingPeriod(
+            &self,
+            device: windows::core::PCWSTR,
+            period: *mut i64,
+        ) -> windows::core::HRESULT;
+        unsafe fn GetShareMode(
+            &self,
+            device: windows::core::PCWSTR,
+            mode: *mut core::ffi::c_void,
+        ) -> windows::core::HRESULT;
+        unsafe fn SetShareMode(
+            &self,
+            device: windows::core::PCWSTR,
+            mode: *mut core::ffi::c_void,
+        ) -> windows::core::HRESULT;
+        unsafe fn GetPropertyValue(
+            &self,
+            device: windows::core::PCWSTR,
+            key: *const windows::Win32::Foundation::PROPERTYKEY,
+            value: *mut core::ffi::c_void,
+        ) -> windows::core::HRESULT;
+        unsafe fn SetPropertyValue(
+            &self,
+            device: windows::core::PCWSTR,
+            key: *const windows::Win32::Foundation::PROPERTYKEY,
+            value: *mut core::ffi::c_void,
+        ) -> windows::core::HRESULT;
+        unsafe fn SetDefaultEndpoint(
+            &self,
+            device: windows::core::PCWSTR,
+            role: i32,
+        ) -> windows::core::HRESULT;
+        unsafe fn SetEndpointVisibility(
+            &self,
+            device: windows::core::PCWSTR,
+            visible: i32,
+        ) -> windows::core::HRESULT;
+    }
+
+    /// Sets the default output for the three roles: console, multimedia, communications.
+    pub(crate) fn set_default_endpoint(id: &str) -> bool {
+        use windows::core::PCWSTR;
+        use windows::Win32::System::Com::{
+            CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, COINIT_MULTITHREADED,
+        };
+
+        let wide: Vec<u16> = id.encode_utf16().chain([0]).collect();
+        unsafe {
+            let init = CoInitializeEx(None, COINIT_MULTITHREADED);
+            let res = (|| -> windows::core::Result<bool> {
+                let policy: IPolicyConfig =
+                    CoCreateInstance(&super::CLSID_POLICY_CONFIG, None, CLSCTX_ALL)?;
+                let name = PCWSTR(wide.as_ptr());
+                // Windows' own picker sets all three roles.
+                let mut ok = true;
+                for role in [0, 1, 2] {
+                    ok &= policy.SetDefaultEndpoint(name, role).is_ok();
+                }
+                Ok(ok)
+            })();
+            if init.is_ok() {
+                CoUninitialize();
+            }
+            res.unwrap_or(false)
+        }
+    }
+}
+
+/// The game's CPU use (percent of one core, so 0–100 × cores) and working set (MB).
+pub(crate) fn process_stats(pid: u32) -> Option<(f32, u64)> {
+    use windows_sys::Win32::Foundation::{CloseHandle, FILETIME};
+    use windows_sys::Win32::System::ProcessStatus::{
+        GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS,
+    };
+    use windows_sys::Win32::System::Threading::{
+        GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+
+    static LAST: std::sync::Mutex<Option<(u32, u64, std::time::Instant)>> =
+        std::sync::Mutex::new(None);
+    let ticks = |f: &FILETIME| (u64::from(f.dwHighDateTime) << 32) | u64::from(f.dwLowDateTime);
+
+    // SAFETY: a handle opened here is closed before returning; every out-pointer is to a
+    // zeroed local of the right type.
+    unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if handle.is_null() {
+            return None;
+        }
+        let (mut created, mut exited, mut kernel, mut user): (
+            FILETIME,
+            FILETIME,
+            FILETIME,
+            FILETIME,
+        ) = (
+            std::mem::zeroed(),
+            std::mem::zeroed(),
+            std::mem::zeroed(),
+            std::mem::zeroed(),
+        );
+        let times = GetProcessTimes(handle, &mut created, &mut exited, &mut kernel, &mut user);
+        let mut counters: PROCESS_MEMORY_COUNTERS = std::mem::zeroed();
+        counters.cb = std::mem::size_of::<PROCESS_MEMORY_COUNTERS>() as u32;
+        let memory = GetProcessMemoryInfo(
+            handle,
+            &mut counters,
+            std::mem::size_of::<PROCESS_MEMORY_COUNTERS>() as u32,
+        );
+        CloseHandle(handle);
+        if times == 0 {
+            return None;
+        }
+        let cpu_100ns = ticks(&kernel) + ticks(&user);
+        let memory_mb = if memory == 0 {
+            counters.WorkingSetSize as u64 / (1024 * 1024)
+        } else {
+            0
+        };
+        let now = std::time::Instant::now();
+        let mut last = LAST.lock().unwrap();
+        let percent = match *last {
+            Some((last_pid, last_cpu, at)) if last_pid == pid && now > at => {
+                let seconds = now.duration_since(at).as_secs_f64();
+                let used = cpu_100ns.saturating_sub(last_cpu) as f64 / 10_000_000.0;
+                ((used / seconds) * 100.0) as f32
+            }
+            _ => 0.0,
+        };
+        *last = Some((pid, cpu_100ns, now));
+        Some((percent, memory_mb))
+    }
+}
+
+/// The game window's pixels, top-down BGRA: (width, height, pixels).
+pub(crate) fn capture_game(pid: u32) -> Option<(u32, u32, Vec<u8>)> {
+    use windows_sys::Win32::Graphics::Gdi::{
+        BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC,
+        GetDIBits, ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, CAPTUREBLT,
+        DIB_RGB_COLORS, SRCCOPY,
+    };
+
+    let hwnd = find_game_window(pid);
+    if hwnd.is_null() {
+        return None;
+    }
+    let mut rect: RECT = unsafe { std::mem::zeroed() };
+    if unsafe { GetWindowRect(hwnd, &mut rect) } == 0 {
+        return None;
+    }
+    let (x, y) = (rect.left, rect.top);
+    let (width, height) = (rect.right - rect.left, rect.bottom - rect.top);
+    if width < 2 || height < 2 {
+        return None;
+    }
+    // SAFETY: every GDI object made here is released before returning; the buffer is
+    // exactly the size the header describes.
+    unsafe {
+        let screen = GetDC(std::ptr::null_mut());
+        if screen.is_null() {
+            return None;
+        }
+        let memory = CreateCompatibleDC(screen);
+        let bitmap = CreateCompatibleBitmap(screen, width, height);
+        let old = SelectObject(memory, bitmap);
+        let copied = BitBlt(
+            memory,
+            0,
+            0,
+            width,
+            height,
+            screen,
+            x,
+            y,
+            SRCCOPY | CAPTUREBLT,
+        );
+        let mut info: BITMAPINFO = std::mem::zeroed();
+        info.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+        info.bmiHeader.biWidth = width;
+        info.bmiHeader.biHeight = -height; // top-down rows
+        info.bmiHeader.biPlanes = 1;
+        info.bmiHeader.biBitCount = 32;
+        info.bmiHeader.biCompression = BI_RGB;
+        let mut pixels = vec![0u8; width as usize * height as usize * 4];
+        let lines = if copied != 0 {
+            GetDIBits(
+                memory,
+                bitmap,
+                0,
+                height as u32,
+                pixels.as_mut_ptr().cast(),
+                &mut info,
+                DIB_RGB_COLORS,
+            )
+        } else {
+            0
+        };
+        SelectObject(memory, old);
+        DeleteObject(bitmap);
+        DeleteDC(memory);
+        ReleaseDC(std::ptr::null_mut(), screen);
+        if lines == 0 {
+            return None;
+        }
+        Some((width as u32, height as u32, pixels))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::Hotkey;

@@ -22,7 +22,7 @@ impl App {
                 .listing
                 .mirror
                 .is_none()
-                .then(|| release::github_repo(&p.repo))
+                .then(|| p.release_repo())
                 .flatten(),
             branch: p.branch.clone(),
             clone_url: p.clone_url(),

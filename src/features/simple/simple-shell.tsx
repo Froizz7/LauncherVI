@@ -12,11 +12,11 @@ import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/compo
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { MoreMenu } from "@/features/library/hero"
+import { PortwatchView } from "@/features/portwatch/portwatch-view"
 import { PrimaryAction, startPlay } from "@/features/library/primary-action"
 import { ProjectTabs } from "@/features/library/project-tabs"
 import { hasVersions } from "@/features/library/versions-list"
 import { LauncherUpdate } from "@/features/shared/launcher-update"
-import { useT as useT221 } from "@/i18n"
 import { act, openUrl, pickFile } from "@/lib/api"
 import { useBackdrop } from "@/lib/backdrops"
 import { assess, sortProjects, withSpec } from "@/lib/compat"
@@ -28,12 +28,13 @@ import { allProjects, run, useAlias, useSelected, useStore } from "@/lib/store"
 import type { CatalogView } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-type SimplePage = "builds" | "mods" | "settings"
+type SimplePage = "builds" | "mods" | "ports" | "settings"
 type SimpleFilter = "all" | "installed" | "fit" | "custom"
 
 const SettingsView = lazy(() => import("@/features/settings/settings-view").then((m) => ({ default: m.SettingsView })))
 type SimpleGpu = "all" | "nvidia" | "amd" | "intel"
 
+// i18n-ignore: runtime names are product names.
 const MOD_RUNTIMES = ["VIctory-NVIDIA", "VIctory-Hydra", "VIctoryUnified", "Project Neptune", "Leonida family"]
 
 export function SimpleShell() {
@@ -41,7 +42,6 @@ export function SimpleShell() {
   const screenshot = useStore((s) => s.screenshot)
   const open = useStore((s) => s.open)
   const t = useT()
-  const t221 = useT221()
   const alias = useAlias()
   const customBgUrls = useMemo(() => snap.backgrounds.map((p) => convertFileSrc(p)), [snap.backgrounds])
   const backdrop = useBackdrop(customBgUrls)
@@ -106,7 +106,9 @@ export function SimpleShell() {
       }
     },
     onShoulder: (dir) => {
-      const pages: SimplePage[] = ["builds", "mods", "settings"]
+      // An open dialog keeps LB/RB for itself (its tabs), not the page behind it.
+      if (useStore.getState().dialog) return
+      const pages: SimplePage[] = ["builds", "mods", "ports", "settings"]
       const idx = pages.indexOf(page)
       setPage(pages[(idx + dir + pages.length) % pages.length])
     },
@@ -129,6 +131,7 @@ export function SimpleShell() {
           <div className="flex h-14 items-center justify-between px-4" data-tauri-drag-region>
             {!folded ? (
               <span className="flex items-baseline gap-0.5 leading-none" aria-label={snap.brand.name}>
+                {/* i18n-ignore: brand name */}
                 <span className="font-display text-[21px] font-extrabold tracking-[-0.02em] text-white">Launcher</span>
                 <span className="font-script text-[25px] text-accent-fg">VI</span>
               </span>
@@ -255,7 +258,7 @@ export function SimpleShell() {
                           <p className="mt-0.5 truncate text-[12px] text-fg-3">
                             {f != null ? `${f} fps` : "—"}
                             {p.gpu.length ? ` · ${p.gpu.join("/")}` : ""}
-                            {p.listing.mirror ? " · Miroir" : ""}
+                            {p.listing.mirror ? ` · ${t("shell.row.mirror")}` : ""}
                           </p>
                         </div>
                         <div className="flex shrink-0 items-center gap-1.5">
@@ -283,7 +286,7 @@ export function SimpleShell() {
               type="button"
               onClick={() => setFolded((v) => !v)}
               className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-md text-fg-3 hover:bg-white/[0.06] hover:text-white"
-              title={folded ? "Déplier" : "Replier"}
+              title={folded ? t("shell.list.unfold") : t("shell.list.fold")}
             >
               {folded ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
             </button>
@@ -318,14 +321,21 @@ export function SimpleShell() {
               onClick={() => setPage("builds")}
               className={cn("cursor-pointer transition-colors", page === "builds" ? "text-white" : "text-white/55 hover:text-white/85")}
             >
-              Builds
+              {t("shell.nav.builds")}
             </button>
             <button
               type="button"
               onClick={() => setPage("mods")}
               className={cn("cursor-pointer transition-colors", page === "mods" ? "text-white" : "text-white/55 hover:text-white/85")}
             >
-              Mods
+              {t("shell.nav.mods")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPage("ports")}
+              className={cn("cursor-pointer transition-colors", page === "ports" ? "text-white" : "text-white/55 hover:text-white/85")}
+            >
+              {t("shell.portwatch.title")}
             </button>
             <button
               type="button"
@@ -372,7 +382,7 @@ export function SimpleShell() {
                     <MoreMenu project={active} />
                     {!snap.files.chosen && !all.some((p) => p.installed) && !screenshot && (
                       <Button size="md" variant="secondary" onClick={() => open({ kind: "quickSetup" })}>
-                        <Sparkles /> {useStore.getState().lang === "fr" ? "Lancer la configuration rapide" : "Run quick setup"}
+                        <Sparkles /> {t("shell.simple.quickSetup")}
                       </Button>
                     )}
                     {hasVersions(active) && (
@@ -384,7 +394,7 @@ export function SimpleShell() {
                           document.getElementById("simple-project-tabs")?.scrollIntoView({ behavior: "smooth" })
                         }}
                       >
-                        Versions
+                        {t("shell.simple.versions")}
                       </Button>
                     )}
                   </div>
@@ -392,7 +402,7 @@ export function SimpleShell() {
                     <div className="mt-3 flex w-fit flex-wrap items-center gap-1.5 rounded-lg border border-white/15 bg-black/55 px-2.5 py-1.5 text-[12px] text-white/90">
                       <button
                         type="button"
-                        title="Cliquer pour basculer entre Xbox Series S (6–12 Go VRAM) et Series X (16 Go+ VRAM)"
+                        title={t("shell.simple.consoleHint")}
                         onClick={() =>
                           void run({
                             type: "set_project_graphics",
@@ -402,12 +412,13 @@ export function SimpleShell() {
                         }
                         className="cursor-pointer rounded border border-white/10 bg-white/10 px-2.5 py-1 transition-colors hover:bg-white/20"
                       >
-                        <span className="text-white/60">Console : </span>
+                        <span className="text-white/60">{t("shell.simple.console")} </span>
+                        {/* i18n-ignore: Xbox model names */}
                         <span className="font-semibold text-white">{active.launch.graphics.series_s ? "Series S" : "Series X"}</span>
                       </button>
                       <button
                         type="button"
-                        title="Cliquer pour changer le plafond de FPS (Auto 60 / 30 / 40 / 60)"
+                        title={t("shell.simple.fpsHint")}
                         onClick={() => {
                           const rates: (number | null)[] = [null, 30, 40, 60]
                           const rt = active.launch.graphics.runtime ?? { frame_rate: null, stream_budget: false, skip_intro: true }
@@ -420,12 +431,12 @@ export function SimpleShell() {
                         }}
                         className="cursor-pointer rounded border border-white/10 bg-white/10 px-2.5 py-1 tabular-nums transition-colors hover:bg-white/20"
                       >
-                        <span className="text-white/60">FPS : </span>
+                        <span className="text-white/60">{t("shell.simple.fps")} </span>
                         <span className="font-semibold text-white">{active.launch.graphics.runtime?.frame_rate ?? 60}</span>
                       </button>
                       <button
                         type="button"
-                        title="Cliquer pour passer ou garder les vidéos d'intro au lancement"
+                        title={t("shell.simple.skipIntroHint")}
                         onClick={() => {
                           const rt = active.launch.graphics.runtime ?? { frame_rate: null, stream_budget: false, skip_intro: true }
                           void run({
@@ -441,7 +452,7 @@ export function SimpleShell() {
                             : "border-white/10 bg-white/10 text-white/70 hover:bg-white/20",
                         )}
                       >
-                        <span>Skip intro : </span>
+                        <span>{t("shell.simple.skipIntro")} </span>
                         <span className="font-semibold">{(active.launch.graphics.runtime?.skip_intro ?? true) ? "ON" : "OFF"}</span>
                       </button>
                     </div>
@@ -459,7 +470,7 @@ export function SimpleShell() {
                       <>
                         <span className="text-white/40">·</span>
                         <span className="inline-flex items-center gap-1 text-amber-300">
-                          <Star className="size-3.5 fill-current" /> {t221("library.menu.favorite").replace("Ajouter aux ", "")}
+                          <Star className="size-3.5 fill-current" /> {t("shell.simple.favorite")}
                         </span>
                       </>
                     )}
@@ -502,6 +513,10 @@ export function SimpleShell() {
           </div>
         ) : page === "mods" ? (
           <SimpleModsPage />
+        ) : page === "ports" ? (
+          <div className="min-h-0 flex-1 overflow-hidden bg-[#0e0e11]">
+            <PortwatchView />
+          </div>
         ) : (
           <div className="min-h-0 flex-1 overflow-hidden bg-[#0e0e11]">
             <Suspense fallback={<div className="flex h-full items-center justify-center"><Spinner /></div>}>
@@ -515,11 +530,11 @@ export function SimpleShell() {
               <Gamepad2 className="size-3.5 text-accent-fg" /> {padName}
             </span>
             <div className="flex flex-wrap items-center gap-3">
-              <span><kbd className="rounded bg-white/12 px-1.5 py-0.5 font-mono text-[10px]">A</kbd> {useStore.getState().lang === "fr" ? "Valider" : "Select"}</span>
-              <span><kbd className="rounded bg-white/12 px-1.5 py-0.5 font-mono text-[10px]">B</kbd> {useStore.getState().lang === "fr" ? "Retour" : "Back"}</span>
-              <span><kbd className="rounded bg-white/12 px-1.5 py-0.5 font-mono text-[10px]">X</kbd> {useStore.getState().lang === "fr" ? "Jouer" : "Play"}</span>
-              <span><kbd className="rounded bg-white/12 px-1.5 py-0.5 font-mono text-[10px]">Y</kbd> Safe Launch</span>
-              <span><kbd className="rounded bg-white/12 px-1.5 py-0.5 font-mono text-[10px]">LB/RB</kbd> {useStore.getState().lang === "fr" ? "Onglets" : "Tabs"}</span>
+              <span><kbd className="rounded bg-white/12 px-1.5 py-0.5 font-mono text-[10px]">A</kbd> {t("shell.footer.select")}</span>
+              <span><kbd className="rounded bg-white/12 px-1.5 py-0.5 font-mono text-[10px]">B</kbd> {t("shell.footer.back")}</span>
+              <span><kbd className="rounded bg-white/12 px-1.5 py-0.5 font-mono text-[10px]">X</kbd> {t("shell.footer.play")}</span>
+              <span><kbd className="rounded bg-white/12 px-1.5 py-0.5 font-mono text-[10px]">Y</kbd> {t("shell.footer.safeLaunch")}</span>
+              <span><kbd className="rounded bg-white/12 px-1.5 py-0.5 font-mono text-[10px]">LB/RB</kbd> {t("shell.footer.tabs")}</span>
             </div>
           </div>
         )}
@@ -608,7 +623,7 @@ function SimpleModsPage() {
           <div>
             <h1 className="font-display text-2xl font-bold text-white">{t("shell.nav.mods")}</h1>
             <p className="mt-1 text-caption text-fg-3">
-              Des mods pour vos builds, issus du catalogue de la communauté.
+              {t("mods.description")}
             </p>
           </div>
           <div className="flex gap-2">
@@ -650,7 +665,7 @@ function SimpleModsPage() {
         ) : catalog.mods.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center">
             <p className="text-base font-semibold text-white">{t("mods.catalogEmpty")}</p>
-            <p className="mt-4 text-[11px] text-fg-3">Builds qui chargent des mods</p>
+            <p className="mt-4 text-[11px] text-fg-3">{t("mods.buildsTitle")}</p>
             <div className="mt-2 flex max-w-md flex-wrap justify-center gap-1.5">
               {MOD_RUNTIMES.map((r) => (
                 <span key={r} className="rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] text-fg-2">
@@ -676,20 +691,20 @@ function SimpleModsPage() {
                 <Input
                   value={modQuery}
                   onChange={(e) => setModQuery(e.target.value)}
-                  placeholder="Rechercher un mod…"
+                  placeholder={t("mods.search")}
                   className="h-8 border-white/10 bg-white/[0.04] pl-8 text-caption"
                 />
               </div>
               <div className="flex flex-wrap gap-1.5 text-caption">
                 {([
-                  ["all", `Tous (${catalog.mods.length})`],
+                  ["all", t("mods.all", { count: catalog.mods.length })],
                   ["launchervi", `LauncherVI (${launcherviCount})`],
-                  ["gradeA", "Note A"],
-                  ["gradeB", "Note B"],
-                  ["gradeC", "Note C"],
-                  ["gradeD", "Note D"],
-                  ["tool", "Outils"],
-                  ["menu", "Menus & Scripts"],
+                  ["gradeA", t("mods.filterGradeA")],
+                  ["gradeB", t("mods.filterGradeB")],
+                  ["gradeC", t("mods.filterGradeC")],
+                  ["gradeD", t("mods.filterGradeD")],
+                  ["tool", t("mods.filterTools")],
+                  ["menu", t("mods.filterMenus")],
                 ] as const).map(([id, label]) => (
                   <button
                     key={id}
@@ -719,21 +734,11 @@ function SimpleModsPage() {
                         src={`https://github.com/${new URL(m.source).pathname.split("/")[1]}.png?size=72`}
                         alt=""
                         onError={(e) => {
-                          const el = e.currentTarget
-                          el.style.display = "none"
-                          el.nextElementSibling?.classList.remove("hidden")
+                          e.currentTarget.style.display = "none"
                         }}
                         className="size-9 shrink-0 rounded-md bg-white/10 object-cover"
                       />
                     ) : null}
-                    <div
-                      className={cn(
-                        "grid size-9 shrink-0 place-items-center rounded-md bg-white/10 text-sm font-semibold text-fg-2",
-                        !m.icon && m.source?.startsWith("https://github.com/") && "hidden",
-                      )}
-                    >
-                      {m.name.slice(0, 1).toUpperCase()}
-                    </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <p className="truncate text-body font-medium text-white">{m.name}</p>
@@ -748,12 +753,12 @@ function SimpleModsPage() {
                               m.grade === "D" ? "bg-rose-500/25 text-rose-300" : "bg-white/10 text-white",
                             )}
                           >
-                            Note {m.grade}
+                            {t("mods.grade", { grade: m.grade })}
                           </span>
                         )}
                       </div>
                       {m.authors.length > 0 && (
-                        <p className="truncate text-caption text-fg-3">par {m.authors.map((a) => a.name).join(", ")}</p>
+                        <p className="truncate text-caption text-fg-3">{t("mods.by", { authors: m.authors.map((a) => a.name).join(", ") })}</p>
                       )}
                     </div>
                   </div>
@@ -770,13 +775,13 @@ function SimpleModsPage() {
                         return installedItem ? (
                           <>
                             <Button size="sm" variant="secondary" disabled>
-                              <Check className="size-3.5" /> Installé
+                              <Check className="size-3.5" /> {t("mods.catalogInstalled")}
                             </Button>
                             <Button
                               size="icon-sm"
                               variant="ghost"
-                              aria-label="Désinstaller"
-                              title="Désinstaller"
+                              aria-label={t("mods.uninstall")}
+                              title={t("mods.uninstall")}
                               onClick={() => void run({ type: "mod_remove", entry: installedItem.entry, runtime: activeRuntime })}
                             >
                               <Trash2 className="size-3.5 text-rose-400" />
@@ -795,7 +800,7 @@ function SimpleModsPage() {
                                   file: m.file ?? undefined,
                                   runtime: activeRuntime,
                                 })
-                                toast.success(`${res.installed.join(", ")} installé dans ${activeRuntime}`)
+                                toast.success(t("mods.installedIn", { mods: res.installed.join(", "), runtime: activeRuntime }))
                                 void loadCatalog(false)
                               } catch (e) {
                                 toast.error(String(e))
@@ -804,7 +809,7 @@ function SimpleModsPage() {
                               }
                             }}
                           >
-                            {installingMod === m.id ? <Spinner /> : "Installer"}
+                            {installingMod === m.id ? <Spinner /> : t("mods.install")}
                           </Button>
                         )
                       })()}

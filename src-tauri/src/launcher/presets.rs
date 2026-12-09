@@ -425,6 +425,7 @@ fn accepting_current_settings_or_a_preset_skips_future_prompts() {
         local_source: None,
         archive_exe: None,
         home_url: None,
+        update_url: None,
         download: None,
         highlights: Vec::new(),
         blockers: Vec::new(),

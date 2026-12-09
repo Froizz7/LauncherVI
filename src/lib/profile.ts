@@ -1,10 +1,14 @@
 import { toast } from "sonner"
+import { t } from "@/i18n"
 import { setBackdrop, setBackdropRotateSec, useBackdropChoice, useBackdropRotateSec, type BackdropChoice } from "@/lib/backdrops"
 import { allProjects, run, useStore, type UiMode } from "@/lib/store"
 import { setTheme, useTheme, type Theme } from "@/lib/theme"
 import type { Graphics, LocalImportItem, Project, Snapshot } from "@/lib/types"
 
 type Lang = "en" | "fr"
+
+// i18n-ignore: exported profile file name.
+const PROFILE_FILE = "launchervi-profile.json"
 
 interface LocalBuildExport {
   name: string
@@ -144,13 +148,13 @@ export function exportFullProfile(
   const url = URL.createObjectURL(blob)
   const a = document.createElement("a")
   a.href = url
-  a.download = "launchervi-profile.json"
+  a.download = PROFILE_FILE
   a.click()
   URL.revokeObjectURL(url)
-  toast.success(opts.fr ? "Profil complet exporté (launchervi-profile.json)." : "Full profile exported (launchervi-profile.json).")
+  toast.success(t("library.profile.exported", { file: PROFILE_FILE }))
 }
 
-export async function importFullProfile(file: File, fr: boolean) {
+export async function importFullProfile(file: File, _fr: boolean) {
   try {
     const raw = JSON.parse(await file.text()) as Partial<LauncherProfileExport> & {
       uiMode?: UiMode
@@ -257,7 +261,7 @@ export async function importFullProfile(file: File, fr: boolean) {
       }
     }
 
-    toast.success(fr ? "Profil complet importé." : "Full profile imported.")
+    toast.success(t("library.profile.imported"))
   } catch (e) {
     toast.error(String(e))
   }

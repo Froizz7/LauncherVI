@@ -51,6 +51,16 @@ pub(crate) struct Saved {
     /// The branch a git project is built from when the player chose one (repo, branch).
     /// Without one, the project's own branch from the feed is used.
     pub(crate) branches: Vec<(String, String)>,
+    /// The in-game bar's size: 0 is 100 %, 1 is 125 %, 2 is 150 %.
+    pub(crate) bar_scale: usize,
+    /// Where the player dragged the in-game bar from its first place, in logical pixels.
+    pub(crate) bar_offset: Option<(i32, i32)>,
+    /// Checkpoint the current save before each Play (Settings › Developer).
+    pub(crate) auto_checkpoint: bool,
+    /// Another git repo a build's updates come from (a fork), chosen in Properties
+    /// (repo, clone source). Installs, updates and the version check use it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) update_sources: Vec<(String, String)>,
     pub(crate) selected: Option<String>,
     /// Favourite projects, by `project_key`: a group at the top of the sidebar.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

@@ -13,15 +13,15 @@ export function formatBytes(bytes: number): string {
   return `${value.toFixed(1)} ${units[unit]}`
 }
 
-export function formatSaveSlotTitle(slot: SaveSlot, lang: "en" | "fr"): string {
-  if (slot.kind === "autosave") return lang === "fr" ? `Sauvegarde auto (${slot.id})` : `Autosave (${slot.id})`
+export function formatSaveSlotTitle(slot: SaveSlot, _lang?: "en" | "fr"): string {
+  if (slot.kind === "autosave") return t("format.saveSlot.autosave", { id: slot.id })
   const m = slot.id.match(/^SARC(\d+)$/i)
   if (m) {
     const n = Number.parseInt(m[1], 10)
-    return lang === "fr" ? `Emplacement ${n + 1} (${slot.id})` : `Slot ${n + 1} (${slot.id})`
+    return t("format.saveSlot.slot", { n: n + 1, id: slot.id })
   }
-  if (slot.kind === "profile") return lang === "fr" ? `Profil joueur (${slot.id})` : `Player profile (${slot.id})`
-  if (slot.id.startsWith("Settings")) return lang === "fr" ? "Paramètres profil jeu" : "Game profile settings"
+  if (slot.kind === "profile") return t("format.saveSlot.profile", { id: slot.id })
+  if (slot.id.startsWith("Settings")) return t("format.saveSlot.profileSettings")
   return slot.id
 }
 
@@ -102,13 +102,13 @@ export function shortStage(first: StageKind | string, second?: string): string {
     }
   }
   const stage = first
-  if (stage.startsWith("Downloading")) return "Downloading"
-  if (stage.startsWith("Building")) return "Building"
-  if (stage.startsWith("Warming")) return "Warming up"
-  if (stage.startsWith("Installing")) return "Installing tools"
-  if (stage.startsWith("Uninstalling")) return "Uninstalling"
-  if (stage.startsWith("Moving")) return "Moving"
-  if (stage.startsWith("Extracting")) return "Importing"
-  if (stage === "Playing") return "Playing"
+  if (stage.startsWith("Downloading")) return t("format.stage.downloading")
+  if (stage.startsWith("Building")) return t("format.stage.building")
+  if (stage.startsWith("Warming")) return t("format.stage.warming")
+  if (stage.startsWith("Installing")) return t("format.stage.installing_tools")
+  if (stage.startsWith("Uninstalling")) return t("format.stage.uninstalling")
+  if (stage.startsWith("Moving")) return t("format.stage.moving")
+  if (stage.startsWith("Extracting")) return t("format.stage.importing")
+  if (stage === "Playing") return t("format.stage.playing")
   return stage
 }

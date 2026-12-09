@@ -352,10 +352,10 @@ pub(crate) fn own_launcher_of(p: &Project) -> Option<OwnLauncher> {
             ready: true,
         });
     }
-    if p.off_github() || p.local_exe.is_some() {
+    if (p.off_github() && p.update_url.is_none()) || p.local_exe.is_some() {
         return None;
     }
-    let repo = release::github_repo(&p.repo)?;
+    let repo = p.release_repo()?;
     let latest = release::latest(&repo).ok().flatten()?;
     let installed_from = release::read(&target).map(|record| record.asset);
     let asset = own_launcher::in_release(&latest.assets, installed_from.as_deref())?;
@@ -376,9 +376,11 @@ pub(crate) fn open_own_launcher(
     let play = project_exe(p).ok();
     let say = |line: String| job.lock().unwrap().log.push(line);
     let mut program = own_launcher::installed(&target, play.as_deref());
-    let online = (!p.off_github() && p.local_exe.is_none())
-        .then(|| release::github_repo(&p.repo))
-        .flatten();
+    let online = if (!p.off_github() || p.update_url.is_some()) && p.local_exe.is_none() {
+        p.release_repo()
+    } else {
+        None
+    };
     if let Some(repo) = online {
         match release::latest(&repo) {
             Ok(Some(latest)) => {
@@ -496,7 +498,7 @@ pub(crate) fn repo_state_of_build(p: &Project) -> RepoState {
             } else if let Some(source) = &record.source {
                 crate::download::current_tag(source)
             } else {
-                release::github_repo(&p.repo)
+                p.release_repo()
                     .and_then(|repo| release::latest(&repo).ok().flatten())
                     .map(|latest| latest.tag)
             },
@@ -513,10 +515,11 @@ pub(crate) fn repo_state_of_build(p: &Project) -> RepoState {
         version: (project_installed_for(p) && p.is_git())
             .then(|| git_tag_or_short(&p.source_dir()))
             .flatten(),
-        // A taken-down project is not fetched from its repo again: its copy stays as it is.
+        // A taken-down project is not fetched from its repo again: its copy stays as it is,
+        // unless the player pointed its updates at another source.
         remote: if p.local_source.is_some()
             || p.is_source_archive()
-            || p.listing.nuked.is_some()
+            || (p.listing.nuked.is_some() && p.update_url.is_none())
             || is_download(p)
         {
             None

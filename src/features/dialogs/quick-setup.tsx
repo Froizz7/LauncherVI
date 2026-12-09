@@ -19,6 +19,10 @@ import type { DetectedLocalProject, LinkProbe, Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { chooseXboxFolder, SaveImportDialog } from "./save-import"
 
+// i18n-ignore: example link and game folder shown in the boxes.
+const LARP_RELEASE_URL = "https://github.com/gamingwithhomie/larp/releases/latest"
+const EXAMPLE_GAME_DIR = "C:\\Games\\Larp"
+
 type Step = 0 | 1 | 2 | 3
 type BuildTab = "catalog" | "link" | "local"
 
@@ -165,9 +169,12 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
   const exportConfig = () => exportFullProfile(snap, profileExportProps)
   const importConfig = (file: File) => importFullProfile(file, fr)
 
-  const steps = fr
-    ? ["Jeu & PC", "Build", "Dépendances", "Options & Saves"]
-    : ["Game & PC", "Build", "Dependencies", "Options & Saves"]
+  const steps = [
+    t("dialogs.quickSetup.steps.gamePc"),
+    t("dialogs.quickSetup.steps.build"),
+    t("dialogs.quickSetup.steps.dependencies"),
+    t("dialogs.quickSetup.steps.optionsSaves"),
+  ]
 
   const finishAndOpen = () => {
     const target = installedBuilds.find((p) => p.repo === snap.selected) ?? installedBuilds[0]
@@ -183,31 +190,27 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
       open
       onOpenChange={(o) => !o && onClose()}
       eyebrow={snap.brand.name}
-      title={fr ? "Configuration rapide" : "Quick setup"}
-      description={
-        fr
-          ? "Configurez l'essentiel en quelques clics : jeu, profil matériel, build de départ et sauvegardes."
-          : "Configure the essentials in a few clicks: game folder, hardware preset, starter build and saves."
-      }
+      title={t("dialogs.quickSetup.title")}
+      description={t("dialogs.quickSetup.description")}
       className="w-[min(680px,calc(100vw-48px))]"
       footer={
         <div className="flex w-full items-center justify-between gap-2">
           <Button variant="ghost" disabled={step === 0} onClick={() => setStep((cur) => Math.max(0, cur - 1) as Step)}>
-            {fr ? "Précédent" : "Back"}
+            {t("dialogs.quickSetup.back")}
           </Button>
           <div className="flex items-center gap-2">
             {step < 3 ? (
               <Button variant="primary" onClick={() => setStep((cur) => Math.min(3, cur + 1) as Step)}>
-                {fr ? "Suivant" : "Next"}
+                {t("dialogs.quickSetup.next")}
               </Button>
             ) : (
               <>
                 <Button variant="secondary" onClick={onClose}>
-                  {fr ? "Terminer" : "Finish"}
+                  {t("dialogs.quickSetup.finish")}
                 </Button>
                 {installedBuilds.length > 0 && (
                   <Button variant="primary" onClick={finishAndOpen}>
-                    <Sparkles /> {fr ? "Terminer et ouvrir le build" : "Finish & open build"}
+                    <Sparkles /> {t("dialogs.quickSetup.finishOpen")}
                   </Button>
                 )}
               </>
@@ -242,24 +245,22 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
             <div className="rounded-lg border border-line bg-fill-1 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-body font-medium text-fg">{fr ? "Dossier du jeu (game_scarlett_master.exe)" : "Game folder (game_scarlett_master.exe)"}</p>
+                  <p className="text-body font-medium text-fg">{t("dialogs.quickSetup.gameFolder")}</p>
                   <p className="text-caption text-fg-3 break-all">
                     {snap.files.ok
-                      ? `${s.game_dir} · ${fr ? "Prêt" : "Ready"}`
+                      ? `${s.game_dir} · ${t("dialogs.quickSetup.ready")}`
                       : snap.files.chosen
-                        ? `${s.game_dir} · ${fr ? "Fichiers manquants" : "Missing files"}`
-                        : fr
-                          ? "Aucun dossier sélectionné"
-                          : "No folder selected"}
+                        ? `${s.game_dir} · ${t("dialogs.quickSetup.missingFiles")}`
+                        : t("dialogs.quickSetup.noFolder")}
                   </p>
                 </div>
                 {snap.files.ok && <CheckCircle2 className="size-5 shrink-0 text-ok" />}
               </div>
               {bundledSaves.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-fill-1 p-3">
-                <span className="text-caption font-medium text-fg-2">{fr ? "Sauvegarde de chapitre :" : "Chapter save:"}</span>
+                <span className="text-caption font-medium text-fg-2">{t("dialogs.quickSetup.chapterSaveLabel")}</span>
                 <Select
-                  label="Chapter save"
+                  label={t("dialogs.quickSetup.chapterSave")}
                   value={pickedBundled}
                   onChange={setPickedBundled}
                   options={bundledSaves.map((bs) => ({ value: bs.id, label: bs.label }))}
@@ -274,14 +275,14 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                     if (name) toast.success(name)
                   }}
                 >
-                  <Download /> {fr ? "Importer" : "Import"}
+                  <Download /> {t("dialogs.quickSetup.import")}
                 </Button>
               </div>
             )}
 
             <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="secondary" disabled={snap.files.searching} onClick={() => void run({ type: "find_game_files" })}>
-                  {snap.files.searching ? <Spinner /> : <Search />} {fr ? "Rechercher automatiquement" : "Auto-detect"}
+                  {snap.files.searching ? <Spinner /> : <Search />} {t("dialogs.quickSetup.autoDetect")}
                 </Button>
                 <Button
                   size="sm"
@@ -299,13 +300,13 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
             <div className="rounded-lg border border-line bg-fill-1 p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-body font-medium text-fg">{fr ? "Profil PC détecté" : "Detected PC profile"}</p>
+                  <p className="text-body font-medium text-fg">{t("dialogs.quickSetup.detectedProfile")}</p>
                   <p className="text-caption text-fg-3">
                     {[
                       gpu ? `${gpu.name}${gpu.vram_gb ? ` (${gpu.vram_gb} GB)` : ""}` : "GPU ?",
                       system?.ram_gb ? `${system.ram_gb} GB RAM` : null,
                       system?.commit_limit_gb ? `Commit ${system.commit_limit_gb.toFixed(0)} GB` : null,
-                      system?.graphics?.mesh_shaders === true ? "Mesh Shaders OK" : system?.graphics?.mesh_shaders === false ? "No Mesh Shaders" : null,
+                      system?.graphics?.mesh_shaders === true ? t("dialogs.quickSetup.meshShadersOk") : system?.graphics?.mesh_shaders === false ? t("dialogs.quickSetup.meshShadersMissing") : null,
                     ]
                       .filter(Boolean)
                       .join(" · ")}
@@ -316,7 +317,7 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                   variant="primary"
                   onClick={() => void run({ type: "set_default_graphics", graphics: withMode(s.graphics, recMode) }, `${modeLabel(recMode)}`)}
                 >
-                  <Sparkles /> {fr ? `Appliquer (${modeLabel(recMode)})` : `Apply (${modeLabel(recMode)})`}
+                  <Sparkles /> {t("dialogs.quickSetup.apply", { mode: modeLabel(recMode) })}
                 </Button>
               </div>
               <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
@@ -337,9 +338,9 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-caption text-fg-2">{fr ? "Échelle :" : "Scale:"}</span>
+                  <span className="text-caption text-fg-2">{t("dialogs.quickSetup.scale")}</span>
                   <Select
-                    label="UI Scale"
+                    label={t("dialogs.quickSetup.uiScale")}
                     value={String(uiScale)}
                     onChange={(v) => setUiScale(Number(v))}
                     options={[
@@ -353,8 +354,8 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                   />
                 </div>
                 <label className="flex cursor-pointer items-center gap-2 text-caption text-fg-2">
-                  <span>{fr ? "Grand écran (Ultrawide)" : "Wide display"}</span>
-                  <Switch checked={wideLayout} onCheckedChange={setWideLayout} aria-label="Wide display" />
+                  <span>{t("dialogs.quickSetup.wide")}</span>
+                  <Switch checked={wideLayout} onCheckedChange={setWideLayout} aria-label={t("dialogs.quickSetup.wide")} />
                 </label>
               </div>
             </div>
@@ -364,13 +365,13 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
         {step === 1 && (
           <div className="space-y-4">
             <Segmented
-              label="Build source"
+              label={t("dialogs.quickSetup.buildSource")}
               size="sm"
               value={buildTab}
               options={[
-                { value: "catalog", label: fr ? "Catalogue" : "Catalog" },
-                { value: "link", label: fr ? "Lien / ZIP" : "Link / ZIP" },
-                { value: "local", label: fr ? "Dossier local" : "Local folder" },
+                { value: "catalog", label: t("dialogs.quickSetup.catalog") },
+                { value: "link", label: t("dialogs.quickSetup.linkZip") },
+                { value: "local", label: t("dialogs.quickSetup.localFolder") },
               ]}
               onChange={(v) => setBuildTab(v as BuildTab)}
             />
@@ -380,15 +381,16 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                 {isAmd && !all.some((p) => p.repo.toLowerCase().includes("larp-amd")) && (
                   <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent-soft/40 px-3.5 py-2.5">
                     <div className="min-w-0">
+                      {/* i18n-ignore: repo name */}
                       <p className="text-body font-medium text-fg">larp-amd (iceboerg00/larp-amd)</p>
-                      <p className="text-caption text-fg-3">{fr ? "Recommandé pour GPU AMD Radeon (RX 6000/7000/9000)" : "Recommended for AMD Radeon GPUs"}</p>
+                      <p className="text-caption text-fg-3">{t("dialogs.quickSetup.amdRecommend")}</p>
                     </div>
                     <Button
                       size="sm"
                       variant="primary"
                       onClick={() => void run({ type: "add_repo_link", link: "https://github.com/iceboerg00/larp-amd" })}
                     >
-                      <Plus /> {fr ? "Ajouter" : "Add"}
+                      <Plus /> {t("dialogs.quickSetup.add")}
                     </Button>
                   </div>
                 )}
@@ -420,9 +422,9 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
               <div className="space-y-3 rounded-lg border border-line bg-fill-1 p-4">
                 {bundledSaves.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-fill-1 p-3">
-                <span className="text-caption font-medium text-fg-2">{fr ? "Sauvegarde de chapitre :" : "Chapter save:"}</span>
+                <span className="text-caption font-medium text-fg-2">{t("dialogs.quickSetup.chapterSaveLabel")}</span>
                 <Select
-                  label="Chapter save"
+                  label={t("dialogs.quickSetup.chapterSave")}
                   value={pickedBundled}
                   onChange={setPickedBundled}
                   options={bundledSaves.map((bs) => ({ value: bs.id, label: bs.label }))}
@@ -437,7 +439,7 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                     if (name) toast.success(name)
                   }}
                 >
-                  <Download /> {fr ? "Importer" : "Import"}
+                  <Download /> {t("dialogs.quickSetup.import")}
                 </Button>
               </div>
             )}
@@ -450,22 +452,23 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                       setOffer(null)
                       setLinkError(null)
                     }}
-                    placeholder="https://github.com/gamingwithhomie/larp/releases/latest"
+                    placeholder={LARP_RELEASE_URL}
                     className="min-w-[240px] flex-1 font-mono text-caption"
                   />
                   <Button size="sm" variant="primary" disabled={!link.trim() || checkingLink || snap.job.running} onClick={() => void submitLink()}>
-                    {checkingLink ? <Spinner /> : <Link2 />} {offer ? (fr ? "Télécharger" : "Download") : fr ? "Ajouter" : "Add"}
+                    {checkingLink ? <Spinner /> : <Link2 />} {offer ? t("dialogs.quickSetup.download") : t("dialogs.quickSetup.add")}
                   </Button>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => {
-                      setLink("https://github.com/gamingwithhomie/larp/releases/latest")
+                      setLink(LARP_RELEASE_URL)
                       setOffer(null)
                     }}
                     className="cursor-pointer rounded border border-line bg-fill-2 px-2 py-1 font-mono text-[11px] text-fg-2 hover:text-fg"
                   >
+                    {/* i18n-ignore: product name */}
                     + Larp (Latest release)
                   </button>
                   <Button
@@ -473,11 +476,11 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                     variant="secondary"
                     disabled={snap.job.running}
                     onClick={async () => {
-                      const path = await pickFile("Import a build archive", [{ name: "Build archive", extensions: ["zip", "7z", "rar"] }])
+                      const path = await pickFile(t("dialogs.quickSetup.pickBuildArchive"), [{ name: t("dialogs.quickSetup.buildArchive"), extensions: ["zip", "7z", "rar"] }])
                       if (path) await run({ type: "import_build_zip", path })
                     }}
                   >
-                    <FileArchive /> {fr ? "Importer archive (.zip/.7z/.rar)" : "Import archive (.zip/.7z/.rar)"}
+                    <FileArchive /> {t("dialogs.quickSetup.importArchive")}
                   </Button>
                 </div>
                 {offer && (
@@ -508,7 +511,7 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                   <Input
                     value={scanPath}
                     onChange={(e) => setScanPath(e.target.value)}
-                    placeholder="C:\\Games\\Larp"
+                    placeholder={EXAMPLE_GAME_DIR}
                     className="flex-1 font-mono text-caption"
                   />
                   <Button
@@ -525,7 +528,7 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                     <FolderOpen />
                   </Button>
                   <Button size="sm" variant="secondary" disabled={!scanPath.trim() || scanning} onClick={() => void scanFolder(scanPath)}>
-                    {scanning ? <Spinner /> : <FolderSearch />} {fr ? "Scanner" : "Scan"}
+                    {scanning ? <Spinner /> : <FolderSearch />} {t("dialogs.quickSetup.scan")}
                   </Button>
                 </div>
                 {detected && (
@@ -544,7 +547,7 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                           }}
                         />
                         <span className="min-w-0 flex-1 truncate font-medium text-fg">{d.name}</span>
-                        <span className="text-fg-3">{d.already_added ? (fr ? "Déjà ajouté" : "Added") : d.gpu.join("/")}</span>
+                        <span className="text-fg-3">{d.already_added ? t("dialogs.quickSetup.alreadyAdded") : d.gpu.join("/")}</span>
                       </label>
                     ))}
                     {selectedPaths.size > 0 && (
@@ -596,19 +599,20 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
             {snap.brand.platform !== "macos" && (gpu?.vendor === "NVIDIA" || !gpu) && (
               <div className="rounded-lg border border-line bg-fill-1 p-4 flex items-center justify-between gap-3">
                 <div>
+                  {/* i18n-ignore: product names */}
                   <p className="text-body font-medium text-fg">NVIDIA Streamline / DLSS</p>
-                  <p className="text-caption text-fg-3">{s.nvidia.status ?? (s.nvidia.ready ? (fr ? "Prêt" : "Ready") : s.nvidia.dir)}</p>
+                  <p className="text-caption text-fg-3">{s.nvidia.status ?? (s.nvidia.ready ? t("dialogs.quickSetup.ready") : s.nvidia.dir)}</p>
                 </div>
                 {s.nvidia.ready ? (
                   <div className="flex items-center gap-2">
                     <span className="inline-flex items-center gap-1 rounded-full bg-ok/15 px-2.5 py-1 text-caption font-medium text-ok">
-                      <CheckCircle2 className="size-3.5" /> {fr ? "Installé" : "Installed"}
+                      <CheckCircle2 className="size-3.5" /> {t("dialogs.quickSetup.installed")}
                     </span>
                     <Button
                       size="sm"
                       variant="ghost"
                       disabled={s.nvidia.busy}
-                      title={fr ? "Retélécharger" : "Re-download"}
+                      title={t("dialogs.quickSetup.reDownload")}
                       onClick={() => void run({ type: "get_nvidia_files" })}
                     >
                       {s.nvidia.busy ? <Spinner /> : <RefreshCw />}
@@ -616,7 +620,7 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                   </div>
                 ) : (
                   <Button size="sm" variant="primary" disabled={s.nvidia.busy} onClick={() => void run({ type: "get_nvidia_files" })}>
-                    {s.nvidia.busy ? <Spinner /> : <Download />} {fr ? "Télécharger DLSS" : "Download DLSS"}
+                    {s.nvidia.busy ? <Spinner /> : <Download />} {t("dialogs.quickSetup.downloadDlss")}
                   </Button>
                 )}
               </div>
@@ -625,13 +629,14 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
             {(isAmd || !gpu) && (
               <div className="rounded-lg border border-line bg-fill-1 p-4 flex items-center justify-between gap-3">
                 <div className="min-w-0">
+                  {/* i18n-ignore: product names */}
                   <p className="text-body font-medium text-fg">AMD FidelityFX / FSR DLL</p>
-                  <p className="truncate text-caption text-fg-3">{s.fsr_dll ?? (fr ? "Optionnel — choisir amd_fidelityfx_dx12.dll si besoin" : "Optional — pick amd_fidelityfx_dx12.dll if needed")}</p>
+                  <p className="truncate text-caption text-fg-3">{s.fsr_dll ?? t("dialogs.quickSetup.fsrOptional")}</p>
                 </div>
                 {s.fsr_dll ? (
                   <div className="flex shrink-0 items-center gap-1.5">
                     <span className="inline-flex items-center gap-1 rounded-full bg-ok/15 px-2.5 py-1 text-caption font-medium text-ok">
-                      <CheckCircle2 className="size-3.5" /> {fr ? "Installé" : "Installed"}
+                      <CheckCircle2 className="size-3.5" /> {t("dialogs.quickSetup.installed")}
                     </span>
                     <Button
                       size="sm"
@@ -653,7 +658,7 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                       if (path) void run({ type: "set_fsr_dll", path })
                     }}
                   >
-                    <FolderOpen /> {fr ? "Choisir DLL" : "Pick DLL"}
+                    <FolderOpen /> {t("dialogs.quickSetup.pickDll")}
                   </Button>
                 )}
               </div>
@@ -668,13 +673,13 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
             <div className="divide-y divide-line rounded-lg border border-line bg-fill-1">
               <div className="flex items-center justify-between gap-3 px-4 py-3">
                 <div>
-                  <p className="text-body font-medium text-fg">{fr ? "Barre en jeu (Ctrl+Shift+H)" : "In-game bar (Ctrl+Shift+H)"}</p>
-                  <p className="text-caption text-fg-3">{fr ? "Affiche le temps de jeu et Stop par-dessus le jeu." : "Shows playtime and Stop above the game."}</p>
+                  <p className="text-body font-medium text-fg">{t("dialogs.quickSetup.ingameBar")}</p>
+                  <p className="text-caption text-fg-3">{t("dialogs.quickSetup.ingameBarHint")}</p>
                 </div>
                 <Switch
                   checked={Boolean(s.ingame_bar)}
                   onCheckedChange={(v) => void run({ type: "set_settings", patch: { ingame_bar: v } })}
-                  aria-label="In-game bar"
+                  aria-label={t("dialogs.quickSetup.ingameBar")}
                 />
               </div>
               <div className="flex items-center justify-between gap-3 px-4 py-3">
@@ -692,9 +697,9 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
 
             {bundledSaves.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-fill-1 p-3">
-                <span className="text-caption font-medium text-fg-2">{fr ? "Sauvegarde de chapitre :" : "Chapter save:"}</span>
+                <span className="text-caption font-medium text-fg-2">{t("dialogs.quickSetup.chapterSaveLabel")}</span>
                 <Select
-                  label="Chapter save"
+                  label={t("dialogs.quickSetup.chapterSave")}
                   value={pickedBundled}
                   onChange={setPickedBundled}
                   options={bundledSaves.map((bs) => ({ value: bs.id, label: bs.label }))}
@@ -709,7 +714,7 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                     if (name) toast.success(name)
                   }}
                 >
-                  <Download /> {fr ? "Importer" : "Import"}
+                  <Download /> {t("dialogs.quickSetup.import")}
                 </Button>
               </div>
             )}
@@ -724,27 +729,27 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                     if (folder) setXboxFolder(folder)
                   }}
                 >
-                  <Download /> {fr ? "Importer sauvegarde Xbox" : "Import Xbox save"}
+                  <Download /> {t("dialogs.quickSetup.importXboxSave")}
                 </Button>
               )}
               <Button
                 size="sm"
                 variant="secondary"
                 onClick={async () => {
-                  const path = await pickFile("Import a save ZIP", [{ name: "Save ZIP", extensions: ["zip"] }])
+                  const path = await pickFile(t("dialogs.quickSetup.pickSaveZip"), [{ name: t("dialogs.quickSetup.saveZip"), extensions: ["zip"] }])
                   if (path) {
                     const name = await run<string>({ type: "import_save_zip", path })
                     if (name) toast.success(name)
                   }
                 }}
               >
-                <FileArchive /> {fr ? "Importer sauvegarde ZIP" : "Import save ZIP"}
+                <FileArchive /> {t("dialogs.quickSetup.importSaveZip")}
               </Button>
               <Button size="sm" variant="ghost" onClick={exportConfig}>
-                <Download /> {fr ? "Exporter profil (.json)" : "Export profile (.json)"}
+                <Download /> {t("dialogs.quickSetup.exportProfile")}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => fileInputRef.current?.click()}>
-                <Upload /> {fr ? "Importer profil (.json)" : "Import profile (.json)"}
+                <Upload /> {t("dialogs.quickSetup.importProfile")}
               </Button>
               <input
                 ref={fileInputRef}

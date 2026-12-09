@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { Fragment, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import { Check, ChevronLeft, ChevronRight, ExternalLink, FolderOpen } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -11,12 +11,25 @@ import { AgentRunnerPage } from "@/features/settings/agent-runner"
 import { sessionWhen } from "@/features/bench/format"
 import { ResponsibilityDialog } from "@/features/shared/responsibility"
 import { formatList, t as translate, useT } from "@/i18n"
-import { copyText } from "@/lib/api"
+import { copyText, pickFile, saveFile } from "@/lib/api"
 import { allProjects, run, useStore } from "@/lib/store"
 import type { DevToolView, HarnessResult, HarnessScenarios, HarnessSummary, ResponsibilityId, RuntimeReport } from "@/lib/types"
+
+// i18n-ignore: example proxy URL.
+const PROXY_EXAMPLE = "http://127.0.0.1:7890"
+// i18n-ignore: file names picked in the save dialog.
+const REPORT_FILE = "LauncherVI-report.txt"
+const SETTINGS_FILE = "launchervi-settings.json"
+// i18n-ignore: agent commands, run from the project folder.
+const AGENT_COMMANDS = `pnpm agent status
+pnpm agent projects
+pnpm agent log <repo>
+pnpm agent fix <repo> --yes
+pnpm agent patch-export <repo> --out <file>
+pnpm agent patch-apply <repo> <file> --yes`.split("\n")
 import { cn } from "@/lib/utils"
 
-type Page = "logs" | "agents" | "runner" | "runtime" | "harness" | "tools"
+type Page = "logs" | "agents" | "runner" | "runtime" | "harness" | "tools" | "diagnostics"
 
 /**
  * Settings › Developer: the Developer mode switch behind its warning, then four rows that each
@@ -29,9 +42,29 @@ export function DeveloperGroups() {
   const dev = s.developer
   const screenshot = useStore((x) => x.screenshot)
   const [proxy, setProxy] = useState(s.proxy_url)
+  const [probe, setProbe] = useState<{ text: string; bad: boolean } | null>(null)
+  const [probing, setProbing] = useState(false)
   useEffect(() => {
     setProxy(s.proxy_url)
   }, [s.proxy_url])
+  const testProxy = async () => {
+    setProbing(true)
+    setProbe(null)
+    try {
+      const answer = await run<{ ok: boolean; status: number | null; ms: number; error?: string }>({ type: "test_proxy", proxy, url: null })
+      if (answer) {
+        setProbe(
+          answer.status != null
+            ? { text: t("settings.network.reachable", { status: String(answer.status), ms: String(answer.ms) }), bad: !answer.ok }
+            : { text: answer.error ?? t("settings.network.unreachable", { ms: String(answer.ms) }), bad: true },
+        )
+      }
+    } catch (error) {
+      setProbe({ text: String(error), bad: true })
+    } finally {
+      setProbing(false)
+    }
+  }
   const [page, setPage] = useState<Page | null>(null)
   const [asking, setAsking] = useState<ResponsibilityId | null>(null)
   const after: Record<string, () => void> = {
@@ -55,6 +88,7 @@ export function DeveloperGroups() {
         {page === "runtime" && <RuntimePage />}
         {page === "harness" && <HarnessPage />}
         {page === "tools" && <ToolsPage />}
+        {page === "diagnostics" && <DiagnosticsPage />}
         {page === "runner" && <AgentRunnerPage openTools={() => setPage("tools")} />}
         {dialog}
       </>
@@ -103,6 +137,11 @@ export function DeveloperGroups() {
             hint={installed === recommended.length ? t("settings.developer.nav.toolsAll") : t("settings.developer.nav.toolsSome", { installed, total: recommended.length })}
             open={() => setPage("tools")}
           />
+          <NavRow
+            label={t("settings.developer.diagnostics.title")}
+            hint={t("settings.developer.diagnostics.nav")}
+            open={() => setPage("diagnostics")}
+          />
         </Group>
       )}
       {!screenshot && (
@@ -112,13 +151,17 @@ export function DeveloperGroups() {
               <Input
                 value={proxy}
                 onChange={(e) => setProxy(e.target.value)}
-                placeholder="http://127.0.0.1:7890"
+                placeholder={PROXY_EXAMPLE}
                 className="w-60 font-mono text-caption"
                 aria-label={t("settings.network.proxy")}
               />
               <Button size="sm" onClick={() => void run({ type: "set_settings", patch: { proxy_url: proxy } })}>
                 {t("settings.network.save")}
               </Button>
+              <Button size="sm" variant="ghost" disabled={probing} onClick={() => void testProxy()}>
+                {probing && <Spinner />} {t("settings.network.test")}
+              </Button>
+              {probe && <span className={cn("basis-full text-caption", probe.bad ? "text-bad" : "text-ok")}>{probe.text}</span>}
             </div>
           </Row>
         </Group>
@@ -161,6 +204,7 @@ function AgentsPage({ askAccess }: { askAccess(): void }) {
   const s = useStore((x) => x.snap)!.settings
   const kit = s.developer.kit_dir
   return (
+    <>
     <Group title={t("settings.developer.agents.title")}>
       <SwitchRow
         label={t("settings.developer.agents.access")}
@@ -182,6 +226,14 @@ function AgentsPage({ askAccess }: { askAccess(): void }) {
         </>
       )}
     </Group>
+    <Group title={t("settings.developer.agents.commands")} description={t("settings.developer.agents.commandsHint")}>
+      {AGENT_COMMANDS.map((command) => (
+        <Row key={command} label={<span className="font-mono text-caption">{command}</span>}>
+          <CopyButton label={t("settings.developer.agents.copy")} text={command} />
+        </Row>
+      ))}
+    </Group>
+    </>
   )
 }
 
@@ -212,6 +264,134 @@ function ToolsPage() {
         }
       >
         {showOptional && optional.filter((x) => !isInstalled(x)).map((tool) => <ToolRow key={tool.id} tool={tool} />)}
+      </Group>
+    </>
+  )
+}
+
+/**
+ * Settings › Developer › Diagnostics: what the launcher runs on, a bug report cleaned of private
+ * text, and upkeep (settings file, caches).
+ */
+function DiagnosticsPage() {
+  const t = useT()
+  const [env, setEnv] = useState<Record<string, string> | null>(null)
+  const [asking, setAsking] = useState(false)
+  useEffect(() => {
+    void run<Record<string, string>>({ type: "environment_info" }).then((info) => info && setEnv(info))
+  }, [])
+  const copy = (text: string) => void copyText(text).then(() => toast.success(t("settings.developer.diagnostics.copied")))
+  const copyAll = () => {
+    if (!env) return
+    copy(
+      Object.entries(env)
+        .filter(([, value]) => value)
+        .map(([key, value]) => `${key}: ${value}`)
+        .join("\n"),
+    )
+  }
+  const saveReport = async () => {
+    const path = await saveFile(t("settings.developer.diagnostics.report"), REPORT_FILE, [
+      { name: t("settings.developer.diagnostics.reportType"), extensions: ["txt"] },
+    ])
+    if (!path) return
+    await run({ type: "save_diagnostic_report", path })
+    toast.success(t("settings.developer.diagnostics.saved", { path }))
+  }
+  const exportSettings = async () => {
+    const path = await saveFile(t("settings.developer.diagnostics.export"), SETTINGS_FILE, [
+      { name: "JSON", extensions: ["json"] },
+    ])
+    if (!path) return
+    await run({ type: "export_settings", path })
+    toast.success(t("settings.developer.diagnostics.saved", { path }))
+  }
+  const importSettings = async () => {
+    const path = await pickFile(t("settings.developer.diagnostics.import"), [{ name: "JSON", extensions: ["json"] }])
+    if (!path) return
+    await run({ type: "import_settings", path })
+    toast.success(t("settings.developer.diagnostics.imported"))
+  }
+  return (
+    <>
+      <Group
+        title={t("settings.developer.diagnostics.environment")}
+        action={
+          <Button size="sm" variant="ghost" disabled={!env} onClick={copyAll}>
+            {t("settings.developer.diagnostics.copyAll")}
+          </Button>
+        }
+      >
+        {env ? (
+          <div className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 px-3 py-3 text-secondary" data-selectable>
+            {Object.entries(env)
+              .filter(([, value]) => value)
+              .map(([key, value]) => (
+                <Fragment key={key}>
+                  <span className="text-fg-3">{key}</span>
+                  <span className="break-all font-mono text-fg-2">{value}</span>
+                </Fragment>
+              ))}
+          </div>
+        ) : (
+          <Row label={<span className="flex items-center gap-2 text-fg-3"><Spinner /> {t("settings.developer.diagnostics.reading")}</span>} />
+        )}
+      </Group>
+      <Group title={t("settings.developer.diagnostics.report")} description={t("settings.developer.diagnostics.reportHint")}>
+        <Row label={t("settings.developer.diagnostics.copyReport")}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={async () => {
+              const text = await run<string>({ type: "diagnostic_report" })
+              if (text) copy(text)
+            }}
+          >
+            {t("settings.developer.diagnostics.copyReport")}
+          </Button>
+        </Row>
+        <Row label={t("settings.developer.diagnostics.saveReport")}>
+          <Button size="sm" onClick={() => void saveReport()}>
+            {t("settings.developer.diagnostics.saveReport")}
+          </Button>
+        </Row>
+      </Group>
+      <Group title={t("settings.developer.diagnostics.maintenance")}>
+        <Row label={t("settings.developer.diagnostics.export")} hint={t("settings.developer.diagnostics.exportHint")}>
+          <Button size="sm" onClick={() => void exportSettings()}>{t("settings.developer.diagnostics.export")}</Button>
+        </Row>
+        <Row label={t("settings.developer.diagnostics.import")} hint={t("settings.developer.diagnostics.importHint")}>
+          <Button size="sm" variant="ghost" onClick={() => void importSettings()}>{t("settings.developer.diagnostics.import")}</Button>
+        </Row>
+        <Row label={t("settings.developer.diagnostics.reset")} hint={t("settings.developer.diagnostics.resetHint")}>
+          <Button
+            size="sm"
+            variant={asking ? "danger" : "ghost"}
+            onClick={async () => {
+              if (!asking) {
+                setAsking(true)
+                return
+              }
+              setAsking(false)
+              await run({ type: "reset_settings" })
+              toast.success(t("settings.developer.diagnostics.resetDone"))
+            }}
+          >
+            {asking ? t("settings.developer.diagnostics.resetAsk") : t("settings.developer.diagnostics.reset")}
+          </Button>
+        </Row>
+        <Row label={t("settings.developer.diagnostics.clear")} hint={t("settings.developer.diagnostics.clearHint")}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={async () => {
+              await run({ type: "clear_caches" })
+              toast.success(t("settings.developer.diagnostics.cleared"))
+            }}
+          >
+            {t("settings.developer.diagnostics.clear")}
+          </Button>
+        </Row>
       </Group>
     </>
   )

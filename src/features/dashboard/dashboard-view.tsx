@@ -41,6 +41,9 @@ import { allProjects, run, useAlias, useStore } from "@/lib/store"
 import type { Project, SaveChoice, SaveOption, SavesList } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
+// i18n-ignore: save archive name.
+const SAVE_EXPORT_FILE = "LauncherVI-Save.zip"
+
 /** Launch hub: full-width active hero + 2 balanced columns (complete settings & unified build list). */
 export function DashboardView() {
   const snap = useStore((s) => s.snap)!
@@ -245,7 +248,7 @@ export function DashboardView() {
                 <div className="flex flex-wrap gap-2">
                   {!snap.files.chosen && installed.length === 0 && !screenshot && (
                     <Button size="lg" variant="secondary" onClick={() => open({ kind: "quickSetup" })}>
-                      <Sparkles /> {lang === "fr" ? "Lancer la configuration rapide" : "Run quick setup"}
+                      <Sparkles /> {t("library.dashboard.quickSetup")}
                     </Button>
                   )}
                   <Button size="lg" variant="primary" onClick={() => openLibrary("browse")}>
@@ -406,7 +409,7 @@ export function DashboardView() {
                 <div className="flex items-center gap-2">
                   {pinnedCount > 0 && (
                     <Segmented
-                      label="Build list filter"
+                      label={t("library.dashboard.listFilter")}
                       size="sm"
                       value={listFilter}
                       options={[
@@ -644,12 +647,12 @@ function ActiveSavesCard({ project, name }: { project: Project; name: string }) 
   }
 
   const exportSave = async (source: string) => {
-    const path = await saveFile("Export save", "LauncherVI-Save.zip", [{ name: "ZIP archive", extensions: ["zip"] }])
+    const path = await saveFile(t("library.dashboard.exportSave"), SAVE_EXPORT_FILE, [{ name: "ZIP archive", extensions: ["zip"] }])
     if (path) void run({ type: "export_save", source, path }, t("legacy.savedToast"))
   }
 
   const importZip = async () => {
-    const path = await pickFile("Import a save ZIP", [{ name: "Save ZIP", extensions: ["zip"] }])
+    const path = await pickFile(t("library.dashboard.importZip"), [{ name: "Save ZIP", extensions: ["zip"] }])
     if (!path) return
     const imported = await run<string>({ type: "import_save_zip", path })
     if (imported) {
@@ -697,7 +700,7 @@ function ActiveSavesCard({ project, name }: { project: Project; name: string }) 
 
       <div className="border-b border-line px-4 py-2">
         <Segmented
-          label="Active build saves"
+          label={t("library.dashboard.activeSaves")}
           size="sm"
           className="flex w-full"
           value={tab}
@@ -733,7 +736,7 @@ function ActiveSavesCard({ project, name }: { project: Project; name: string }) 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
                   <span className="truncate text-caption font-medium text-fg-2">
-                    {screenshot ? `Save slot ${String(i + 1).padStart(2, "0")}` : formatSaveSlotTitle(slot, lang)}
+                    {screenshot ? t("library.dashboard.saveSlot", { n: String(i + 1).padStart(2, "0") }) : formatSaveSlotTitle(slot, lang)}
                   </span>
                   <span
                     className={cn(
@@ -815,7 +818,7 @@ function ActiveSavesCard({ project, name }: { project: Project; name: string }) 
               return (
                 <SaveCardRow
                   key={source ?? `${o.title}-${i}`}
-                  title={screenshot ? `Example save ${String(i + 1).padStart(2, "0")}` : o.title}
+                  title={screenshot ? t("library.dashboard.exampleSave", { n: String(i + 1).padStart(2, "0") }) : o.title}
                   detail={o.detail}
                   playLabel={t("common.play")}
                   canPlay={canPlay && !!o.path}

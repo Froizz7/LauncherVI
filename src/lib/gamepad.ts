@@ -29,6 +29,13 @@ function getItems(root: HTMLElement | Document): HTMLElement[] {
   })
 }
 
+/** How much two rectangles share on one axis: vertically (across) or horizontally (along). */
+function shared(a: DOMRect, b: DOMRect, across: boolean): number {
+  const start = Math.max(across ? a.top : a.left, across ? b.top : b.left)
+  const end = Math.min(across ? a.bottom : a.right, across ? b.bottom : b.right)
+  return Math.max(0, end - start)
+}
+
 function findSpatialNext(items: HTMLElement[], cur: HTMLElement | null, dx: -1 | 0 | 1, dy: -1 | 0 | 1): HTMLElement | undefined {
   if (items.length === 0) return undefined
   if (!cur || !items.includes(cur)) return items[0]
@@ -36,27 +43,36 @@ function findSpatialNext(items: HTMLElement[], cur: HTMLElement | null, dx: -1 |
   const cx = cr.left + cr.width / 2
   const cy = cr.top + cr.height / 2
 
-  let best: HTMLElement | undefined
-  let bestScore = Infinity
+  const candidates: { el: HTMLElement; r: DOMRect; vx: number; vy: number }[] = []
   for (const el of items) {
     if (el === cur) continue
     const r = el.getBoundingClientRect()
-    const ex = r.left + r.width / 2
-    const ey = r.top + r.height / 2
-    const vx = ex - cx
-    const vy = ey - cy
+    const vx = r.left + r.width / 2 - cx
+    const vy = r.top + r.height / 2 - cy
     const inDir =
       (dx === -1 && vx < -6) ||
       (dx === 1 && vx > 6) ||
       (dy === -1 && vy < -6) ||
       (dy === 1 && vy > 6)
-    if (!inDir) continue
-    const primary = dx !== 0 ? Math.abs(vx) : Math.abs(vy)
-    const cross = dx !== 0 ? Math.abs(vy) : Math.abs(vx)
+    if (inDir) candidates.push({ el, r, vx, vy })
+  }
+  // Up and down stay in the current column, left and right in the current row band,
+  // when something there can be reached: the list and the panel beside it do not mix.
+  const across = dx !== 0
+  const aligned = candidates.filter((c) => {
+    const size = Math.min(across ? cr.height : cr.width, across ? c.r.height : c.r.width)
+    return size > 0 && shared(cr, c.r, across) >= size * 0.5
+  })
+  const pool = aligned.length > 0 ? aligned : candidates
+  let best: HTMLElement | undefined
+  let bestScore = Infinity
+  for (const c of pool) {
+    const primary = Math.abs(across ? c.vx : c.vy)
+    const cross = Math.abs(across ? c.vy : c.vx)
     const score = primary + cross * 2.5
     if (score < bestScore) {
       bestScore = score
-      best = el
+      best = c.el
     }
   }
   if (best) return best
@@ -86,6 +102,7 @@ export function useGamepadNavigation(opts: GamepadNavOptions = {}): string | nul
     if (!enabled || typeof navigator === "undefined" || !navigator.getGamepads) return
     let raf = 0
     let lastMove = 0
+    let heldSince = 0
     let prevA = false
     let prevB = false
     let prevX = false
@@ -96,6 +113,14 @@ export function useGamepadNavigation(opts: GamepadNavOptions = {}): string | nul
 
     const clearPadRing = () => document.documentElement.removeAttribute("data-pad-active")
     window.addEventListener("mousemove", clearPadRing, { passive: true })
+
+    // A dialog with tabs (the save picker, say) takes LB/RB first: it cancels this
+    // event, and the page's own shoulder action does not run.
+    const fireShoulder = (dir: -1 | 1) => {
+      const target = (document.activeElement as HTMLElement | null) ?? document.body
+      const event = new CustomEvent("pad-shoulder", { detail: dir, bubbles: true, cancelable: true })
+      if (target.dispatchEvent(event)) shoulderRef.current?.(dir)
+    }
 
     const step = (now: number) => {
       const pads = navigator.getGamepads()
@@ -110,23 +135,36 @@ export function useGamepadNavigation(opts: GamepadNavOptions = {}): string | nul
         const dx: -1 | 0 | 1 = left ? -1 : right ? 1 : 0
         const dy: -1 | 0 | 1 = up ? -1 : down ? 1 : 0
 
-        if ((dx !== 0 || dy !== 0) && now - lastMove > 160) {
-          lastMove = now
-          document.documentElement.setAttribute("data-pad-active", "1")
-          const root = container?.current ?? document
-          const items = getItems(root)
-          const cur = document.activeElement as HTMLElement | null
-          const target = findSpatialNext(items, cur, dx, dy)
-          target?.focus({ preventScroll: true })
-          target?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" })
+        // One move at once, then faster while the direction is held.
+        if (dx === 0 && dy === 0) {
+          heldSince = 0
+          lastMove = 0
+        } else {
+          if (heldSince === 0) heldSince = now
+          const held = now - heldSince
+          const wait = held < 450 ? 280 : held < 1200 ? 130 : 75
+          if (now - lastMove > wait) {
+            lastMove = now
+            document.documentElement.setAttribute("data-pad-active", "1")
+            const root = container?.current ?? document
+            const items = getItems(root)
+            const cur = document.activeElement as HTMLElement | null
+            const target = findSpatialNext(items, cur, dx, dy)
+            target?.focus({ preventScroll: true })
+            target?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" })
+          }
         }
 
-        // Right-stick vertical scrolling
+        // Right stick: scrolls the page or list under the focus.
         const ry = pad.axes[3] ?? 0
-        if (Math.abs(ry) > 0.35) {
-          const scroller = (document.activeElement?.closest(".overflow-y-auto") ??
+        const rx = pad.axes[2] ?? 0
+        if (Math.abs(ry) > 0.3 || Math.abs(rx) > 0.3) {
+          const scroller = (document.activeElement?.closest(".overflow-y-auto, .overflow-auto") ??
             document.querySelector(".overflow-y-auto")) as HTMLElement | null
-          scroller?.scrollBy({ top: ry * 16 })
+          scroller?.scrollBy({
+            top: Math.abs(ry) > 0.3 ? ry * 8 : 0,
+            left: Math.abs(rx) > 0.3 ? rx * 8 : 0,
+          })
         }
 
         const a = Boolean(pad.buttons[0]?.pressed)
@@ -142,17 +180,21 @@ export function useGamepadNavigation(opts: GamepadNavOptions = {}): string | nul
           const root = container?.current ?? document
           const items = getItems(root)
           const active = document.activeElement as HTMLElement | null
-          if (active && items.includes(active)) {
+          // A text field is focused, not pressed: the pad cannot type in it.
+          const typing =
+            active !== null &&
+            (active.matches("input, textarea, select") || active.isContentEditable)
+          if (active && items.includes(active) && !typing) {
             active.click()
-          } else {
+          } else if (!active || !items.includes(active)) {
             items[0]?.focus()
           }
         }
         if (b && !prevB) backRef.current?.()
         if (x && !prevX) playRef.current?.()
         if (y && !prevY) safePlayRef.current?.()
-        if (lb && !prevLB) shoulderRef.current?.(-1)
-        if (rb && !prevRB) shoulderRef.current?.(1)
+        if (lb && !prevLB) fireShoulder(-1)
+        if (rb && !prevRB) fireShoulder(1)
         if (start && !prevStart) menuRef.current?.()
 
         prevA = a

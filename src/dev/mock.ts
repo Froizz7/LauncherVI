@@ -479,6 +479,10 @@ async function act(a: Action): Promise<unknown> {
       }
     case "read_victory_log":
       return "Mock victory log content\nEverything looks clean."
+    case "game_monitors":
+      return { monitors: [{ name: "\\\\.\\DISPLAY1", x: 0, y: 0, width: 2560, height: 1440, primary: true }], saved: null }
+    case "move_game_to_monitor":
+      return { moved: true, saved: true }
   }
   changed()
   return null

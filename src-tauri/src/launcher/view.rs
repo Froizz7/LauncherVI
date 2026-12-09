@@ -213,6 +213,8 @@ pub(crate) struct ProjectView {
     branch: Option<String>,
     /// Whether the player chose `branch` (otherwise it is the feed's).
     branch_chosen: bool,
+    /// Another git repo the player pointed this build's updates at, from Properties.
+    update_url: Option<String>,
     /// Possible settings for this PC (known_problems.rs). Shown with Apply; never set by themselves.
     advice: Vec<AdviceView>,
     /// The memory the author says it uses, read from the words above.
@@ -1066,6 +1068,7 @@ impl App {
             blockers: p.blockers.clone(),
             branch: p.branch.clone(),
             branch_chosen: self.chosen_branch(&p.repo).is_some(),
+            update_url: p.update_url.clone(),
             advice: self.advice_for(&p.repo, &effective),
             reported,
             commit_short,

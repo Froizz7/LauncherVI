@@ -16,6 +16,10 @@ import { DeveloperGroups } from "@/features/settings/developer"
 import { LinuxRunnerGroup, MacRunnerGroup } from "@/features/settings/mac-runner"
 import { ModsGroups } from "@/features/settings/mods"
 import { useSettingsSection } from "@/features/settings/sections"
+
+// i18n-ignore: example launch arguments and switches.
+const ARGS_EXAMPLE = "--strict -- -title-argument"
+const ENV_EXAMPLE = "VICTORY_NAME=value"
 import { LanguageSelect } from "@/features/shared/language-select"
 import { useT as useT221 } from "@/i18n"
 import { openUrl, pickFile, pickFolder } from "@/lib/api"
@@ -341,7 +345,7 @@ export function SettingsView() {
                       {[
                         { name: "Git", ok: snap.tools.git },
                         { name: "Rust (Cargo)", ok: snap.tools.cargo },
-                        { name: "C++ Build Tools (MSVC)", ok: snap.tools.msvc },
+                        { name: t("system.msvc"), ok: snap.tools.msvc },
                       ].map((tool) => (
                         <span
                           key={tool.name}
@@ -456,10 +460,10 @@ export function SettingsView() {
                   </Row>
                   <IngameBarRow />
                   <Row stacked label={t("settings.shaders.args")} hint={t("legacy.defaultArgsHint")}>
-                  <Input value={args} onChange={(e) => setArgs(e.target.value)} placeholder="--strict -- -title-argument" className="font-mono text-secondary" aria-label={t("settings.shaders.args")} />
+                  <Input value={args} onChange={(e) => setArgs(e.target.value)} placeholder={ARGS_EXAMPLE} className="font-mono text-secondary" aria-label={t("settings.shaders.args")} />
                 </Row>
                 <Row stacked label={t("settings.shaders.switches")} hint={t("settings.shaders.switchesHint")}>
-                  <Textarea value={env} onChange={(e) => setEnv(e.target.value)} placeholder="VICTORY_NAME=value" rows={3} className="font-mono text-secondary" aria-label={t("settings.shaders.switches")} />
+                  <Textarea value={env} onChange={(e) => setEnv(e.target.value)} placeholder={ENV_EXAMPLE} rows={3} className="font-mono text-secondary" aria-label={t("settings.shaders.switches")} />
                 </Row>
                 </Group>
               </>

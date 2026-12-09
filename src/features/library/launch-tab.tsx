@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, ClipboardPaste, Copy, Download, FileUp, MoreHorizontal, Package, Save, Trash2 } from "lucide-react"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
@@ -9,14 +9,29 @@ import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/compo
 import { Segmented } from "@/components/ui/segmented"
 import { Select } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { copyText, pickFile, saveFile } from "@/lib/api"
+import { copyText, act, openUrl, pickFile, pickFolder, saveFile } from "@/lib/api"
 import { useDraft } from "@/lib/hooks"
-import { useT, useLocale } from "@/i18n"
+import { withProfile } from "@/lib/cnf-settings"
+import { readControls, setBinding } from "@/lib/larp-controls"
+import { mapBrowserKey } from "@/features/build/ini"
+import { useT } from "@/i18n"
 import { run, useStore } from "@/lib/store"
 import type { AddonView, Project } from "@/lib/types"
 
-const PARETO_SWITCHES: [string, string][] = [
-  ["DARNER_AMBIENT_AIR", "1.5"],
+// i18n-ignore: examples shown in the boxes, and files these buttons write.
+const EXAMPLE_BRANCH = "main"
+const EXAMPLE_ARGS = "--strict -- -windowed"
+const EXAMPLE_SWITCH = "VICTORY_NAME=value"
+const PRESET_FILE = "launch-preset.json"
+const PROFILE_SUFFIX = "-profile.zip"
+const LARP_HEAP_NONUNIFORM_SWITCH = "LARP_HEAP_NONUNIFORM=default,3e7c51f5a390d0f0"
+const LARP_VIEW_HEAP_SWITCH = "LARP_VIEW_HEAP=uncapped"
+const LARP_COMPILE_THREADS_SWITCH = "LARP_COMPILE_THREADS=max"
+const LARP_MAP_MOUSE_SWITCH = "LARP_MAP_MOUSE=wheel"
+const LARP_FSR_FG_VERSION_SWITCH = "LARP_FSR_FG_VERSION=3.1"
+const LARP_NO_TEARING_SWITCH = "LARP_NO_TEARING=1"
+
+const PARETO_SWITCHES: [string, string][] = [  ["DARNER_AMBIENT_AIR", "1.5"],
   ["DARNER_TEXTURE_NO_WAIT", "1"],
   ["DARNER_RELAY", "2"],
   ["DARNER_WIDE_BACK", "1"],
@@ -59,7 +74,7 @@ function patchSwitches(text: string, updates: [string, string | null][]): string
 
 export function LaunchTab({ project: p }: { project: Project }) {
   const snap = useStore((s) => s.snap)!
-  const lang = useLocale() === "fr" ? "fr" : "en"; const t = useT()
+  const t = useT()
   const global = snap.settings
   const l = p.launch
   const [args, setArgs] = useDraft(l.args ?? (p.standalone ? "" : global.launch_args), (v) => void run({ type: "set_project_args", repo: p.repo, value: v }))
@@ -71,7 +86,7 @@ export function LaunchTab({ project: p }: { project: Project }) {
       {p.kind === "git" && (
         <Group title={t("library.launch.branch")} description={t("legacy.branchDesc")}>
           <Row stacked label={p.branch_chosen ? t("library.launch.branchChosen") : t("library.launch.branchFeed")}>
-            <Input value={branch} onChange={(e) => setBranch(e.target.value)} placeholder={p.branch ?? "main"} className="font-mono text-secondary" aria-label={t("library.launch.branch")} />
+            <Input value={branch} onChange={(e) => setBranch(e.target.value)} placeholder={p.branch ?? EXAMPLE_BRANCH} className="font-mono text-secondary" aria-label={t("library.launch.branch")} />
             {p.branch_chosen && (
               <Button size="sm" variant="ghost" onClick={() => void run({ type: "set_project_branch", repo: p.repo, value: null })}>{t("library.launch.useDefault")}</Button>
             )}
@@ -80,7 +95,7 @@ export function LaunchTab({ project: p }: { project: Project }) {
       )}
       <Group title={t("library.launch.args")} description={p.standalone ? t("library.launch.argsStandalone") : t("library.launch.argsHint")}>
         <Row stacked label={l.args == null && !p.standalone ? t("library.launch.usingDefaultArgs") : t("library.launch.projectArgs")}>
-          <Input value={args} onChange={(e) => setArgs(e.target.value)} placeholder={p.standalone ? "Program arguments" : "--strict -- -windowed"} className="font-mono text-secondary" aria-label={t("library.launch.args")} />
+          <Input value={args} onChange={(e) => setArgs(e.target.value)} placeholder={p.standalone ? t("library.launch.programArgs") : EXAMPLE_ARGS} className="font-mono text-secondary" aria-label={t("library.launch.args")} />
           {l.args != null && !p.standalone && (
             <Button size="sm" variant="ghost" onClick={() => void run({ type: "set_project_args", repo: p.repo, value: null })}>{t("library.launch.useDefault")}</Button>
           )}
@@ -235,6 +250,11 @@ export function LaunchTab({ project: p }: { project: Project }) {
               aria-label={t("larp.hdr")}
             />
           </Row>
+          <Row label={t("larp.hdrWindows")} hint={t("larp.hdrWindowsHint")}>
+            <Button size="sm" variant="secondary" onClick={() => void openUrl("ms-settings:display")}>
+              {t("larp.hdrWindowsRun")}
+            </Button>
+          </Row>
           <Row label={t("larp.directMouse")} hint={t("larp.directMouseHint")}>
             <Switch
               checked={readSwitch(switches, "LARP_MOUSE_CAMERA") === "direct"}
@@ -312,9 +332,35 @@ export function LaunchTab({ project: p }: { project: Project }) {
               aria-label={t("larp.noAdvisor")}
             />
           </Row>
+          <Row label={t("larp.nvProfile")} hint={t("larp.nvProfileHint")}>
+            <Button size="sm" variant="secondary" onClick={() => void run({ type: "larp_nv_profile", repo: p.repo })}>
+              {t("larp.nvProfileRun")}
+            </Button>
+          </Row>
+          <LarpFileRow p={p} name="controls.ini" />
+          <LarpFileRow p={p} name="menu_style.ini" />
+          <GameMonitorRow />
+          <Row label={t("larp.importFiles")} hint={t("larp.importFilesHint")}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={async () => {
+                const folder = await pickFolder(t("larp.importFiles"))
+                if (!folder) return
+                try {
+                  const res = await act<{ copied: string[]; kept: string[] }>({ type: "import_larp_files", repo: p.repo, source_path: folder })
+                  toast.success(t("larp.importFilesDone", { copied: res.copied.length, kept: res.kept.length }))
+                } catch (error) {
+                  toast.error(String(error))
+                }
+              }}
+            >
+              {t("larp.importFilesRun")}
+            </Button>
+          </Row>
           <Row
-            label={lang === "fr" ? "Frame Gen sans HUD (larp / larp-amd)" : "HUD-less Frame Gen"}
-            hint={lang === "fr" ? "Évite les artefacts d'interface en Frame Generation (LARP_FG_HUDLESS)." : "Excludes HUD from generated frames (LARP_FG_HUDLESS)."}
+            label={t("larp.fgHudless")}
+            hint={t("larp.fgHudlessHint")}
           >
             <Switch
               checked={readSwitch(switches, "LARP_FG_HUDLESS") !== "0"}
@@ -327,8 +373,8 @@ export function LaunchTab({ project: p }: { project: Project }) {
             />
           </Row>
           <Row
-            label={lang === "fr" ? "Heap AMD non-uniforme (RX 6000)" : "AMD RX 6000 Non-Uniform Heap"}
-            hint="LARP_HEAP_NONUNIFORM=default,3e7c51f5a390d0f0"
+            label={t("larp.heapNonUniform")}
+            hint={LARP_HEAP_NONUNIFORM_SWITCH}
           >
             <Switch
               checked={Boolean(readSwitch(switches, "LARP_HEAP_NONUNIFORM"))}
@@ -341,8 +387,8 @@ export function LaunchTab({ project: p }: { project: Project }) {
             />
           </Row>
           <Row
-            label={lang === "fr" ? "View Heap AMD étendu (2M)" : "AMD Uncapped View Heap (2M)"}
-            hint="LARP_VIEW_HEAP=uncapped"
+            label={t("larp.viewHeap")}
+            hint={LARP_VIEW_HEAP_SWITCH}
           >
             <Switch
               checked={readSwitch(switches, "LARP_VIEW_HEAP") === "uncapped"}
@@ -355,8 +401,8 @@ export function LaunchTab({ project: p }: { project: Project }) {
             />
           </Row>
           <Row
-            label={lang === "fr" ? "Compilation shaders Max Threads" : "Max Shader Compile Threads"}
-            hint="LARP_COMPILE_THREADS=max"
+            label={t("larp.compileThreads")}
+            hint={LARP_COMPILE_THREADS_SWITCH}
           >
             <Switch
               checked={readSwitch(switches, "LARP_COMPILE_THREADS") === "max"}
@@ -369,8 +415,8 @@ export function LaunchTab({ project: p }: { project: Project }) {
             />
           </Row>
           <Row
-            label={lang === "fr" ? "Zoom carte à la molette (v1.2.3)" : "World Map Wheel Zoom (v1.2.3)"}
-            hint="LARP_MAP_MOUSE=wheel"
+            label={t("larp.mapWheel")}
+            hint={LARP_MAP_MOUSE_SWITCH}
           >
             <Switch
               checked={readSwitch(switches, "LARP_MAP_MOUSE") === "wheel"}
@@ -383,8 +429,8 @@ export function LaunchTab({ project: p }: { project: Project }) {
             />
           </Row>
           <Row
-            label={lang === "fr" ? "FSR Frame Gen 3.1 (Fix RX 9000)" : "FSR Frame Gen 3.1 (RX 9000 Fix)"}
-            hint="LARP_FSR_FG_VERSION=3.1"
+            label={t("larp.fsrFrameGen")}
+            hint={LARP_FSR_FG_VERSION_SWITCH}
           >
             <Switch
               checked={readSwitch(switches, "LARP_FSR_FG_VERSION") === "3.1"}
@@ -397,8 +443,8 @@ export function LaunchTab({ project: p }: { project: Project }) {
             />
           </Row>
           <Row
-            label={lang === "fr" ? "Anti-tearing Sync 1-4 (AMD)" : "Fix Sync 1-4 Tearing (AMD)"}
-            hint="LARP_NO_TEARING=1"
+            label={t("larp.antiTearing")}
+            hint={LARP_NO_TEARING_SWITCH}
           >
             <Switch
               checked={readSwitch(switches, "LARP_NO_TEARING") === "1"}
@@ -434,7 +480,7 @@ export function LaunchTab({ project: p }: { project: Project }) {
             </>
           )}
           <Row stacked label={l.switches == null ? t("library.launch.usingDefaultSwitches") : t("library.launch.projectSwitches")}>
-            <Textarea value={switches} onChange={(e) => setSwitches(e.target.value)} placeholder="VICTORY_NAME=value" className="font-mono text-secondary" rows={4} aria-label={t("library.launch.switches")} />
+            <Textarea value={switches} onChange={(e) => setSwitches(e.target.value)} placeholder={EXAMPLE_SWITCH} className="font-mono text-secondary" rows={4} aria-label={t("library.launch.switches")} />
             {l.switches != null && (
               <Button size="sm" variant="ghost" onClick={() => void run({ type: "set_project_switches", repo: p.repo, value: null })}>{t("library.launch.useDefault")}</Button>
             )}
@@ -487,7 +533,7 @@ function LocalRuntimeCheck({ project: p }: { project: Project }) {
         <Row key={item.name} label={item.name}>
           <span className={`inline-flex items-center gap-1.5 text-caption font-medium ${item.ok ? "text-ok" : "text-warn"}`}>
             {item.ok ? <CheckCircle2 className="size-3.5" /> : <AlertTriangle className="size-3.5" />}
-            {item.ok ? "OK" : "Manquant"}
+            {item.ok ? t("common.ok") : t("common.missing")}
           </span>
         </Row>
       ))}
@@ -590,12 +636,16 @@ function Presets({ project: p }: { project: Project }) {
   }, [p.repo, snap.presets.length])
   useEffect(() => setPicked(p.launch.selected_preset ?? ""), [p.launch.selected_preset])
   const choices = [
-    ...(detected ? [{ value: "__detected", label: `${detected} · detected` }] : []),
+    ...(detected ? [{ value: "__detected", label: t("library.presets.detected", { name: detected }) }] : []),
     ...compatible.map((x) => ({ value: x.name, label: x.name })),
-    { value: "__builtin_default", label: "Default (Auto)" },
+    { value: "__builtin_default", label: t("library.presets.default") },
+    // i18n-ignore: product name
     { value: "__builtin_darner", label: "Darner (Pareto Residency)" },
+    // i18n-ignore: product name
     { value: "__builtin_larp", label: "CNF / Larp (Enhanced)" },
+    // i18n-ignore: product name
     { value: "__builtin_victory_nvidia", label: "VIctory-NVIDIA" },
+    // i18n-ignore: product name
     { value: "__builtin_leonida", label: "Leonida" },
   ]
   const value = picked || (detected ? "__detected" : "")
@@ -612,7 +662,7 @@ function Presets({ project: p }: { project: Project }) {
           <MenuContent align="end">
             <MenuItem
               onSelect={async () => {
-                const path = await pickFile("Import preset", [{ name: "Preset or launch script", extensions: ["json", "ps1"] }])
+                const path = await pickFile(t("library.presets.importTitle"), [{ name: t("library.presets.importFilter"), extensions: ["json", "ps1"] }])
                 if (path) void run<string>({ type: "import_preset_file", repo: p.repo, path }).then((n) => n && toast.success(n))
               }}
             >
@@ -637,13 +687,13 @@ function Presets({ project: p }: { project: Project }) {
         {selectedName && (
           <Menu>
             <MenuTrigger asChild>
-              <Button size="icon-sm" variant="ghost" aria-label="Preset actions"><MoreHorizontal /></Button>
+              <Button size="icon-sm" variant="ghost" aria-label={t("library.presets.actions")}><MoreHorizontal /></Button>
             </MenuTrigger>
             <MenuContent align="end">
               <MenuItem
                 onSelect={async () => {
-                  const path = await saveFile("Export preset", "launch-preset.json", [{ name: "Launch preset", extensions: ["json"] }])
-                  if (path) void run({ type: "export_preset", name: selectedName, path }, "Exported")
+                  const path = await saveFile(t("library.presets.exportTitle"), PRESET_FILE, [{ name: t("library.presets.exportFilter"), extensions: ["json"] }])
+                  if (path) void run({ type: "export_preset", name: selectedName, path }, t("library.presets.exported"))
                 }}
               >
                 <Download /> {t("library.presets.exportFile")}
@@ -674,7 +724,7 @@ function Presets({ project: p }: { project: Project }) {
         </Row>
       ) : pasting != null ? (
         <Row stacked label={t("library.presets.paste")}>
-          <Textarea autoFocus value={pasting} onChange={(e) => setPasting(e.target.value)} rows={3} className="font-mono text-secondary" aria-label="Preset text" />
+          <Textarea autoFocus value={pasting} onChange={(e) => setPasting(e.target.value)} rows={3} className="font-mono text-secondary" aria-label={t("library.presets.text")} />
           <Button size="sm" variant="primary" disabled={!pasting.trim()} onClick={() => void run<string>({ type: "import_preset_text", repo: p.repo, text: pasting }).then((n) => { if (n) { toast.success(n); setPasting(null) } })}>
             {t("common.import")}
           </Button>
@@ -691,7 +741,7 @@ function Presets({ project: p }: { project: Project }) {
             size="sm"
             variant="secondary"
             onClick={async () => {
-              const dest = await saveFile(t("legacy.exportProfileBtn"), `${p.name.replace(/[^a-zA-Z0-9_-]/g, "_")}-profile.zip`, [{ name: "ZIP", extensions: ["zip"] }])
+              const dest = await saveFile(t("legacy.exportProfileBtn"), `${p.name.replace(/[^a-zA-Z0-9_-]/g, "_")}${PROFILE_SUFFIX}`, [{ name: "ZIP", extensions: ["zip"] }])
               if (dest) void run({ type: "export_profile", repo: p.repo, dest_zip: dest }, t("legacy.profileExported"))
             }}
           >
@@ -710,5 +760,164 @@ function Presets({ project: p }: { project: Project }) {
         </div>
       </Row>
     </Group>
+  )
+}
+
+/** One of Larp's own files, edited as raw text in a dialog. */
+function LarpFileRow({ p, name }: { p: Project; name: string }) {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState("")
+  const [path, setPath] = useState("")
+  const [saving, setSaving] = useState(false)
+  const load = async () => {
+    try {
+      const res = await act<{ path: string; text: string }>({ type: "read_larp_file", repo: p.repo, name })
+      setPath(res.path)
+      setText(res.text)
+      setOpen(true)
+    } catch (error) {
+      toast.error(String(error))
+    }
+  }
+  const save = async () => {
+    setSaving(true)
+    try {
+      await act({ type: "write_larp_file", repo: p.repo, name, text })
+      toast.success(t("larp.fileSaved"))
+      setOpen(false)
+    } catch (error) {
+      toast.error(String(error))
+    } finally {
+      setSaving(false)
+    }
+  }
+  return (
+    <Row label={name} hint={path || name}>
+      <Button size="sm" variant="secondary" onClick={() => void load()}>
+        {t("common.change")}
+      </Button>
+      <Dialog
+        open={open}
+        onOpenChange={setOpen}
+        title={name}
+        description={path}
+        footer={
+          <>
+            <Button size="sm" variant="primary" disabled={saving} onClick={() => void save()}>
+              {t("common.save")}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
+              {t("common.cancel")}
+            </Button>
+          </>
+        }
+      >
+        {name === "controls.ini" && <ControlsEditor text={text} setText={setText} />}
+        {name === "controls.ini" && (
+          <div className="mb-2 flex gap-1.5">
+            {["classic", "modern"].map((profile) => (
+              <Button key={profile} size="sm" variant="ghost" onClick={() => setText((cur) => withProfile(cur, profile))}>
+                {profile}
+              </Button>
+            ))}
+          </div>
+        )}
+        <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={18} className="font-mono text-caption" aria-label={name} />
+      </Dialog>
+    </Row>
+  )
+}
+
+/** The controls.ini actions: record a key (replace), add a key, or reset one to what was saved. */
+function ControlsEditor({ text, setText }: { text: string; setText: React.Dispatch<React.SetStateAction<string>> }) {
+  const t = useT()
+  const saved = useRef(readControls(text).bindings)
+  const [recording, setRecording] = useState<{ key: string; add: boolean } | null>(null)
+
+  useEffect(() => {
+    if (!recording) return
+    const onKey = (e: KeyboardEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      if (e.key === "Escape") {
+        setRecording(null)
+        return
+      }
+      const key = mapBrowserKey(e)
+      if (!key) return
+      const target = recording
+      setText((cur) => {
+        const values = readControls(cur).bindings.find((b) => b.key === target.key)?.values ?? []
+        return setBinding(cur, target.key, target.add ? [...values, key] : [key])
+      })
+      setRecording(null)
+    }
+    window.addEventListener("keydown", onKey, true)
+    return () => window.removeEventListener("keydown", onKey, true)
+  }, [recording, setText])
+
+  const bindings = readControls(text).bindings
+  return (
+    <div className="mb-3 space-y-1.5">
+      {recording && <p className="text-caption text-accent-fg">{t("larp.recording", { key: recording.key })}</p>}
+      <div className="max-h-52 overflow-y-auto rounded-md border border-line">
+        {bindings.map((b) => (
+          <div key={b.key} className="flex items-center gap-2 border-b border-line px-2 py-1 last:border-0">
+            <span className="min-w-0 flex-1 truncate font-mono text-caption text-fg-2">{b.key}</span>
+            <span className="max-w-[35%] truncate font-mono text-caption text-fg-3">{b.values.join(", ")}</span>
+            <Button size="sm" variant="ghost" onClick={() => setRecording({ key: b.key, add: false })}>
+              {t("larp.record")}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setRecording({ key: b.key, add: true })}>
+              {t("larp.addKey")}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setText((cur) => setBinding(cur, b.key, saved.current.find((o) => o.key === b.key)?.values ?? []))}>
+              {t("larp.resetKey")}
+            </Button>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+interface MonitorView {
+  name: string
+  x: number
+  y: number
+  width: number
+  height: number
+  primary: boolean
+}
+
+/** Remembers the display for the game's window; choosing one also moves it right away. */
+function GameMonitorRow() {
+  const t = useT()
+  const [monitors, setMonitors] = useState<MonitorView[]>([])
+  const [chosen, setChosen] = useState("")
+  useEffect(() => {
+    act<{ monitors: MonitorView[]; saved: string | null }>({ type: "game_monitors" })
+      .then((view) => {
+        setMonitors(view.monitors)
+        setChosen(view.saved ?? "")
+      })
+      .catch(() => setMonitors([]))
+  }, [])
+  if (monitors.length === 0) return null
+  return (
+    <Row label={t("larp.monitor")} hint={t("larp.monitorHint")}>
+      <Select
+        label={t("larp.monitor")}
+        value={chosen}
+        options={monitors.map((m) => ({ value: `${m.x},${m.y}`, label: `${m.name}${m.primary ? " · 1" : ""} · ${m.width}×${m.height}` }))}
+        onChange={(v) => {
+          setChosen(v)
+          const [x, y] = v.split(",").map(Number)
+          void run({ type: "move_game_to_monitor", x, y })
+        }}
+        className="h-8 w-60"
+      />
+    </Row>
   )
 }

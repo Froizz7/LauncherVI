@@ -116,6 +116,8 @@ export interface Project {
   build_job: Snapshot["job"] | null
   branch: string | null
   branch_chosen: boolean
+  /** Another git repo this build's updates come from, when the player chose one. */
+  update_url?: string | null
   advice: AdviceItem[]
   render: number | null
   verified: boolean
@@ -793,6 +795,13 @@ export type ResponsibilityId = "import-repo" | "agent-access" | "agent-patch" | 
 export type Action =
   | { type: "select"; repo: string | null }
   | { type: "refresh_projects" }
+  | { type: "port_status" }
+  | { type: "larp_nv_profile"; repo: string }
+  | { type: "read_larp_file"; repo: string; name: string }
+  | { type: "write_larp_file"; repo: string; name: string; text: string }
+  | { type: "import_larp_files"; repo: string; source_path: string }
+  | { type: "game_monitors" }
+  | { type: "move_game_to_monitor"; x: number; y: number }
   | { type: "set_gpu_filter"; value: number }
   | { type: "set_list_options"; show_nuked: boolean; sort: number; tier: number }
   | { type: "set_include_exact_60_fps"; include: boolean }
@@ -880,6 +889,15 @@ export type Action =
   | { type: "reset_personal_fps"; repo: string }
   | { type: "apply_advice"; repo: string; id: string }
   | { type: "set_project_branch"; repo: string; value: string | null }
+  | { type: "set_update_source"; repo: string; url: string | null }
+  | { type: "environment_info" }
+  | { type: "diagnostic_report" }
+  | { type: "save_diagnostic_report"; path: string }
+  | { type: "test_proxy"; proxy: string; url: string | null }
+  | { type: "export_settings"; path: string }
+  | { type: "import_settings"; path: string }
+  | { type: "reset_settings" }
+  | { type: "clear_caches" }
   | { type: "set_project_keep_game_settings"; repo: string; value: boolean }
   | { type: "set_keep_game_settings"; repo: string; value: boolean }
   | { type: "inspect_runtime" }

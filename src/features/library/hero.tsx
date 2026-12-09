@@ -18,6 +18,9 @@ import { cn } from "@/lib/utils"
 import { ActionNote, PrimaryAction, startPlay } from "./primary-action"
 import { useUpdateWarning } from "./update-button"
 
+// i18n-ignore: file filter name.
+const ARCHIVE_FILTER = "Archive / Executable"
+
 export function leadSentence(summary: string): string | null {
   const m = summary.trim().match(/^[\s\S]+?[.!?](?=["”’)]?(\s+["“(]?[A-Z0-9]|\s*$))/)
   const s = m?.[0].trim()
@@ -197,7 +200,7 @@ export function MoreMenu({ project: p, onRename }: { project: Project; onRename?
         {p.installed && p.runnable && (
           <>
             <MenuItem disabled={busy} onSelect={() => void startPlay(p.repo, { safe: true })}>
-              <Shield /> {useStore.getState().lang === "fr" ? "Safe Launch (sans mods)" : "Safe Launch (no mods)"}
+              <Shield /> {t("library.primaryAction.safeLaunch")}
             </MenuItem>
             <MenuSeparator />
           </>
@@ -230,7 +233,7 @@ export function MoreMenu({ project: p, onRename }: { project: Project; onRename?
             <Pencil /> {t("legacy.renameBtn")}
           </MenuItem>
         )}
-        {p.custom && !screenshot && (
+        {(p.custom || p.kind === "git") && !screenshot && (
           <MenuItem onSelect={() => open({ kind: "properties", repo: p.repo })}>
             <SlidersHorizontal /> {t("legacy.propertiesBtn")}
           </MenuItem>
@@ -239,7 +242,7 @@ export function MoreMenu({ project: p, onRename }: { project: Project; onRename?
           <MenuItem
             disabled={busy}
             onSelect={async () => {
-              const picked = await pickFile(t("legacy.replaceExeBtn"), [{ name: "Archive / Executable", extensions: ["zip", "7z", "rar", "exe"] }])
+              const picked = await pickFile(t("legacy.replaceExeBtn"), [{ name: ARCHIVE_FILTER, extensions: ["zip", "7z", "rar", "exe"] }])
               if (!picked) return
               try {
                 const res = await act<{ path: string; files?: number; version?: string | null }>({

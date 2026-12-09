@@ -79,86 +79,86 @@ export interface GpuCapability {
 /** Hardware capability assessment aligned with VIctory GPU requirements (SM 6.6 Mesh Shaders / Frame Gen). */
 export function gpuCapabilities(gpu: Gpu | null): GpuCapability {
   if (!gpu) {
-    return { tier: "Unknown", meshShaders: "unknown", meshNote: "GPU not detected yet.", frameGen: "Unknown", dlss: false }
+    return { tier: t("format.compat.unknown"), meshShaders: "unknown", meshNote: t("format.compat.capability.notDetected"), frameGen: t("format.compat.unknown"), dlss: false }
   }
   const n = gpu.name.toUpperCase()
   if (gpu.vendor === "NVIDIA") {
     if (/RTX\s*50\d{2}/.test(n)) {
       return {
-        tier: "Blackwell (RTX 50)",
+        tier: t("format.compat.tier.blackwell"),
         meshShaders: "good",
-        meshNote: "Hardware Mesh Shaders (SM 6.6) & FP8 native.",
-        frameGen: "DLSS 4 Multi-Frame Gen (2x–6x)",
+        meshNote: t("format.compat.capability.meshFp8"),
+        frameGen: t("format.compat.frameGen.dlss4"),
         dlss: true,
       }
     }
     if (/RTX\s*40\d{2}/.test(n)) {
       return {
-        tier: "Ada Lovelace (RTX 40)",
+        tier: t("format.compat.tier.ada"),
         meshShaders: "good",
-        meshNote: "Hardware Mesh Shaders (SM 6.6).",
-        frameGen: "DLSS 3 Frame Gen (2x) + MFG Unlocker option",
+        meshNote: t("format.compat.capability.mesh"),
+        frameGen: t("format.compat.frameGen.dlss3"),
         dlss: true,
       }
     }
     if (/RTX\s*(20|30)\d{2}|RTX\s/.test(n)) {
       return {
-        tier: "Turing / Ampere (RTX 20/30)",
+        tier: t("format.compat.tier.turingAmpere"),
         meshShaders: "good",
-        meshNote: "Hardware Mesh Shaders (SM 6.6).",
-        frameGen: "DLSS Super Resolution + FSR 3 Frame Gen (or MFG Unlocker)",
+        meshNote: t("format.compat.capability.mesh"),
+        frameGen: t("format.compat.frameGen.dlssFsr3"),
         dlss: true,
       }
     }
     if (/GTX\s*16\d{2}/.test(n)) {
       return {
-        tier: "Turing (GTX 16)",
+        tier: t("format.compat.tier.turing"),
         meshShaders: "good",
-        meshNote: "Hardware Mesh Shaders supported (Turing).",
-        frameGen: "FSR 3 Frame Gen (no DLSS cores)",
+        meshNote: t("format.compat.capability.meshTuring"),
+        frameGen: t("format.compat.frameGen.fsr3NoDlss"),
         dlss: false,
       }
     }
     if (/GTX\s*(9|10)\d{2}/.test(n)) {
       return {
-        tier: "Pascal / Maxwell (legacy)",
+        tier: t("format.compat.tier.pascal"),
         meshShaders: "concern",
-        meshNote: "Missing D3D12 Ultimate Mesh Shaders — DX12 builds may fail to boot.",
-        frameGen: "FSR 3 fallback only",
+        meshNote: t("format.compat.capability.meshMissing"),
+        frameGen: t("format.compat.frameGen.fsr3Fallback"),
         dlss: false,
       }
     }
     return {
-      tier: "NVIDIA GeForce",
+      tier: t("format.compat.tier.geforce"),
       meshShaders: "unknown",
-      meshNote: "Requires Turing (RTX 20 / GTX 16) or newer for Mesh Shaders.",
-      frameGen: "DLSS / FSR 3 depending on architecture",
+      meshNote: t("format.compat.capability.meshRequiresTuring"),
+      frameGen: t("format.compat.frameGen.arch"),
       dlss: true,
     }
   }
   if (gpu.vendor === "AMD") {
     if (/RX\s*(6|7|8|9)\d{2}/.test(n) || /RDNA\s*[234]/.test(n)) {
       return {
-        tier: "AMD RDNA 2/3/4",
+        tier: t("format.compat.tier.rdna"),
         meshShaders: "good",
-        meshNote: "Hardware Mesh Shaders (SM 6.6).",
-        frameGen: "AMD FSR 3 Frame Generation",
+        meshNote: t("format.compat.capability.mesh"),
+        frameGen: t("format.compat.frameGen.amd"),
         dlss: false,
       }
     }
     if (/RX\s*5\d{2}/.test(n)) {
       return {
-        tier: "AMD older architecture",
+        tier: t("format.compat.tier.amdOlder"),
         meshShaders: "concern",
-        meshNote: "Pre-RDNA 2 cards lack hardware Mesh Shaders (SM 6.6).",
-        frameGen: "FSR 3",
+        meshNote: t("format.compat.capability.meshMissingRdna2"),
+        frameGen: t("format.compat.frameGen.fsr3"),
         dlss: false,
       }
     }
     return {
-      tier: "AMD Radeon",
+      tier: t("format.compat.tier.radeon"),
       meshShaders: "unknown",
-      meshNote: "RDNA 2 (RX 6000) or newer required for Mesh Shaders.",
+      meshNote: t("format.compat.capability.meshRequiresRdna2"),
       frameGen: "AMD FSR 3",
       dlss: false,
     }
@@ -166,32 +166,29 @@ export function gpuCapabilities(gpu: Gpu | null): GpuCapability {
   if (gpu.vendor === "Intel") {
     if (/ARC/.test(n)) {
       return {
-        tier: "Intel Arc (Alchemist / Battlemage)",
+        tier: t("format.compat.tier.arc"),
         meshShaders: "good",
-        meshNote: "Hardware Mesh Shaders (SM 6.6).",
-        frameGen: "FSR 3 / XeSS",
+        meshNote: t("format.compat.capability.mesh"),
+        frameGen: t("format.compat.frameGen.xess"),
         dlss: false,
       }
     }
     return {
-      tier: "Intel integrated / older",
+      tier: t("format.compat.tier.intelOlder"),
       meshShaders: "concern",
-      meshNote: "Integrated GPUs generally lack bandwidth and Mesh Shaders needed.",
-      frameGen: "Limited",
+      meshNote: t("format.compat.capability.meshIntegrated"),
+      frameGen: t("format.compat.frameGen.limited"),
       dlss: false,
     }
   }
   return {
     tier: gpu.vendor,
     meshShaders: "unknown",
-    meshNote: "Verify DirectX 12 Ultimate (Mesh Shaders SM 6.6).",
+    meshNote: t("format.compat.capability.meshVerify"),
     frameGen: "FSR 3",
     dlss: false,
   }
 }
-
-/** The list's order. 0 keeps the order the launcher was given (VIPortLive's), the rest sort by it. */
-export const SORTS = ["VIPortLive order", "Name", "Frame rate", "Stars", "Recent commits", "Source (Catalog / Local)", "Last push"] as const
 
 /** A stable sort of a project list by the chosen order; unknown values sort last. */
 export function sortProjects(list: Project[], sort: number): Project[] {
@@ -239,37 +236,37 @@ export function assess(p: Project, system: SystemInfo | null): Assessment {
   const gpu = mainGpu(system)
   const match = matchesCard(p, system)
   const gpuCheck: Check = {
-    label: "Graphics card",
-    value: gpu ? gpu.name.replace(/^(NVIDIA|AMD|Intel\(R\)) /, "") : "Unknown",
+    label: t("format.compat.gpu"),
+    value: gpu ? gpu.name.replace(/^(NVIDIA|AMD|Intel\(R\)) /, "") : t("format.compat.unknown"),
     level: match === true ? "good" : match === false ? "concern" : "unknown",
     note:
       match === true
-        ? `Made for ${gpu!.vendor} cards, like yours`
+        ? t("format.compat.madeForYours", { vendor: gpu!.vendor })
         : match === false
-          ? `Made for ${p.gpu.join(" and ")} cards`
+          ? t("format.compat.madeFor", { cards: p.gpu.join(" and ") })
           : p.gpu.length === 0
-            ? "The author hasn't said which cards it runs on"
-            : `Made for ${p.gpu.join(" and ")} cards`,
+            ? t("format.compat.noCards")
+            : t("format.compat.madeFor", { cards: p.gpu.join(" and ") }),
   }
   const memory = (label: string, have: number | null | undefined, used: number | null): Check => {
     const level: Level = have && used ? ratio(have, used) : "unknown"
     return {
       label,
-      value: have ? gb(have) : "Unknown",
+      value: have ? gb(have) : t("format.compat.unknown"),
       level,
       note: !used
-        ? "No usage reported"
+        ? t("format.compat.noUsage")
         : !have
-          ? `The author reported about ${gb(used)}`
+          ? t("format.compat.reported", { amount: gb(used) })
           : level === "good"
-            ? `Above the ${gb(used)} the author reported`
+            ? t("format.compat.above", { amount: gb(used) })
             : level === "close"
-              ? `Close to the ${gb(used)} the author reported`
-              : `Below the ${gb(used)} the author reported`,
+              ? t("format.compat.close", { amount: gb(used) })
+              : t("format.compat.below", { amount: gb(used) }),
     }
   }
-  const ram = memory("System memory", system?.ram_gb, p.reported.ram_gb)
-  const vram = memory("Video memory", gpu?.vram_gb, p.reported.vram_gb)
+  const ram = memory(t("format.compat.ram"), system?.ram_gb, p.reported.ram_gb)
+  const vram = memory(t("format.compat.vram"), gpu?.vram_gb, p.reported.vram_gb)
   const commitPeak = p.reported.commit_gb ?? null
   const commit: Check = {
     label: t("format.compat.commit"),
@@ -296,30 +293,30 @@ export function assess(p: Project, system: SystemInfo | null): Assessment {
   const headline =
     level === "concern"
       ? gpuCheck.level === "concern"
-        ? `Made for ${p.gpu.join(" and ")}: it may not start, or run slowly, on your card.`
+        ? t("format.compat.headline.card", { cards: p.gpu.join(" and ") })
         : features?.level === "concern"
           ? t("hardware.headline")
-          : "It may run slowly on your PC: it used more memory on the author's."
+          : t("format.compat.headline.memory")
       : level === "close"
-        ? "Close to what your PC has: it may run a little slower than the author's."
+        ? t("format.compat.headline.close")
         : level === "good"
-          ? "A good match for your PC, from what its author reported."
-          : "Not enough is known yet to compare it with your PC."
+          ? t("format.compat.headline.good")
+          : t("format.compat.headline.unknown")
   const warning =
     gpuCheck.level === "concern"
-      ? `Made for ${p.gpu.join(" and ")} cards, not ${gpu!.vendor}`
+      ? t("format.compat.warning.card", { cards: p.gpu.join(" and "), vendor: gpu!.vendor })
       : features?.level === "concern"
         ? features.note
         : ram.level === "concern"
-          ? `Used ${gb(p.reported.ram_gb!)} of memory on the author's PC; yours has ${gb(system!.ram_gb!)}`
+          ? t("format.compat.warning.ram", { used: gb(p.reported.ram_gb!), have: gb(system!.ram_gb!) })
           : vram.level === "concern"
-            ? `Used ${gb(p.reported.vram_gb!)} of video memory on the author's PC; yours has ${gb(gpu!.vram_gb!)}`
+            ? t("format.compat.warning.vram", { used: gb(p.reported.vram_gb!), have: gb(gpu!.vram_gb!) })
             : commit.level === "concern"
               ? t("format.compat.warning.commit", { used: gb(commitPeak!), have: gb(system!.commit_limit_gb!) })
               : features?.level === "close"
                 ? features.note
                 : level === "close"
-                  ? "Close to your PC's limits: it may run a little slower"
+                  ? t("format.compat.warning.close")
                   : null
   return { level, headline, warning, gpu: gpuCheck, ram, vram, commit, features }
 }

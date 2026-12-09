@@ -42,6 +42,9 @@ pub(crate) struct Project {
     pub(crate) archive_exe: Option<PathBuf>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) home_url: Option<String>,
+    /// Another git repo the player pointed this build's updates at (a fork), from Properties.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) update_url: Option<String>,
     /// Added from a download link (download.rs): the file chosen in Add a build (its manifest
     /// key or name), empty when the link's choice for this PC is taken.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -159,6 +162,14 @@ impl Project {
     }
 
     pub(crate) fn clone_url(&self) -> String {
+        // The player's own source wins: it is what they asked updates to come from.
+        if let Some(url) = &self.update_url {
+            return if url.contains("://") {
+                url.clone()
+            } else {
+                format!("https://github.com/{url}.git")
+            };
+        }
         if let Some(mirror) = &self.listing.mirror {
             return mirror.clone();
         }
@@ -167,6 +178,12 @@ impl Project {
         } else {
             format!("https://github.com/{}.git", self.repo)
         }
+    }
+
+    /// `owner/name` on GitHub where releases and versions are looked for: the player's update
+    /// source when they chose one, else the project's own repo.
+    pub(crate) fn release_repo(&self) -> Option<String> {
+        crate::release::github_repo(self.update_url.as_deref().unwrap_or(&self.repo))
     }
 
     /// The folder inside the repo the project lives in, for a link to one folder of a bigger repo.
@@ -180,5 +197,24 @@ pub(crate) fn repo_link_parts(repo: &str) -> (&str, Option<&str>) {
     match repo.split_once('#') {
         Some((url, folder)) if repo.contains("://") && !folder.is_empty() => (url, Some(folder)),
         _ => (repo, None),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_update_source_replaces_the_clone_url() {
+        let mut p = fixtures::test_project();
+        assert_eq!(p.clone_url(), "https://github.com/owner/test.git");
+        p.update_url = Some("https://github.com/fork/test".into());
+        assert_eq!(p.clone_url(), "https://github.com/fork/test");
+        // A GitHub name given alone is turned into its clone link.
+        p.update_url = Some("fork/test".into());
+        assert_eq!(p.clone_url(), "https://github.com/fork/test.git");
+        // A link the player gave as a page of another host stays as it is.
+        p.update_url = Some("https://gitgud.io/fork/test".into());
+        assert_eq!(p.clone_url(), "https://gitgud.io/fork/test");
     }
 }

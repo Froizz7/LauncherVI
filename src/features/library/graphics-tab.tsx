@@ -9,7 +9,9 @@ import { run } from "@/lib/store"
 import type { Graphics, Project } from "@/lib/types"
 
 const CONSOLES = [
+  // i18n-ignore: console name.
   { value: "x", label: "Series X" },
+  // i18n-ignore: console name.
   { value: "s", label: "Series S" },
 ] as const
 
@@ -112,7 +114,7 @@ export function GraphicsGroups({ graphics: g, onChange }: { graphics: Graphics; 
           <Select
             label={t("library.graphics.console")}
             value={g.series_s ? "s" : "x"}
-            options={[{ value: "x", label: "Series X" }, { value: "s", label: "Series S" }]}
+            options={CONSOLES.map((c) => ({ value: c.value, label: c.label }))}
             onChange={(v) => onChange({ ...g, series_s: v === "s" })}
           />
         </Row>

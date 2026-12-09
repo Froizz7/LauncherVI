@@ -14,6 +14,7 @@ import hardware from "./hardware"
 import overlay from "./overlay"
 import saveImport from "./saveImport"
 import saves from "./saves"
+import build from "./build"
 import system from "./system"
 import modsConfig from "./modsConfig"
 import mods from "./mods"
@@ -25,4 +26,4 @@ import larp from "./larp"
 import darner from "./darner"
 import legacy from "./legacy"
 
-export const fr = { common, shell, dialogs, legal, library, settings, format, bench, progress, versions, hardware, overlay, saveImport, larp, darner, legacy, sdk, storage , imports, update, mods, modsConfig, system, saves} satisfies Translation<Messages>
+export const fr = { common, shell, dialogs, legal, library, settings, format, bench, progress, versions, hardware, overlay, saveImport, larp, darner, legacy, sdk, storage , imports, update, mods, modsConfig, system, build, saves} satisfies Translation<Messages>

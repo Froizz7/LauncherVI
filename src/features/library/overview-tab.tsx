@@ -69,7 +69,7 @@ export function OverviewTab({ project: p }: { project: Project }) {
               <RefreshCw className="size-4 shrink-0 text-warn" />
               <div className="min-w-0 flex-1">
                 <p className="text-body font-medium text-fg">{t("legacy.newBuildOut")}</p>
-                <p className="text-caption text-fg-3">{screenshot ? "Version hidden" : `Version ${shortCommit(p.update)} · you have ${shortCommit(p.built) ?? "an older one"}`}</p>
+                <p className="text-caption text-fg-3">{screenshot ? t("library.overview.versionHidden") : t("library.overview.versionLine", { version: shortCommit(p.update) ?? "", current: shortCommit(p.built) ?? t("library.overview.olderBuild") })}</p>
               </div>
               <Button size="sm" variant="ghost" onClick={() => void run({ type: "later", repo: p.repo, remote: p.update! })}>{t("common.later")}</Button>
               <UpdateButton repo={p.repo} size="sm" variant="primary" disabled={busy}>{t("update.now")}</UpdateButton>
@@ -110,7 +110,7 @@ export function OverviewTab({ project: p }: { project: Project }) {
           <p className="mt-3 max-w-[68ch] text-lead text-fg-2" data-selectable>
             {screenshot
               ? t("legacy.descriptionHidden")
-              : aboutText(p.summary) || (p.kind === "zip" ? "A prebuilt build you imported from a ZIP." : p.kind === "local" ? "A build from a folder on this PC." : "The tracker has no write-up for this build yet.")}
+              : aboutText(p.summary) || (p.kind === "zip" ? t("library.overview.aboutZip") : p.kind === "local" ? t("library.overview.aboutLocal") : t("library.overview.aboutNone"))}
           </p>
         </section>
         {!screenshot && p.highlights.length > 0 && (
@@ -149,7 +149,7 @@ export function OverviewTab({ project: p }: { project: Project }) {
           {(p.kind === "git" || p.web_url) && (
             <Row label={t("library.details.repository")} hint={<span className="break-all">{screenshot ? alias.repo : p.web_url ?? p.repo}</span>}>
               {p.web_url && !screenshot && (
-                <Button size="icon-sm" variant="ghost" aria-label="Open repository" onClick={() => void openUrl(p.web_url!)}>
+                <Button size="icon-sm" variant="ghost" aria-label={t("library.hero.openRepo")} onClick={() => void openUrl(p.web_url!)}>
                   <ExternalLink />
                 </Button>
               )}
@@ -172,7 +172,7 @@ export function OverviewTab({ project: p }: { project: Project }) {
           {p.version && !screenshot && (
             <Row label={t("legacy.versionLabel")} hint={<span className="font-mono text-fg-2" data-selectable>{p.version}</span>} />
           )}
-          <Row label={t("legacy.installed")} hint={p.installed ? (p.kind === "git" && !screenshot ? `Version ${shortCommit(p.built) ?? "unknown"}` : t("common.yes")) : t("library.details.notYet")} />
+          <Row label={t("legacy.installed")} hint={p.installed ? (p.kind === "git" && !screenshot ? t("library.details.version", { version: shortCommit(p.built) ?? t("common.unknown") }) : t("common.yes")) : t("library.details.notYet")} />
           {p.activity && <Row label={t("library.details.updated")} hint={p.activity.updated_ago.replace(/^(Updated|Installed) /, "")} />}
           {p.activity?.last_run && <Row label={t("library.details.lastPlayed")} hint={p.activity.last_run} />}
           {p.listing.verification && (
@@ -219,8 +219,8 @@ export function OverviewTab({ project: p }: { project: Project }) {
                 return top ? (
                   <>
                     <Row label="GPU" hint={yourCls.gpu} />
-                    <Row label="FPS" hint={top.fps ? `${top.fps.med.toFixed(1)} (${top.n} runs)` : `${top.n} runs`} />
-                    {top.fps && <Row label="1% low" hint={`${top.fps.p1.toFixed(1)} fps`} />}
+                    <Row label="FPS" hint={top.fps ? `${top.fps.med.toFixed(1)} (${t("library.pc.runs", { count: top.n })})` : t("library.pc.runs", { count: top.n })} />
+                    {top.fps && <Row label={t("library.pc.fpsLow")} hint={`${top.fps.p1.toFixed(1)} fps`} />}
                     {community.classes.slice(0, 5).map((cls) => {
                       const b = cls.rows[0]
                       if (!b) return null
@@ -228,7 +228,7 @@ export function OverviewTab({ project: p }: { project: Project }) {
                         <Row
                           key={cls.gpu}
                           label={cls.gpu}
-                          hint={b.fps ? `${b.fps.med.toFixed(1)} fps (${b.n})` : `${b.n} runs`}
+                          hint={b.fps ? `${b.fps.med.toFixed(1)} fps (${b.n})` : t("library.pc.runs", { count: b.n })}
                         />
                       )
                     })}
@@ -264,10 +264,10 @@ function List({ title, items, mark }: { title: string; items: string[]; mark: Re
 }
 
 const MARK: Record<Level, React.ReactNode> = {
-  good: <Check className="size-4 text-ok" strokeWidth={2.25} aria-label="Fine" />,
-  close: <Minus className="size-4 text-warn" aria-label="Close to the limit" />,
-  concern: <AlertTriangle className="size-4 text-warn" aria-label="Check this" />,
-  unknown: <Minus className="size-4 text-fg-4" aria-label="Not known" />,
+  good: <Check className="size-4 text-ok" strokeWidth={2.25} />,
+  close: <Minus className="size-4 text-warn" />,
+  concern: <AlertTriangle className="size-4 text-warn" />,
+  unknown: <Minus className="size-4 text-fg-4" />,
 }
 
 /** How this build suits the player's PC, from the author's report and the launcher's look at the hardware. */
@@ -280,12 +280,10 @@ function YourPc({ project: p }: { project: Project }) {
   const a = assess(p, system)
   // Builds don't say which processor they need, so the processor is shown, not compared.
   const cpu: CompatCheck = {
-    label: "Processor",
-    value: system?.cpu ?? "Unknown",
+    label: t("library.pc.processor"),
+    value: system?.cpu ?? t("common.unknown"),
     level: "unknown",
-    note: system?.cpu_cores
-      ? `${system.cpu_cores} threads. Builds don't say which processor they need`
-      : "Builds don't say which processor they need",
+    note: system?.cpu_cores ? t("library.pc.threads", { count: system.cpu_cores }) : t("library.pc.noCpuNeed"),
   }
   const detectedGpu = mainGpu(system)
   const cap = gpuCapabilities(detectedGpu)
@@ -303,7 +301,7 @@ function YourPc({ project: p }: { project: Project }) {
       label: t("system.osBuildLabel"),
       value: `${system.os}${system.windows_build ? ` (${system.windows_build})` : ""}`,
       level: system.hags === false ? "close" : system.windows_build && system.windows_build >= 19045 ? "good" : "unknown",
-      note: system.hags === true ? "HAGS ON · DX12 Ready" : system.hags === false ? "HAGS OFF — enable for DLSS/MFG" : "Windows DX12",
+      note: system.hags === true ? t("library.pc.hagsOn") : system.hags === false ? t("library.pc.hagsOff") : t("library.pc.hagsUnknown"),
     })
   }
   const vendor = detectedGpu?.vendor
@@ -313,7 +311,7 @@ function YourPc({ project: p }: { project: Project }) {
     <section className="space-y-2">
       <h3 className="px-1 text-body font-semibold text-fg">{t("library.pc.title")}</h3>
       {!system ? (
-        <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-fill-1" aria-busy aria-label="Looking at your PC">
+        <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-fill-1" aria-busy aria-label={t("library.pc.looking")}>
           <div className="px-4 py-3">
             <div className="h-4 w-4/5 animate-pulse rounded-xs bg-fill-3" />
           </div>
@@ -336,7 +334,7 @@ function YourPc({ project: p }: { project: Project }) {
           {offerFilter && (
             <div className="px-4 py-2">
               <Button variant="ghost" size="sm" className="-ml-3" onClick={() => void run({ type: "set_gpu_filter", value: target })}>
-                Show builds for my card
+                {t("library.pc.showForCard")}
               </Button>
             </div>
           )}
@@ -433,14 +431,15 @@ function SdkCard({ project: p }: { project: Project }) {
 }
 
 function CheckRow({ check: c }: { check: CompatCheck }) {
+  const t = useT()
   return (
     <div className="flex gap-3 px-4 py-3">
-      <span className="grid h-5 w-4 shrink-0 place-items-center">{MARK[c.level]}</span>
+      <span className="grid h-5 w-4 shrink-0 place-items-center" aria-label={t(`library.pc.mark.${c.level}`)}>{MARK[c.level]}</span>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-4">
           <span className="shrink-0 text-body text-fg">{c.label}</span>
           <span className={cn("min-w-0 truncate text-right text-body", !c.value || c.value === "Unknown" ? "text-fg-4" : "text-fg-2")} title={c.value ?? undefined}>
-            {c.value ?? "Unknown"}
+            {c.value ?? t("common.unknown")}
           </span>
         </div>
         <p className="mt-0.5 text-caption text-fg-3">{c.note}</p>

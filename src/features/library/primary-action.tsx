@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
 import { progressLabel, progressShare } from "@/components/shell/job-progress"
-import { useT as useT221 } from "@/i18n"
+import { t, useT as useT221 } from "@/i18n"
 import { shortCommit } from "@/lib/format"
 import { useT, useLocale } from "@/i18n"
 import { shortStageT } from "@/lib/labels"
@@ -108,27 +108,21 @@ export async function startPlay(repo: string, opts?: { safe?: boolean; skipConfl
     try {
       const report = await act<ModConflictReport>({ type: "check_mod_conflicts", repo })
       if (report?.scripthook_warning) {
-        const isFr = useStore.getState().lang === "fr"
         toast.warning(report.scripthook_warning, {
           duration: 9000,
           action: {
-            label: isFr ? "Safe Launch (sans mods)" : "Safe Launch (no mods)",
+            label: t("library.primaryAction.safeLaunch"),
             onClick: () => void startPlay(repo, { safe: true }),
           },
         })
         return
       }
       if (report?.file_conflicts?.length) {
-        const isFr = useStore.getState().lang === "fr"
         const summary = report.file_conflicts
           .slice(0, 2)
           .map((c) => `${c.file} → ${c.winner}`)
           .join(", ")
-        toast.info(
-          isFr
-            ? `Priorité des mods appliquée : ${summary}`
-            : `Mod load order applied: ${summary}`,
-        )
+        toast.info(t("library.primaryAction.loadOrder", { summary }))
       }
     } catch {
       // Non-fatal: continue launching even if conflict check fails
@@ -139,7 +133,7 @@ export async function startPlay(repo: string, opts?: { safe?: boolean; skipConfl
   const open = useStore.getState().open
   if (next.next === "presets") open({ kind: "presets", repo, choice: next.choice })
   else if (next.next === "saves") open({ kind: "saves", repo })
-  else toast(safe ? "Safe Launch…" : "Starting…")
+  else toast(safe ? t("library.primaryAction.safeStarting") : t("library.action.starting"))
 }
 
 export function PrimaryAction({ project: p }: { project: Project }) {

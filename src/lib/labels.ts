@@ -29,39 +29,28 @@ export function stageLabel(stage: string | null | undefined, _t?: unknown): stri
   }
 }
 
-export function shortStageT(stage: string, lang: string): string {
-  if (lang !== "fr") {
-    if (stage.startsWith("Downloading")) return "Downloading"
-    if (stage.startsWith("Updating submodules")) return "Submodules"
-    if (stage.startsWith("Checking local")) return "Local check"
-    if (stage.startsWith("Building")) return "Building"
-    if (stage.startsWith("Running")) return "Running script"
-    if (stage.startsWith("Script finished")) return "Script finished"
-    if (stage.startsWith("Installing NVIDIA") || stage.startsWith("Installing AMD")) return "Installing SDK"
-    if (stage.startsWith("SDK ready")) return "SDK ready"
-    if (stage.startsWith("Warming")) return "Warming up"
-    if (stage.startsWith("Installing")) return "Installing tools"
-    if (stage.startsWith("Configuring")) return "Configuring Rust"
-    if (stage.startsWith("Uninstalling")) return "Uninstalling"
-    if (stage.startsWith("Moving")) return "Moving"
-    if (stage.startsWith("Extracting")) return "Importing"
-    if (stage === "Playing") return "Playing"
-    return stage
-  }
-  if (stage.startsWith("Downloading")) return "Téléchargement"
-  if (stage.startsWith("Updating submodules")) return "Sous-modules"
-  if (stage.startsWith("Checking local")) return "Vérif. locale"
-  if (stage.startsWith("Building")) return "Compilation"
-  if (stage.startsWith("Running")) return "Exécution"
-  if (stage.startsWith("Script finished")) return "Script terminé"
-  if (stage.startsWith("Installing NVIDIA") || stage.startsWith("Installing AMD")) return "Installation SDK"
-  if (stage.startsWith("SDK ready")) return "SDK prêt"
-  if (stage.startsWith("Warming")) return "Shaders"
-  if (stage.startsWith("Installing")) return "Installation outils"
-  if (stage.startsWith("Configuring")) return "Config. Rust"
-  if (stage.startsWith("Uninstalling")) return "Désinstallation"
-  if (stage.startsWith("Moving")) return "Déplacement"
-  if (stage.startsWith("Extracting")) return "Importation"
-  if (stage === "Playing") return "En jeu"
+// i18n-ignore: stage prefixes from the backend.
+const STAGE_SUBMODULES = "Updating submodules"
+// i18n-ignore: stage prefix from the backend.
+const STAGE_LOCAL_CHECK = "Checking local"
+// i18n-ignore: stage prefix from the backend.
+const STAGE_SCRIPT_FINISHED = "Script finished"
+
+export function shortStageT(stage: string, _lang?: string): string {
+  if (stage.startsWith("Downloading")) return translate("format.stage.downloading")
+  if (stage.startsWith(STAGE_SUBMODULES)) return translate("format.shortStage.submodules")
+  if (stage.startsWith(STAGE_LOCAL_CHECK)) return translate("format.shortStage.localCheck")
+  if (stage.startsWith("Building")) return translate("format.stage.building")
+  if (stage.startsWith("Running")) return translate("format.shortStage.runningScript")
+  if (stage.startsWith(STAGE_SCRIPT_FINISHED)) return translate("format.shortStage.scriptFinished")
+  if (stage.startsWith("Installing NVIDIA") || stage.startsWith("Installing AMD")) return translate("format.shortStage.installingSdk")
+  if (stage.startsWith("SDK ready")) return translate("format.shortStage.sdkReady")
+  if (stage.startsWith("Warming")) return translate("format.stage.warming")
+  if (stage.startsWith("Installing")) return translate("format.stage.installing_tools")
+  if (stage.startsWith("Configuring")) return translate("format.shortStage.configuringRust")
+  if (stage.startsWith("Uninstalling")) return translate("format.stage.uninstalling")
+  if (stage.startsWith("Moving")) return translate("format.stage.moving")
+  if (stage.startsWith("Extracting")) return translate("format.stage.importing")
+  if (stage === "Playing") return translate("format.stage.playing")
   return stage
 }

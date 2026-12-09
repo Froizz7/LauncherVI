@@ -9,6 +9,8 @@ import { phaseOf, shareOf, shouldDownload, shouldRestart, troubleOf, type Phase 
 
 /** How long "Installing update…" shows on the full bar before the launcher swaps itself and restarts. */
 const FULL_BEAT_MS = 900
+// i18n-ignore: product name.
+const APP_NAME = "LauncherVI"
 
 /**
  * The update screen, in its own small borderless window while the launcher's is hidden (src-tauri/
@@ -101,7 +103,8 @@ export function UpdateScreen() {
           draggable={false}
           className="size-16 rounded-[16px] shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_10px_32px_-8px_rgb(6_182_212/0.4)]"
         />
-        <span dir="ltr" className="mt-3 flex h-7 items-baseline leading-none" aria-label="LauncherVI">
+        <span dir="ltr" className="mt-3 flex h-7 items-baseline leading-none" aria-label={APP_NAME}>
+          {/* i18n-ignore: product name */}
           <span className="font-display text-[21px] font-extrabold tracking-[-0.02em] text-[#f1f5f9]">Launcher</span>
           {/* i18n-ignore: the name "LauncherVI", in two styles */}
           <span className="ml-px font-script text-[26px] text-[#38bdf8]">VI</span>

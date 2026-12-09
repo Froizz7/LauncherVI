@@ -55,6 +55,13 @@ struct File {
 type Cached = (Instant, Result<Notes, String>);
 static CACHE: OnceLock<Mutex<HashMap<Key, Cached>>> = OnceLock::new();
 
+/// Forgets every cached answer (Settings › Developer, Clear caches).
+pub(crate) fn clear_cache() {
+    if let Some(cache) = CACHE.get() {
+        cache.lock().unwrap().clear();
+    }
+}
+
 fn sha(s: &str) -> bool {
     s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit())
 }

@@ -287,18 +287,21 @@ impl Profile {
                 command.env_remove(name);
             }
         }
+        let dir = exe.parent().unwrap_or(Path::new("."));
+        let (ini, user_env, user_ps1) = package_files(dir);
+        let frame_rate = options
+            .frame_rate
+            .filter(|fps| FRAME_RATES.contains(fps))
+            .or_else(|| {
+                ini_value(&ini, "frame_rate")
+                    .and_then(|value| value.parse().ok())
+                    .filter(|fps| FRAME_RATES.contains(fps))
+            })
+            .unwrap_or(self.default_frame_rate);
         command
             .env(self.cache_var, folders.cache)
             .env(self.data_var, folders.data)
-            .env(
-                self.frame_rate_var,
-                options
-                    .frame_rate
-                    .filter(|fps| FRAME_RATES.contains(fps))
-                    .unwrap_or(self.default_frame_rate)
-                    .to_string(),
-            );
-        let dir = exe.parent().unwrap_or(Path::new("."));
+            .env(self.frame_rate_var, frame_rate.to_string());
         for (var, folder) in self.beside_program {
             let path = dir.join(folder);
             if path.is_dir() {
@@ -322,6 +325,23 @@ impl Profile {
                 }
             }
         }
+        // The package's user.env, last, as its own launch script reads it: it wins over the
+        // launcher's settings, and NAME= with nothing after it takes a variable away. (user.ps1
+        // is PowerShell, which only Larp's own script can run.)
+        for (name, value) in user_env {
+            match value {
+                Some(value) => {
+                    command.env(name, value);
+                }
+                None => {
+                    command.env_remove(name);
+                }
+            }
+        }
+        // user.ps1's simple assignments, last: its plain values are read, never run.
+        for (name, value) in user_ps1 {
+            command.env(name, value);
+        }
         command.current_dir(dir);
         command
             .arg("run")
@@ -329,7 +349,15 @@ impl Profile {
             .arg("--execute")
             .args(["--console", if series_s { "series-s" } else { "series-x" }]);
         if options.stream_budget {
-            command.args(self.stream_budget);
+            let mut budget: Vec<String> = self
+                .stream_budget
+                .iter()
+                .map(|arg| (*arg).to_owned())
+                .collect();
+            if let (Some(value), 2) = (ini_value(&ini, "stream_budget"), budget.len()) {
+                budget[1] = value.to_owned();
+            }
+            command.args(&budget);
         }
         let split = args.iter().position(|arg| arg == "--");
         let (run_args, title_args) = match split {
@@ -381,6 +409,107 @@ impl Profile {
         std::fs::read_dir(cache.join(self.first_run_folder))
             .map_or(true, |mut entries| entries.next().is_none())
     }
+}
+
+/// The `key = value` lines of an INI file, comments (`;` or `#`) left out.
+fn ini_values(text: &str) -> Vec<(String, String)> {
+    text.lines()
+        .filter_map(|line| {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with(';') || line.starts_with('#') {
+                return None;
+            }
+            let (key, value) = line.split_once('=')?;
+            Some((key.trim().to_owned(), value.trim().to_owned()))
+        })
+        .collect()
+}
+
+fn ini_value<'a>(ini: &'a [(String, String)], key: &str) -> Option<&'a str> {
+    ini.iter()
+        .find(|(name, _)| name == key)
+        .map(|(_, value)| value.as_str())
+}
+
+/// The NAME=value lines of a user.env file: NAME= with nothing after it takes the variable
+/// away (`None`), as Larp's launch script does. Lines without `=`, or starting with `#`, are
+/// skipped, and a value is taken as written (only its ends trimmed).
+fn user_env_values(text: &str) -> Vec<(String, Option<String>)> {
+    text.lines()
+        .filter_map(|line| {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                return None;
+            }
+            let (name, value) = line.split_once('=')?;
+            let name = name.trim();
+            if name.is_empty() || name.contains(char::is_whitespace) {
+                return None;
+            }
+            Some((
+                name.to_owned(),
+                (!value.trim().is_empty()).then(|| value.trim().to_owned()),
+            ))
+        })
+        .collect()
+}
+
+/// A package's own files read at a start: its options.ini lines, its user.env lines, and its
+/// user.ps1 lines.
+type PackageFiles = (
+    Vec<(String, String)>,
+    Vec<(String, Option<String>)>,
+    Vec<(String, String)>,
+);
+
+/// The `$env:NAME = 'value'` lines of a user.ps1. The script is never run: only a plain quoted
+/// value is read, and anything else (a Join-Path, a variable, a call) is left out.
+// shortcut: simple assignments only, add a PowerShell parse if players need more
+fn user_ps1_values(text: &str) -> Vec<(String, String)> {
+    text.lines()
+        .filter_map(|line| {
+            let line = line.trim();
+            if line.starts_with('#') {
+                return None;
+            }
+            let (name, value) = line.strip_prefix("$env:")?.split_once('=')?;
+            let name = name.trim();
+            let value = value.trim();
+            let value = value
+                .strip_prefix('\'')
+                .and_then(|v| v.strip_suffix('\''))
+                .or_else(|| value.strip_prefix('"').and_then(|v| v.strip_suffix('"')))?;
+            if name.is_empty() || name.contains(char::is_whitespace) {
+                return None;
+            }
+            Some((name.to_owned(), value.to_owned()))
+        })
+        .collect()
+}
+
+/// The package's own files, when the program sits in one (an imported Larp folder): the
+/// `options.ini`, `user.env` and `user.ps1` beside the program, else one folder up (its `bin`).
+fn package_files(dir: &Path) -> PackageFiles {
+    let read = |name: &str| {
+        [
+            Some(dir.join(name)),
+            dir.parent().map(|parent| parent.join(name)),
+        ]
+        .into_iter()
+        .flatten()
+        .find_map(|path| std::fs::read_to_string(path).ok())
+    };
+    (
+        read("options.ini")
+            .map(|text| ini_values(&text))
+            .unwrap_or_default(),
+        read("user.env")
+            .map(|text| user_env_values(&text))
+            .unwrap_or_default(),
+        read("user.ps1")
+            .map(|text| user_ps1_values(&text))
+            .unwrap_or_default(),
+    )
 }
 
 #[cfg(test)]
@@ -500,6 +629,77 @@ mod tests {
             ..options
         };
         let command = larp().command(&exe, game, true, odd, &folders, "", &[]);
+        assert_eq!(env(&command, "LARP_FRAME_RATE"), Some(Some("60".into())));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_packages_options_ini_user_env_and_user_ps1_are_read() {
+        let root = temp("package");
+        let bin = root.join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(
+            root.join("options.ini"),
+            "; mine\nframe_rate = 30\nstream_budget = 3000\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("user.env"),
+            "# mine\nLARP_HDR=1\nLARP_TRAINER=\nDXVK_HUD=fps\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("user.ps1"),
+            "# mine\n$env:LARP_FG_BACKEND = 'streamline'\n$env:LARP_DLSS_PATH = Join-Path $here 'dlss'\n",
+        )
+        .unwrap();
+        let exe = bin.join("larp.exe");
+        let (cache, data) = (root.join("cache"), root.join("data"));
+        let folders = Folders {
+            cache: &cache,
+            data: &data,
+            replacements: &[],
+        };
+        let options = Options {
+            stream_budget: true,
+            ..Options::default()
+        };
+        let command = larp().command(
+            &exe,
+            Path::new("G:/game/title.exe"),
+            false,
+            options,
+            &folders,
+            "",
+            &[],
+        );
+        // options.ini settles what the player left on Default, and its stream budget is used.
+        assert_eq!(env(&command, "LARP_FRAME_RATE"), Some(Some("30".into())));
+        assert!(args(&command).contains(&"3000".to_owned()));
+        // user.env comes last: it sets, and takes away, variables.
+        assert_eq!(env(&command, "LARP_HDR"), Some(Some("1".into())));
+        assert_eq!(env(&command, "LARP_TRAINER"), Some(None));
+        assert_eq!(env(&command, "DXVK_HUD"), Some(Some("fps".into())));
+        // user.ps1's plain assignment is read; a computed value is not.
+        assert_eq!(
+            env(&command, "LARP_FG_BACKEND"),
+            Some(Some("streamline".into()))
+        );
+        assert_eq!(env(&command, "LARP_DLSS_PATH"), None);
+        // A frame rate the player picked still wins over options.ini.
+        let chosen = Options {
+            frame_rate: Some(60),
+            ..options
+        };
+        let command = larp().command(
+            &exe,
+            Path::new("G:/game/title.exe"),
+            false,
+            chosen,
+            &folders,
+            "",
+            &[],
+        );
         assert_eq!(env(&command, "LARP_FRAME_RATE"), Some(Some("60".into())));
         let _ = std::fs::remove_dir_all(&root);
     }
