@@ -331,5 +331,12 @@
   "This project's code uses Windows-only libraries (windows_sys), so it cannot be built on Linux. The launcher builds VIctory projects for Windows and plays them through Proton, but this one is not a VIctory build.": "El código de este proyecto usa bibliotecas exclusivas de Windows (windows_sys), así que no se puede compilar en Linux. El launcher compila los proyectos VIctory para Windows y los ejecuta con Proton, pero este no es un build de VIctory.",
   "Building this project for Windows needs the MinGW cross linker (x86_64-w64-mingw32-gcc), which is not installed. Install it with your system's packages, then press Install again: gcc-mingw-w64-x86-64 on Debian and Ubuntu, mingw-w64-gcc on Arch, mingw64-gcc on Fedora, mingw64-cross-gcc on openSUSE.": "Compilar este proyecto para Windows necesita el enlazador cruzado de MinGW (x86_64-w64-mingw32-gcc), que no está instalado. Instálalo con los paquetes de tu sistema y pulsa Instalar de nuevo: gcc-mingw-w64-x86-64 en Debian y Ubuntu, mingw-w64-gcc en Arch, mingw64-gcc en Fedora, mingw64-cross-gcc en openSUSE.",
   "Enter http://host:port.": "Introduce http://host:puerto.",
-  "Only http and https links can be tried.": "Solo se pueden probar enlaces http y https."
+  "Only http and https links can be tried.": "Solo se pueden probar enlaces http y https.",
+  "Darner tool finished": "Herramienta Darner terminada",
+  "Darner {command} ended with {status}.": "Darner {command} terminó con {status}.",
+  "Running Darner {command}": "Ejecutando Darner {command}",
+  "The Darner tool failed (see the log)": "La herramienta Darner falló (ver el registro)",
+  "This project is not a Darner build: its Darner tools are not there.": "Este proyecto no es un build de Darner: sus herramientas Darner no están.",
+  "{name} is not a Windows DLL.": "{name} no es una DLL de Windows.",
+  "Source ready: review it, then press Install again to build": "Código listo: revísalo y pulsa Instalar otra vez para compilar."
 }

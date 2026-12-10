@@ -204,6 +204,7 @@ export default {
     ready: "Ready",
     missingFiles: "Missing files",
     noFolder: "No folder selected",
+    useFolder: "Use this folder",
     chapterSave: "Chapter save",
     chapterSaveLabel: "Chapter save:",
     import: "Import",

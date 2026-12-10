@@ -32,8 +32,14 @@ export function CommandPalette() {
         setOpen((shown) => !shown)
       }
     }
+    // The Start button of a controller opens it too (gamepad.ts).
+    const onPad = () => setOpen((shown) => !shown)
     window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    window.addEventListener("launcher://command-palette", onPad)
+    return () => {
+      window.removeEventListener("keydown", onKey)
+      window.removeEventListener("launcher://command-palette", onPad)
+    }
   }, [])
 
   useEffect(() => {

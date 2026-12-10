@@ -192,6 +192,7 @@ function LogsPage() {
       <SwitchRow label={t("settings.developer.logs.history")} hint={t("settings.developer.logs.historyHint")} checked={dev.keep_log_history} set={(v) => void run({ type: "set_developer", keep_log_history: v })} />
       <SwitchRow label={t("settings.developer.logs.verbose")} hint={t("settings.developer.logs.verboseHint")} checked={dev.verbose_builds} set={(v) => void run({ type: "set_developer", verbose_builds: v })} />
       <SwitchRow label={t("settings.developer.logs.diagnostics")} hint={t("settings.developer.logs.diagnosticsHint")} checked={dev.diagnostics_builds} set={(v) => void run({ type: "set_developer", diagnostics_builds: v })} />
+      <SwitchRow label={t("settings.developer.logs.review")} hint={t("settings.developer.logs.reviewHint")} checked={dev.review_before_build} set={(v) => void run({ type: "set_developer", review_before_build: v })} />
       <Row label={t("settings.developer.logs.folder")}>
         <Button size="sm" variant="ghost" onClick={() => void run({ type: "open", what: "logs" })} aria-label={t("common.openFolder")}><FolderOpen /></Button>
       </Row>

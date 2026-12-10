@@ -38,6 +38,9 @@ export function Dialogs() {
   const snap = useStore((s) => s.snap)
   const close = () => open(null)
   if (!snap) return null
+  // The legal notice comes first, alone: the setup wizard (or anything else) must not open
+  // under it. Once agreed, the next snapshot lets the wizard's own prompt in.
+  if (!snap.notice_accepted) return <NoticeDialog />
   return (
     <>
       <ImportDialog open={dialog?.kind === "import"} onClose={close} />

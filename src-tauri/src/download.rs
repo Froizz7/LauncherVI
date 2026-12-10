@@ -365,6 +365,26 @@ pub(crate) fn is_git_page(url: &Url) -> bool {
     segments.len() == 2 || segments.contains(&"tree") || segments.contains(&"src")
 }
 
+/// The link is shaped like a repository's page: two or more path parts, no file extension, and
+/// none of the parts a download or a release lives under. Any host may be a Git server.
+fn repo_shaped(url: &Url) -> bool {
+    let path = url.path().trim_end_matches('/');
+    if path.ends_with(".git") {
+        return true;
+    }
+    let segments: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
+    let file = segments
+        .last()
+        .is_some_and(|last| extension(last).is_some());
+    let download_part = segments.iter().any(|s| {
+        matches!(
+            *s,
+            "releases" | "archive" | "raw" | "blob" | "download" | "uploads"
+        )
+    });
+    segments.len() >= 2 && !file && !download_part
+}
+
 /// Whether a list project's link is a download (a file, a release, a share) rather than a
 /// repository to clone. Looked at by its form only: nothing is asked online.
 pub(crate) fn looks_like_download(link: &str) -> bool {
@@ -1155,7 +1175,7 @@ fn head(agent: &ureq::Agent, url: &str) -> Result<Head, String> {
         url: url.to_owned(),
         ..Head::default()
     };
-    match agent.head(url).call() {
+    match agent.head(url).timeout(Duration::from_secs(10)).call() {
         Ok(response) => read_headers(&mut head, &response),
         Err(ureq::Error::Status(code @ (401 | 403 | 404 | 410), response)) => {
             // Some file hosts refuse HEAD only: the GET below says for sure.
@@ -1169,6 +1189,7 @@ fn head(agent: &ureq::Agent, url: &str) -> Result<Head, String> {
     let response = agent
         .get(url)
         .set("Range", "bytes=0-1023")
+        .timeout(Duration::from_secs(30))
         .call()
         .map_err(request_error)?;
     let status = response.status();
@@ -1405,6 +1426,11 @@ pub(crate) fn probe(
     }
     let url = direct(&given);
     let agent = agent();
+    // Any host may serve Git (a self-hosted Gitea, say), and its web page may not answer at
+    // all: ask the smart-HTTP endpoint first, before reading the page as a download.
+    if repo_shaped(&given) && serves_git(&agent, &given) {
+        return Ok(Probed::Git);
+    }
     let host = given
         .host_str()
         .unwrap_or_default()
@@ -1725,6 +1751,19 @@ mod tests {
             drive("https://example.com/a.zip"),
             "https://example.com/a.zip"
         );
+    }
+
+    #[test]
+    fn a_repository_page_is_recognized_on_any_host() {
+        let shaped = |link: &str| repo_shaped(&Url::parse(link).unwrap());
+        assert!(shaped("https://git.larpcity.xyz/larpcity/larp"));
+        assert!(shaped("https://git.larpcity.xyz/larpcity/larp.git"));
+        assert!(shaped("https://example.org/owner/project/tree/main/mod"));
+        assert!(!shaped("https://example.org/"));
+        assert!(!shaped("https://example.org/owner/project/releases"));
+        assert!(!shaped(
+            "https://example.org/owner/project/archive/main.zip"
+        ));
     }
 
     #[test]

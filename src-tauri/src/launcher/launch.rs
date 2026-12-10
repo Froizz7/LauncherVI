@@ -12,6 +12,8 @@ pub(crate) struct Job {
     pub(crate) dev_live: Option<crate::dev_run::LiveLog>,
     /// A test harness run (Kind::Harness): the scenario's watch over the game's own start.
     pub(crate) harness: Option<Arc<crate::harness::Live>>,
+    /// Install stopped after downloading the source, for the developer to read it first.
+    pub(crate) review_ready: bool,
     /// The last harness run's verdict, and its file once written.
     pub(crate) harness_verdict: Option<(crate::harness::Verdict, Option<PathBuf>)>,
     pub(crate) play_stats: Option<crate::play_stats::History>,
@@ -107,6 +109,8 @@ pub(crate) struct Launch {
     pub(crate) verbose: bool,
     /// Developer mode: the project's diagnostics build where it has one.
     pub(crate) diagnostics: bool,
+    /// Developer mode: stop after the source is downloaded, before building it.
+    pub(crate) review_before_build: bool,
     pub(crate) external_console: Option<bool>,
     pub(crate) engine_override: Option<String>,
 }
@@ -473,6 +477,8 @@ pub(crate) enum Kind {
     Harness(Box<crate::harness::Scenario>),
     /// Open the project's own launcher, fetching it from the release first (own_launcher.rs).
     OwnLauncher,
+    /// Run Darner's own download command (`get-dlss` or `get-fsr`) on a Darner build.
+    DarnerTool(String),
 }
 
 /// Whether `name` is a branch a player may build: letters, digits and `._/-`, in git's

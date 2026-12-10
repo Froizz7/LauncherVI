@@ -842,6 +842,7 @@ fn with_app(cmd: Cmd, json: bool) -> i32 {
                 keep_log_history: keep,
                 verbose_builds: verbose,
                 diagnostics_builds: diag,
+                review_before_build: None,
             }) {
                 return fail(FAILURE, &error, json);
             }

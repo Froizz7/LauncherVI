@@ -150,7 +150,7 @@ export default {
     project: "项目",
   },
   portwatch: {
-    title: "移植状态",
+    title: "构建排行榜",
     updated: "更新于 {date}",
     topAverage: "前三名平均：{score}%",
     error: "无法加载 PortWatch VI。",

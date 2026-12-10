@@ -365,7 +365,8 @@ pub(crate) fn runtime_tools_view(
     let logs_dir = home.join("logs");
     let crashes = crashes_log_file();
     let shared = shared_status(ws);
-    let mfg_ready = home.join("mfg-unlocker").join("MFGUnlocker.dll").is_file();
+    let mfg_ready = home.join("mfg-unlocker").join("MFGUnlocker.dll").is_file()
+        || home.join("mods").join("MFGUnlocker.dll").is_file();
     let settings_exists = home.join("victory-settings.txt").is_file();
 
     let mut logs = Vec::new();

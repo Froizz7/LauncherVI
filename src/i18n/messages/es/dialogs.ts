@@ -197,6 +197,7 @@ export default {
     ready: "Listo",
     missingFiles: "Faltan archivos",
     noFolder: "Ninguna carpeta seleccionada",
+    useFolder: "Usar esta carpeta",
     chapterSave: "Partida de capítulo",
     chapterSaveLabel: "Partida de capítulo:",
     import: "Importar",

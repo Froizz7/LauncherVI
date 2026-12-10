@@ -44,7 +44,12 @@ export function App() {
   // (a dialog keeps them), B goes back, X plays, Y plays safely.
   useGamepadNavigation({
     enabled: Boolean(snap) && uiMode !== "simple",
-    onBack: () => useStore.getState().goBack(),
+    onBack: () => {
+      const state = useStore.getState()
+      // B closes the open dialog first, as in the Essential UI; then it goes back a page.
+      if (state.dialog) state.open(null)
+      else state.goBack()
+    },
     onShoulder: (dir) => {
       const state = useStore.getState()
       if (state.dialog) return
@@ -52,6 +57,7 @@ export function App() {
       const index = views.indexOf(state.view)
       state.setView(views[(index + dir + views.length) % views.length])
     },
+    onMenu: () => window.dispatchEvent(new Event("launcher://command-palette")),
     onPlay: () => {
       const state = useStore.getState()
       if (!state.snap) return
@@ -99,7 +105,7 @@ export function App() {
   }, [snap, t])
 
   useEffect(() => {
-    if (!snap) return
+    if (!snap || !snap.notice_accepted) return
     if (!snap.files.chosen && !allProjects(snap).some((p) => p.installed)) {
       if (!localStorage.getItem("launchervi.quickSetupPrompted")) {
         localStorage.setItem("launchervi.quickSetupPrompted", "1")

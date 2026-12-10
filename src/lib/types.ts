@@ -752,6 +752,7 @@ export interface DeveloperView {
   keep_log_history: boolean
   verbose_builds: boolean
   diagnostics_builds: boolean
+  review_before_build: boolean
   logs_dir: string
   kit_dir: string | null
   tools: DevToolView[]
@@ -833,7 +834,7 @@ export type Action =
   | { type: "addon_set"; repo: string; id: string; on: boolean; confirmed?: boolean }
   | { type: "set_addon"; repo: string; id: string; on: boolean; confirmed: boolean }
   | { type: "set_agent_access"; enabled: boolean }
-  | { type: "set_developer"; developer_mode?: boolean; keep_log_history?: boolean; verbose_builds?: boolean; diagnostics_builds?: boolean }
+  | { type: "set_developer"; developer_mode?: boolean; keep_log_history?: boolean; verbose_builds?: boolean; diagnostics_builds?: boolean; review_before_build?: boolean }
   | { type: "install_dev_tool"; id: string }
   | { type: "dev_run"; repo: string }
   | { type: "harness_run"; repo: string; scenario: string; minutes?: number }
@@ -1000,6 +1001,8 @@ export type Action =
   | { type: "get_mod_config"; mod_id: string; runtime?: string }
   | { type: "set_mod_config"; mod_id: string; values: Record<string, string>; runtime?: string }
   | { type: "install_mod_framework"; framework: "viper" | "scripthook-vi"; repo?: string }
+  | { type: "install_runner_tool"; tool: "mfg-unlocker" | "worldsmith-trainer"; runtime?: string }
+  | { type: "darner_tool"; repo: string; command: "get-dlss" | "get-fsr" }
   | { type: "install_launchervi_mod"; file?: string; runtime?: string }
   | { type: "send_job_input"; text: string }
   | { type: "mod_catalog"; refresh?: boolean }

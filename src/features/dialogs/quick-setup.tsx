@@ -66,6 +66,13 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
   const [xboxFolder, setXboxFolder] = useState<string | null>(null)
   const [bundledSaves, setBundledSaves] = useState<{ id: string; label: string; bytes: number }[]>([])
   const [pickedBundled, setPickedBundled] = useState("")
+  // The game folder as typed, applied on "Use this folder" or Enter; it follows the setting.
+  const [gameDir, setGameDir] = useState(s.game_dir)
+  useEffect(() => setGameDir(s.game_dir), [s.game_dir])
+  const applyGameDir = () => {
+    const path = gameDir.trim()
+    if (path && path !== s.game_dir) void run({ type: "set_game_dir", path })
+  }
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -256,31 +263,22 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                 </div>
                 {snap.files.ok && <CheckCircle2 className="size-5 shrink-0 text-ok" />}
               </div>
-              {bundledSaves.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-fill-1 p-3">
-                <span className="text-caption font-medium text-fg-2">{t("dialogs.quickSetup.chapterSaveLabel")}</span>
-                <Select
-                  label={t("dialogs.quickSetup.chapterSave")}
-                  value={pickedBundled}
-                  onChange={setPickedBundled}
-                  options={bundledSaves.map((bs) => ({ value: bs.id, label: bs.label }))}
-                  className="h-8 min-w-[200px] flex-1"
-                />
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={!pickedBundled}
-                  onClick={async () => {
-                    const name = await run<string>({ type: "import_bundled_save", id: pickedBundled })
-                    if (name) toast.success(name)
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  value={gameDir}
+                  onChange={(e) => setGameDir(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") applyGameDir()
                   }}
-                >
-                  <Download /> {t("dialogs.quickSetup.import")}
+                  placeholder={EXAMPLE_GAME_DIR}
+                  aria-label={t("dialogs.quickSetup.gameFolder")}
+                  className="min-w-[220px] flex-1 font-mono text-caption"
+                />
+                <Button size="sm" variant="secondary" disabled={!gameDir.trim() || gameDir.trim() === s.game_dir} onClick={applyGameDir}>
+                  {t("dialogs.quickSetup.useFolder")}
                 </Button>
               </div>
-            )}
-
-            <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="secondary" disabled={snap.files.searching} onClick={() => void run({ type: "find_game_files" })}>
                   {snap.files.searching ? <Spinner /> : <Search />} {t("dialogs.quickSetup.autoDetect")}
                 </Button>
@@ -289,7 +287,10 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                   variant="ghost"
                   onClick={async () => {
                     const d = await pickFolder(t("legacy.chooseGameFolder"))
-                    if (d) void run({ type: "set_game_dir", path: d })
+                    if (d) {
+                      setGameDir(d)
+                      void run({ type: "set_game_dir", path: d })
+                    }
                   }}
                 >
                   <FolderOpen /> {t("legacy.browse")}
@@ -420,31 +421,7 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
 
             {buildTab === "link" && (
               <div className="space-y-3 rounded-lg border border-line bg-fill-1 p-4">
-                {bundledSaves.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-fill-1 p-3">
-                <span className="text-caption font-medium text-fg-2">{t("dialogs.quickSetup.chapterSaveLabel")}</span>
-                <Select
-                  label={t("dialogs.quickSetup.chapterSave")}
-                  value={pickedBundled}
-                  onChange={setPickedBundled}
-                  options={bundledSaves.map((bs) => ({ value: bs.id, label: bs.label }))}
-                  className="h-8 min-w-[200px] flex-1"
-                />
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={!pickedBundled}
-                  onClick={async () => {
-                    const name = await run<string>({ type: "import_bundled_save", id: pickedBundled })
-                    if (name) toast.success(name)
-                  }}
-                >
-                  <Download /> {t("dialogs.quickSetup.import")}
-                </Button>
-              </div>
-            )}
-
-            <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Input
                     value={link}
                     onChange={(e) => {
@@ -695,7 +672,7 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
               </div>
             </div>
 
-            {bundledSaves.length > 0 && (
+            {bundledSaves.length > 0 && installedBuilds.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-fill-1 p-3">
                 <span className="text-caption font-medium text-fg-2">{t("dialogs.quickSetup.chapterSaveLabel")}</span>
                 <Select

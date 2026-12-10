@@ -126,7 +126,7 @@ export function DashboardView() {
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "linear-gradient(90deg, rgb(8 12 20 / 0.92) 0%, rgb(8 12 20 / 0.65) 52%, rgb(8 12 20 / 0.25) 100%), linear-gradient(180deg, transparent 40%, rgb(8 12 20 / 0.88) 100%)",
+                "linear-gradient(90deg, rgb(14 14 17 / 0.94) 0%, rgb(14 14 17 / 0.7) 52%, rgb(14 14 17 / 0.35) 100%), linear-gradient(180deg, transparent 40%, rgb(14 14 17 / 0.9) 100%)",
             }}
           />
           <div className="relative z-10 flex min-h-[210px] flex-col justify-between gap-5 p-7">

@@ -1,6 +1,7 @@
 //! Project folders on disk: repo dirs, build workspaces, flavours and the repo state.
 
 use super::*;
+use std::io::BufRead;
 
 pub(crate) fn repo_dir(repo: &str) -> PathBuf {
     workspace().join("repos").join(slug(repo))
@@ -440,6 +441,86 @@ pub(crate) fn open_own_launcher(
             start_elevated_detached(command, launcher_name(&program.to_string_lossy()))
         }
         Err(error) => Err(format!("Could not open {}: {error}", program.display())),
+    }
+}
+
+/// Runs Darner's own download command (`get-dlss` or `get-fsr`) from the build's program
+/// folder, its output going to the job log as it comes.
+pub(crate) fn darner_tool(
+    job: &Arc<Mutex<Job>>,
+    ctx: &Ctx,
+    p: &Project,
+    command: &str,
+) -> Result<(), String> {
+    if !matches!(command, "get-dlss" | "get-fsr") {
+        return Err(format!("Unknown Darner command: {command}"));
+    }
+    let exe = project_exe(p)?;
+    if !is_darner_project(p, Some(&exe)) {
+        return Err(String::from(msg_str!(
+            "This project is not a Darner build: its Darner tools are not there."
+        )));
+    }
+    let dir = exe
+        .parent()
+        .map_or_else(|| target_dir(&p.repo), Path::to_path_buf);
+    stage(job, ctx, &msg!("Running Darner {command}"));
+    let mut run = Command::new(&exe);
+    run.arg(command)
+        .current_dir(&dir)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    hide_window(&mut run);
+    let mut child = run
+        .spawn()
+        .map_err(|error| format!("Could not run {}: {error}", exe.display()))?;
+    {
+        let mut j = job.lock().unwrap();
+        j.pid = Some(child.id());
+        j.stoppable = true;
+        j.log.push(format!("$ {} {command}", exe.display()));
+    }
+    ctx.request_repaint();
+    // stderr on its own thread, stdout here: a full pipe would block the program.
+    let stderr = child.stderr.take();
+    let err_job = job.clone();
+    let err_ctx = ctx.clone();
+    let err_reader = std::thread::spawn(move || {
+        let Some(stderr) = stderr else {
+            return;
+        };
+        for line in std::io::BufReader::new(stderr)
+            .lines()
+            .map_while(|line| line.ok())
+        {
+            err_job.lock().unwrap().log.push(line);
+            err_ctx.request_repaint();
+        }
+    });
+    if let Some(stdout) = child.stdout.take() {
+        for line in std::io::BufReader::new(stdout)
+            .lines()
+            .map_while(|line| line.ok())
+        {
+            job.lock().unwrap().log.push(line);
+            ctx.request_repaint();
+        }
+    }
+    let _ = err_reader.join();
+    let status = child.wait().map_err(|error| error.to_string())?;
+    {
+        let mut j = job.lock().unwrap();
+        j.pid = None;
+        j.stoppable = false;
+    }
+    if job.lock().unwrap().stopped {
+        return Ok(());
+    }
+    if status.success() {
+        Ok(())
+    } else {
+        Err(msg!("Darner {command} ended with {status}."))
     }
 }
 

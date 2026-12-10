@@ -163,6 +163,11 @@ pub(crate) enum Action {
     OpenOwnLauncher {
         repo: String,
     },
+    /// Run one of Darner's own download commands on a Darner build: `get-dlss` or `get-fsr`.
+    DarnerTool {
+        repo: String,
+        command: String,
+    },
     /// Check the installed build for known problems, fix what can be fixed and verify it.
     Fix {
         repo: String,
@@ -291,6 +296,8 @@ pub(crate) enum Action {
         verbose_builds: Option<bool>,
         #[serde(default)]
         diagnostics_builds: Option<bool>,
+        #[serde(default)]
+        review_before_build: Option<bool>,
     },
     /// The community benchmark's issue for one recorded session (bench.rs): the payload and
     /// the link. Nothing is sent; the window opens the link.
@@ -687,6 +694,13 @@ pub(crate) enum Action {
         framework: String,
         #[serde(default)]
         repo: Option<String>,
+    },
+    /// Downloads a runner tool (`mfg-unlocker` or `worldsmith-trainer`) into the mods folder
+    /// of `runtime` (victory, darner or larp).
+    InstallRunnerTool {
+        tool: String,
+        #[serde(default)]
+        runtime: Option<String>,
     },
     /// Downloads and installs one or all mods from `Froizz7/mod-launchervi` into the runtime's mods folder.
     InstallLauncherviMod {
@@ -1116,6 +1130,17 @@ impl App {
                 self.start(&ctx, p, Kind::OwnLauncher);
                 Value::Null
             }
+            Action::DarnerTool { repo, command } => {
+                if !matches!(command.as_str(), "get-dlss" | "get-fsr") {
+                    return Err(format!("Unknown Darner command: {command}"));
+                }
+                let p = self.project(&repo)?;
+                if self.job_running().0 {
+                    return Err(msg_str!("Wait for the current job to finish.").into());
+                }
+                self.start(&ctx, p, Kind::DarnerTool(command));
+                Value::Null
+            }
             Action::Rollback { repo } => {
                 let p = self.project(&repo)?;
                 if self.job_running().0 {
@@ -1365,6 +1390,7 @@ impl App {
                 keep_log_history,
                 verbose_builds,
                 diagnostics_builds,
+                review_before_build,
             } => {
                 if let Some(on) = developer_mode {
                     self.saved.developer_mode = on;
@@ -1382,6 +1408,9 @@ impl App {
                 }
                 if let Some(v) = diagnostics_builds {
                     self.saved.diagnostics_builds = v;
+                }
+                if let Some(v) = review_before_build {
+                    self.saved.review_before_build = v;
                 }
                 Value::Null
             }
@@ -3026,6 +3055,11 @@ impl App {
                     .unwrap_or_else(|| workspace().join("tools").join(&framework));
                 let res = crate::mods::install_framework(&framework, &dest)?;
                 let _ = open_folder(&dest);
+                json!(res)
+            }
+            Action::InstallRunnerTool { tool, runtime } => {
+                let folder = crate::mods::runtime_folder(runtime.as_deref()).ok_or(NO_MODS)?;
+                let res = crate::mods::install_framework(&tool, &folder)?;
                 json!(res)
             }
             Action::InstallLauncherviMod { file, runtime } => {

@@ -331,5 +331,12 @@
   "This project's code uses Windows-only libraries (windows_sys), so it cannot be built on Linux. The launcher builds VIctory projects for Windows and plays them through Proton, but this one is not a VIctory build.": "此项目的代码使用了仅限 Windows 的库（windows_sys），因此无法在 Linux 上编译。启动器会将 VIctory 项目编译为 Windows 程序并通过 Proton 运行，但此项目不是 VIctory 版本。",
   "Building this project for Windows needs the MinGW cross linker (x86_64-w64-mingw32-gcc), which is not installed. Install it with your system's packages, then press Install again: gcc-mingw-w64-x86-64 on Debian and Ubuntu, mingw-w64-gcc on Arch, mingw64-gcc on Fedora, mingw64-cross-gcc on openSUSE.": "为 Windows 编译此项目需要 MinGW 交叉链接器（x86_64-w64-mingw32-gcc），但它没有安装。请用系统的软件包安装它，然后再次按“安装”：Debian 和 Ubuntu 上为 gcc-mingw-w64-x86-64，Arch 上为 mingw-w64-gcc，Fedora 上为 mingw64-gcc，openSUSE 上为 mingw64-cross-gcc。",
   "Enter http://host:port.": "请输入 http://主机:端口 格式的地址。",
-  "Only http and https links can be tried.": "只能测试 http 和 https 链接。"
+  "Only http and https links can be tried.": "只能测试 http 和 https 链接。",
+  "Darner tool finished": "Darner 工具已完成",
+  "Darner {command} ended with {status}.": "Darner {command} 以 {status} 结束。",
+  "Running Darner {command}": "正在运行 Darner {command}",
+  "The Darner tool failed (see the log)": "Darner 工具失败（请查看日志）",
+  "This project is not a Darner build: its Darner tools are not there.": "此项目不是 Darner 构建：没有 Darner 工具。",
+  "{name} is not a Windows DLL.": "{name} 不是 Windows DLL。",
+  "Source ready: review it, then press Install again to build": "源码已就绪：审阅后，再按一次安装即可构建。"
 }

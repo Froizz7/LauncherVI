@@ -207,6 +207,7 @@ pub(crate) fn test_launch(dir: PathBuf) -> Launch {
         warm_first: false,
         pipelines: false,
         ingame_bar: false,
+        review_before_build: false,
         bar_scale: 0,
         bar_offset: None,
         safe_launch: false,

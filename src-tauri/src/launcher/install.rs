@@ -14,6 +14,20 @@ pub(crate) fn rust_install_file(repo: &str) -> PathBuf {
     target_dir(repo).join("mandyhub-rust.json")
 }
 
+/// The commit Install last stopped at, in Developer mode's review before build.
+const REVIEW_MARKER: &str = "review-before-build.txt";
+
+/// The commit the source folder is at, or None when it is not a Git folder (a source ZIP).
+fn source_commit(dir: &Path) -> Option<String> {
+    let mut c = tools::git();
+    c.args(["rev-parse", "HEAD"]).current_dir(dir);
+    hide_window(&mut c);
+    c.output()
+        .ok()
+        .filter(|out| out.status.success())
+        .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_owned())
+}
+
 pub(crate) fn record_rust_install(repo: &str, install: &RustInstall) -> Result<(), String> {
     let marker = rust_install_file(repo);
     let temporary = marker.with_extension("tmp");
@@ -382,6 +396,20 @@ pub(crate) fn install(
                 });
             }
             Ok(_) => {}
+        }
+    }
+    // Developer mode's review before build: the source is in place, and the build waits for a
+    // second press so it can be read first. The marker holds the commit already reviewed, so
+    // pressing Install again on the same source builds it; a new download is reviewed again.
+    if l.review_before_build {
+        let head = source_commit(&dir).unwrap_or_default();
+        let target = target_dir(&p.repo);
+        let reviewed = std::fs::read_to_string(target.join(REVIEW_MARKER)).unwrap_or_default();
+        if !head.is_empty() && reviewed.trim() != head {
+            let _ = std::fs::create_dir_all(&target)
+                .and_then(|()| std::fs::write(target.join(REVIEW_MARKER), &head));
+            job.lock().unwrap().review_ready = true;
+            return Ok(());
         }
     }
     stage(

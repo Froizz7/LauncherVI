@@ -370,12 +370,19 @@ pub(crate) struct FrameworkInstall {
     pub files: usize,
 }
 
-/// Downloads and extracts the latest GitHub release ZIP of a modding framework
-/// (`viper` or `scripthook-vi`) into `dest_dir`.
+/// Downloads a runner tool or modding framework into `dest_dir`:
+/// - `viper` or `scripthook-vi`: the latest GitHub release ZIP of the framework;
+/// - `mfg-unlocker`: `MFGUnlocker.dll` from dashdogy/MFG-Unlocker's newest release;
+/// - `worldsmith-trainer`: `worldsmith.dll` from WorldSmith/WorldSmithTrainerVI's newest release.
 pub(crate) fn install_framework(
     framework: &str,
     dest_dir: &Path,
 ) -> Result<FrameworkInstall, String> {
+    match framework {
+        "mfg-unlocker" => return install_mfg_unlocker(dest_dir),
+        "worldsmith-trainer" => return install_worldsmith_trainer(dest_dir),
+        _ => {}
+    }
     let (repo, label) = match framework {
         "viper" => ("viper-community/viper", "VIper"),
         "scripthook-vi" => ("modpapi/scripthook-vi", "ScriptHook VI"),
@@ -465,6 +472,132 @@ pub(crate) fn install_framework(
         dest: dest_dir.display().to_string(),
         files,
     })
+}
+
+/// The release API of MFG Unlocker (dashdogy/MFG-Unlocker): the newest release.
+const MFG_API: &str = "https://api.github.com/repos/dashdogy/MFG-Unlocker/releases/latest";
+const MFG_DLL: &str = "MFGUnlocker.dll";
+/// The release API of World Smith Trainer VI (a Gitea host, not GitHub).
+const WORLDSMITH_API: &str =
+    "https://git.gtahub.st/api/v1/repos/WorldSmith/WorldSmithTrainerVI/releases/latest";
+const WORLDSMITH_DLL: &str = "worldsmith.dll";
+
+/// Downloads `MFGUnlocker.dll` from the newest MFG Unlocker release ZIP into `dest_dir`.
+fn install_mfg_unlocker(dest_dir: &Path) -> Result<FrameworkInstall, String> {
+    use std::io::Read as _;
+
+    let raw = crate::github::get(MFG_API, 2 * 1024 * 1024)
+        .map_err(|e| format!("Could not read the MFG Unlocker release: {e:?}"))?;
+    let json: serde_json::Value =
+        serde_json::from_slice(&raw).map_err(|e| format!("Invalid MFG Unlocker JSON: {e}"))?;
+    let tag = json["tag_name"].as_str().unwrap_or("latest").to_owned();
+    let url = json["assets"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|a| Some((a["name"].as_str()?, a["browser_download_url"].as_str()?)))
+        .find(|(name, _)| {
+            let low = name.to_ascii_lowercase();
+            low.starts_with("mfgunlocker") && low.ends_with(".zip")
+        })
+        .map(|(_, url)| url.to_owned())
+        .ok_or_else(|| format!("No MFGUnlocker .zip asset found in release {tag}."))?;
+    let mut zip_bytes = Vec::new();
+    crate::download::agent()
+        .get(&url)
+        .call()
+        .map_err(|e| format!("Download failed for MFG Unlocker: {e}"))?
+        .into_reader()
+        .take(64 * 1024 * 1024)
+        .read_to_end(&mut zip_bytes)
+        .map_err(|e| format!("Could not read the MFG Unlocker archive: {e}"))?;
+    let dll = zip_member(zip_bytes, MFG_DLL)?;
+    keep_dll(dest_dir, MFG_DLL, &dll)?;
+    Ok(FrameworkInstall {
+        framework: "mfg-unlocker".to_owned(),
+        tag,
+        dest: dest_dir.display().to_string(),
+        files: 1,
+    })
+}
+
+/// Downloads `worldsmith.dll` from the newest World Smith Trainer VI release into `dest_dir`.
+fn install_worldsmith_trainer(dest_dir: &Path) -> Result<FrameworkInstall, String> {
+    use std::io::Read as _;
+
+    let mut raw = Vec::new();
+    crate::download::agent()
+        .get(WORLDSMITH_API)
+        .call()
+        .map_err(|e| format!("Could not read the World Smith Trainer VI release: {e}"))?
+        .into_reader()
+        .take(2 * 1024 * 1024)
+        .read_to_end(&mut raw)
+        .map_err(|e| format!("Could not read the World Smith Trainer VI release: {e}"))?;
+    let json: serde_json::Value =
+        serde_json::from_slice(&raw).map_err(|e| format!("Invalid World Smith JSON: {e}"))?;
+    let tag = json["tag_name"].as_str().unwrap_or("latest").to_owned();
+    let url = json["assets"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|a| Some((a["name"].as_str()?, a["browser_download_url"].as_str()?)))
+        .find(|(name, _)| name.eq_ignore_ascii_case(WORLDSMITH_DLL))
+        .map(|(_, url)| url.to_owned())
+        .ok_or_else(|| format!("The World Smith release {tag} has no {WORLDSMITH_DLL}."))?;
+    let mut dll = Vec::new();
+    crate::download::agent()
+        .get(&url)
+        .call()
+        .map_err(|e| format!("Download failed for World Smith Trainer VI: {e}"))?
+        .into_reader()
+        .take(64 * 1024 * 1024)
+        .read_to_end(&mut dll)
+        .map_err(|e| format!("Could not read {WORLDSMITH_DLL}: {e}"))?;
+    keep_dll(dest_dir, WORLDSMITH_DLL, &dll)?;
+    Ok(FrameworkInstall {
+        framework: "worldsmith-trainer".to_owned(),
+        tag,
+        dest: dest_dir.display().to_string(),
+        files: 1,
+    })
+}
+
+/// The bytes of `wanted` in a ZIP, at any folder depth (matched by its base name, ignoring
+/// case), or why it is not there.
+fn zip_member(zip_bytes: Vec<u8>, wanted: &str) -> Result<Vec<u8>, String> {
+    use std::io::Read as _;
+
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(zip_bytes))
+        .map_err(|e| format!("Invalid ZIP holding {wanted}: {e}"))?;
+    let index = (0..archive.len())
+        .find(|i| {
+            archive.by_index(*i).ok().is_some_and(|entry| {
+                entry.name().is_ok_and(|name| {
+                    name.replace('\\', "/")
+                        .rsplit('/')
+                        .next()
+                        .is_some_and(|file| file.eq_ignore_ascii_case(wanted))
+                })
+            })
+        })
+        .ok_or_else(|| format!("The ZIP has no {wanted}."))?;
+    let mut entry = archive.by_index(index).map_err(|e| e.to_string())?;
+    let mut bytes = Vec::new();
+    entry
+        .read_to_end(&mut bytes)
+        .map_err(|e| format!("Could not read {wanted}: {e}"))?;
+    Ok(bytes)
+}
+
+/// Writes a Windows DLL into `dest_dir` under its own name, after checking it is one.
+fn keep_dll(dest_dir: &Path, name: &str, bytes: &[u8]) -> Result<(), String> {
+    if bytes.len() < 2 || &bytes[..2] != b"MZ" {
+        return Err(msg!("{name} is not a Windows DLL."));
+    }
+    std::fs::create_dir_all(dest_dir)
+        .map_err(|e| format!("Could not create {}: {e}", dest_dir.display()))?;
+    std::fs::write(dest_dir.join(name), bytes).map_err(|e| format!("Could not write {name}: {e}"))
 }
 
 /// Downloads and installs one or all mods from `Froizz7/mod-launchervi` into `dest_dir`.
@@ -899,6 +1032,26 @@ mod tests {
             .unwrap();
         assert_eq!(stem_conflict.winner, "alpha.asi");
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_zip_member_is_found_at_any_depth_and_case() {
+        use std::io::Write as _;
+
+        let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        let options = zip::write::SimpleFileOptions::default();
+        writer.start_file("readme.txt", options).unwrap();
+        writer.write_all(b"hi").unwrap();
+        writer
+            .start_file("bin/x64/mfgunlocker.DLL", options)
+            .unwrap();
+        writer.write_all(b"MZ mod").unwrap();
+        let bytes = writer.finish().unwrap().into_inner();
+        assert_eq!(
+            zip_member(bytes.clone(), "MFGUnlocker.dll").unwrap(),
+            b"MZ mod"
+        );
+        assert!(zip_member(bytes, "missing.dll").is_err());
     }
 
     #[test]

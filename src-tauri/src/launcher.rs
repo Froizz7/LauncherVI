@@ -633,6 +633,7 @@ impl App {
             log_history: self.saved.developer() && self.saved.keep_log_history,
             verbose: self.saved.developer() && self.saved.verbose_builds,
             diagnostics: self.saved.developer() && self.saved.diagnostics_builds,
+            review_before_build: self.saved.developer() && self.saved.review_before_build,
             external_console: settings.and_then(|s| s.external_console),
             engine_override: self
                 .saved
@@ -671,6 +672,7 @@ impl App {
                 Kind::DevRun => play(&job, &ctx, &p, &mut launch, &saves::LaunchSave::Continue),
                 Kind::Harness(scenario) => harness_run(&job, &ctx, &p, &mut launch, scenario),
                 Kind::OwnLauncher => open_own_launcher(&job, &ctx, &p),
+                Kind::DarnerTool(command) => darner_tool(&job, &ctx, &p, command),
             };
             {
                 let mut j = job.lock().unwrap();
@@ -678,6 +680,14 @@ impl App {
                 j.stoppable = false;
                 match r {
                     _ if j.stopped => j.stage = msg_str!("Stopped").into(),
+                    // Developer mode's review before build: the source is downloaded, and the
+                    // next press builds it.
+                    Ok(()) if j.review_ready => {
+                        j.review_ready = false;
+                        j.stage =
+                            msg_str!("Source ready: review it, then press Install again to build")
+                                .into();
+                    }
                     Ok(()) => {
                         if kind == Kind::Uninstall && p.archive_exe.is_some() {
                             j.removed_archive = Some(p.repo.clone());
@@ -707,6 +717,7 @@ impl App {
                             Kind::OwnLauncher => {
                                 msg_str!("The project's own launcher is open").into()
                             }
+                            Kind::DarnerTool(_) => msg_str!("Darner tool finished").into(),
                         }
                     }
                     Err(e) => {
@@ -731,6 +742,9 @@ impl App {
                                 "The project's own launcher could not be opened (see the log)"
                             )
                             .into(),
+                            Kind::DarnerTool(_) => {
+                                msg_str!("The Darner tool failed (see the log)").into()
+                            }
                             _ => msg_str!("Failed").into(),
                         };
                         j.log.push(format!("ERROR: {e}"));

@@ -156,7 +156,7 @@ export default {
     project: "プロジェクト",
   },
   portwatch: {
-    title: "ポート状況",
+    title: "ビルドランキング",
     updated: "{date} に更新",
     topAverage: "トップ3平均: {score}%",
     error: "PortWatch VI を読み込めませんでした。",

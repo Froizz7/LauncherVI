@@ -385,6 +385,17 @@ export function ToolsView() {
                   <p className="mt-1 text-caption text-fg-3">
                     {runtime.mfg_ready ? tr("system.mfgReady") : tr("system.mfgOptional")}
                   </p>
+                  {!runtime.mfg_ready && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="mt-2 w-full"
+                      disabled={busy}
+                      onClick={() => void run({ type: "install_runner_tool", tool: "mfg-unlocker", runtime: "victory" }).then(() => refreshRuntime())}
+                    >
+                      <Download /> {tr("common.install")}
+                    </Button>
+                  )}
                 </div>
               </div>
             )}

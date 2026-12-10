@@ -169,5 +169,12 @@
   "{name} sent something unreadable: {error}.": "{name} が読み取れないデータを送信しました: {error}。",
   "{name}'s list has no projects.": "{name} のリストにはプロジェクトがありません。",
   "Enter http://host:port.": "http://ホスト:ポート の形式で入力してください。",
-  "Only http and https links can be tried.": "試せるのは http と https のリンクだけです。"
+  "Only http and https links can be tried.": "試せるのは http と https のリンクだけです。",
+  "Darner tool finished": "Darner ツールが完了しました",
+  "Darner {command} ended with {status}.": "Darner {command} は {status} で終了しました。",
+  "Running Darner {command}": "Darner {command} を実行中",
+  "The Darner tool failed (see the log)": "Darner ツールが失敗しました（ログを参照）",
+  "This project is not a Darner build: its Darner tools are not there.": "このプロジェクトは Darner ビルドではありません。Darner ツールがありません。",
+  "{name} is not a Windows DLL.": "{name} は Windows の DLL ではありません。",
+  "Source ready: review it, then press Install again to build": "ソースの準備完了: 内容を確認してから、もう一度インストールを押すとビルドします。"
 }

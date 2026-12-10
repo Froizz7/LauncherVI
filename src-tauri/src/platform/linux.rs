@@ -129,12 +129,22 @@ pub(super) fn build_tools_installed() -> bool {
 /// The renderer used instead loses whatever it does not repaint in a transparent window, so
 /// only animated parts showed and the rest stayed white. That is why the Linux window is
 /// opaque (`tauri.linux.conf.json`); keep it so while this renderer is off.
+///
+/// The fallback renderer is also the least tested on native Wayland, and a Wayland session
+/// has XWayland: an AppImage runs as an X11 window there (CachyOS showed the window one flat
+/// grey). A player who wants native Wayland sets `GDK_BACKEND=wayland` and tries it.
 pub(super) fn avoid_blank_webview() {
     if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
         std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
     }
     if std::env::var_os("WEBKIT_DISABLE_COMPOSITING_MODE").is_none() {
         std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
+    }
+    if std::env::var_os("GDK_BACKEND").is_none()
+        && std::env::var_os("WAYLAND_DISPLAY").is_some()
+        && std::env::var_os("APPDIR").is_some()
+    {
+        std::env::set_var("GDK_BACKEND", "x11");
     }
 }
 

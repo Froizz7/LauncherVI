@@ -180,6 +180,7 @@ function snapshot(): Snapshot {
         keep_log_history: false,
         verbose_builds: false,
         diagnostics_builds: false,
+        review_before_build: false,
         logs_dir: "C:\\Users\\you\\AppData\\Local\\LauncherVI\\logs",
         kit_dir: null,
         tools: [],
@@ -262,6 +263,8 @@ async function act(a: Action): Promise<unknown> {
     case "install_tools":
       state.toolsReady = true
       break
+    case "install_runner_tool":
+      return { framework: a.tool, tag: "v1.0.0", dest: "", files: 1 }
     case "find_game_files":
     case "set_game_dir":
       state.gameDir = "D:\\Games\\Scarlett"

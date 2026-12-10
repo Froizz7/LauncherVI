@@ -81,6 +81,25 @@ function findSpatialNext(items: HTMLElement[], cur: HTMLElement | null, dx: -1 |
   return items[(idx + step + items.length) % items.length]
 }
 
+/** The nearest box around `el` that scrolls its own content, else null. */
+function scrollableAround(el: HTMLElement | null): HTMLElement | null {
+  for (let cur = el; cur; cur = cur.parentElement) {
+    const style = window.getComputedStyle(cur)
+    if (!/(auto|scroll)/.test(style.overflowY + style.overflowX)) continue
+    if (cur.scrollHeight > cur.clientHeight || cur.scrollWidth > cur.clientWidth) return cur
+  }
+  return null
+}
+
+/**
+ * The direction a stick holds: it enters at 0.55 and stays until the stick comes back
+ * under 0.35, so a stick resting near the edge does not step twice or jitter.
+ */
+export function stickDir(value: number, held: -1 | 0 | 1): -1 | 0 | 1 {
+  const threshold = held === 0 ? 0.55 : 0.35
+  return value < -threshold ? -1 : value > threshold ? 1 : 0
+}
+
 /**
  * Big Picture controller navigation (2D D-Pad / Left Stick, Right Stick scroll, A/B/X/Y, LB/RB, Start).
  */
@@ -103,6 +122,10 @@ export function useGamepadNavigation(opts: GamepadNavOptions = {}): string | nul
     let raf = 0
     let lastMove = 0
     let heldSince = 0
+    // The direction the stick holds: entered at 0.55, kept until it comes back under 0.35,
+    // so a stick resting near the edge does not step twice or jitter between moves.
+    let heldDx: -1 | 0 | 1 = 0
+    let heldDy: -1 | 0 | 1 = 0
     let prevA = false
     let prevB = false
     let prevX = false
@@ -128,12 +151,14 @@ export function useGamepadNavigation(opts: GamepadNavOptions = {}): string | nul
       setPadName((prev) => (pad ? pad.id.split("(")[0].trim() || "Controller" : prev ? null : prev))
 
       if (pad) {
-        const up = pad.buttons[12]?.pressed || (pad.axes[1] ?? 0) < -0.55
-        const down = pad.buttons[13]?.pressed || (pad.axes[1] ?? 0) > 0.55
-        const left = pad.buttons[14]?.pressed || (pad.axes[0] ?? 0) < -0.55
-        const right = pad.buttons[15]?.pressed || (pad.axes[0] ?? 0) > 0.55
-        const dx: -1 | 0 | 1 = left ? -1 : right ? 1 : 0
-        const dy: -1 | 0 | 1 = up ? -1 : down ? 1 : 0
+        const up = Boolean(pad.buttons[12]?.pressed)
+        const down = Boolean(pad.buttons[13]?.pressed)
+        const left = Boolean(pad.buttons[14]?.pressed)
+        const right = Boolean(pad.buttons[15]?.pressed)
+        const dx: -1 | 0 | 1 = left ? -1 : right ? 1 : stickDir(pad.axes[0] ?? 0, heldDx)
+        const dy: -1 | 0 | 1 = up ? -1 : down ? 1 : stickDir(pad.axes[1] ?? 0, heldDy)
+        heldDx = dx
+        heldDy = dy
 
         // One move at once, then faster while the direction is held.
         if (dx === 0 && dy === 0) {
@@ -155,12 +180,16 @@ export function useGamepadNavigation(opts: GamepadNavOptions = {}): string | nul
           }
         }
 
-        // Right stick: scrolls the page or list under the focus.
+        // Right stick: scrolls the list or page around the focused control, not the first
+        // scroller of the window (several lists and panels can be open at once).
         const ry = pad.axes[3] ?? 0
         const rx = pad.axes[2] ?? 0
         if (Math.abs(ry) > 0.3 || Math.abs(rx) > 0.3) {
-          const scroller = (document.activeElement?.closest(".overflow-y-auto, .overflow-auto") ??
-            document.querySelector(".overflow-y-auto")) as HTMLElement | null
+          const focused = document.activeElement as HTMLElement | null
+          const scroller =
+            scrollableAround(focused) ??
+            (container?.current?.querySelector<HTMLElement>(".overflow-y-auto") ??
+              document.querySelector<HTMLElement>(".overflow-y-auto"))
           scroller?.scrollBy({
             top: Math.abs(ry) > 0.3 ? ry * 8 : 0,
             left: Math.abs(rx) > 0.3 ? rx * 8 : 0,

@@ -204,6 +204,7 @@ export default {
     ready: "準備完了",
     missingFiles: "ファイルが不足",
     noFolder: "フォルダーが選択されていません",
+    useFolder: "このフォルダーを使う",
     chapterSave: "チャプターセーブ",
     chapterSaveLabel: "チャプターセーブ:",
     import: "インポート",

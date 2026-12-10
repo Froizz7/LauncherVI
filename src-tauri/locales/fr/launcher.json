@@ -331,5 +331,12 @@
   "This project's code uses Windows-only libraries (windows_sys), so it cannot be built on Linux. The launcher builds VIctory projects for Windows and plays them through Proton, but this one is not a VIctory build.": "Le code de ce projet utilise des bibliothèques propres à Windows (windows_sys), il ne peut donc pas être compilé sous Linux. Le launcher compile les projets VIctory pour Windows et les lance avec Proton, mais celui-ci n’est pas un build VIctory.",
   "Building this project for Windows needs the MinGW cross linker (x86_64-w64-mingw32-gcc), which is not installed. Install it with your system's packages, then press Install again: gcc-mingw-w64-x86-64 on Debian and Ubuntu, mingw-w64-gcc on Arch, mingw64-gcc on Fedora, mingw64-cross-gcc on openSUSE.": "Compiler ce projet pour Windows nécessite l’éditeur de liens croisé MinGW (x86_64-w64-mingw32-gcc), qui n’est pas installé. Installez-le avec les paquets de votre système, puis appuyez de nouveau sur Installer : gcc-mingw-w64-x86-64 sous Debian et Ubuntu, mingw-w64-gcc sous Arch, mingw64-gcc sous Fedora, mingw64-cross-gcc sous openSUSE.",
   "Enter http://host:port.": "Saisissez http://hôte:port.",
-  "Only http and https links can be tried.": "Seuls les liens http et https peuvent être testés."
+  "Only http and https links can be tried.": "Seuls les liens http et https peuvent être testés.",
+  "Darner tool finished": "Outil Darner terminé",
+  "Darner {command} ended with {status}.": "Darner {command} s’est terminé avec {status}.",
+  "Running Darner {command}": "Exécution de Darner {command}",
+  "The Darner tool failed (see the log)": "L’outil Darner a échoué (voir le journal)",
+  "This project is not a Darner build: its Darner tools are not there.": "Ce projet n’est pas un build Darner : ses outils Darner ne sont pas là.",
+  "{name} is not a Windows DLL.": "{name} n’est pas une DLL Windows.",
+  "Source ready: review it, then press Install again to build": "Code prêt : relisez-le, puis appuyez de nouveau sur Installer pour compiler."
 }

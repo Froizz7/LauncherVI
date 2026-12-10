@@ -151,7 +151,7 @@ export default {
     project: "Proyecto",
   },
   portwatch: {
-    title: "Estado del port",
+    title: "Clasificación de builds",
     updated: "Actualizado el {date}",
     topAverage: "Media del top 3: {score} %",
     error: "No se pudo cargar PortWatch VI.",

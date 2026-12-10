@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
-import { AlertTriangle, ArrowDown, ArrowUp, Copy, FolderOpen, GripVertical, Plus, RefreshCw, SlidersHorizontal, Trash2 } from "lucide-react"
+import { AlertTriangle, ArrowDown, ArrowUp, Copy, Download, FolderOpen, GripVertical, Plus, RefreshCw, SlidersHorizontal, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Group, Row } from "@/components/ui/group"
 import { Input } from "@/components/ui/input"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
 import { Segmented } from "@/components/ui/segmented"
+import { Select } from "@/components/ui/select"
+import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { formatBytes, type Key, useT } from "@/i18n"
 import { act, pickFile } from "@/lib/api"
-import { run, useStore } from "@/lib/store"
+import { allProjects, run, useStore } from "@/lib/store"
 
 const MOD_CFG_SCHEMAS: Record<string, { id: string; titleKey: Key; fields: { key: string; labelKey: Key; def: string }[] }> = {
   "scripthook_vi_trainer.dll": {
@@ -69,6 +71,11 @@ export function ModsGroups() {
   const [dragging, setDragging] = useState<string | null>(null)
   const [editingMod, setEditingMod] = useState<string | null>(null)
   const [cfgDraft, setCfgDraft] = useState<Record<string, string>>({})
+  const snap = useStore((s) => s.snap)!
+  const darnerProjects = allProjects(snap).filter((p) => p.installed && p.is_darner)
+  const [darnerRepo, setDarnerRepo] = useState("")
+  const [toolBusy, setToolBusy] = useState<string | null>(null)
+  const darner = darnerProjects.find((p) => p.repo === darnerRepo) ?? darnerProjects[0]
 
   useEffect(() => {
     if (!editingMod) return
@@ -125,6 +132,17 @@ export function ModsGroups() {
           ? t("mods.copiedToast", { count: String(count), from: active.label, to: toRuntime.label })
           : t("mods.alreadyToast", { from: active.label, to: toRuntime.label }),
       )
+    }
+  }
+
+  const toolEntry = (dll: string) => active.items.find((m) => m.file.toLowerCase() === dll)?.entry
+  const installTool = async (tool: "mfg-unlocker" | "worldsmith-trainer") => {
+    setToolBusy(tool)
+    try {
+      const res = await run<{ tag: string }>({ type: "install_runner_tool", tool, runtime: active.id })
+      if (res?.tag) toast.success(t("settings.mods.toolInstalled", { tag: res.tag }))
+    } finally {
+      setToolBusy(null)
     }
   }
 
@@ -276,6 +294,54 @@ export function ModsGroups() {
             </Row>
           </div>
         ))}
+      </Group>
+      <Group title={t("settings.mods.toolsTitle")} description={t("settings.mods.toolsDescription")}>
+        {(
+          [
+            ["mfg-unlocker", "mfgunlocker.dll", t("settings.mods.mfg"), t("settings.mods.mfgHint")],
+            ["worldsmith-trainer", "worldsmith.dll", t("settings.mods.worldsmith"), t("settings.mods.worldsmithHint")],
+          ] as const
+        ).map(([tool, dll, title, hint]) => {
+          const entry = toolEntry(dll)
+          return (
+            <Row key={tool} label={title} hint={hint}>
+              {entry ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => void run({ type: "mod_remove", entry, runtime: active.id }, t("settings.mods.removed", { file: dll }))}
+                >
+                  <Trash2 /> {t("settings.mods.remove")}
+                </Button>
+              ) : (
+                <Button size="sm" variant="secondary" disabled={toolBusy !== null} onClick={() => void installTool(tool)}>
+                  {toolBusy === tool ? <Spinner /> : <Download />} {t("common.install")}
+                </Button>
+              )}
+            </Row>
+          )
+        })}
+        <Row stacked label={t("settings.mods.darnerTools")} hint={t("settings.mods.darnerToolsHint")}>
+          {darnerProjects.length === 0 ? (
+            <span className="text-caption text-fg-3">{t("settings.mods.darnerMissing")}</span>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <Select
+                label={t("settings.mods.darnerTools")}
+                value={darner?.repo ?? ""}
+                onChange={setDarnerRepo}
+                options={darnerProjects.map((p) => ({ value: p.repo, label: p.name }))}
+                className="h-8 min-w-[180px]"
+              />
+              <Button size="sm" variant="secondary" disabled={snap.job.running} onClick={() => darner && void run({ type: "darner_tool", repo: darner.repo, command: "get-dlss" })}>
+                <Download /> {t("settings.mods.darnerDlss")}
+              </Button>
+              <Button size="sm" variant="secondary" disabled={snap.job.running} onClick={() => darner && void run({ type: "darner_tool", repo: darner.repo, command: "get-fsr" })}>
+                <Download /> {t("settings.mods.darnerFsr")}
+              </Button>
+            </div>
+          )}
+        </Row>
       </Group>
       {editingMod && MOD_CFG_SCHEMAS[editingMod.toLowerCase()] && (
         <Group

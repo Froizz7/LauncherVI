@@ -2,12 +2,19 @@ import { Globe, RefreshCw } from "lucide-react"
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
-import { useT } from "@/i18n"
+import { useT, intlLocale } from "@/i18n"
 import { act, openUrl } from "@/lib/api"
 import { PORTWATCH_SITE, readPortStatus, type PortStatusReport, type RaceEntry } from "@/lib/portwatch"
 
 /** Gold, silver, bronze for the podium. */
 const MEDALS = ["#fbbf24", "#cbd5e1", "#fb923c"]
+
+/** The site's timestamp in the player's language and time zone; a plain date stays readable. */
+function updatedText(value: string): string {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat(intlLocale(), { dateStyle: "medium", timeStyle: "short" }).format(date)
+}
 
 const tone = (score: number) => (score >= 90 ? "var(--color-ok)" : score >= 70 ? "var(--color-warn)" : "var(--color-bad)")
 
@@ -103,7 +110,7 @@ export function PortwatchView() {
                 <p className="text-lead font-medium text-fg">
                   {t("shell.portwatch.topAverage", { score: report.top3Average.toFixed(1) })}
                 </p>
-                {report.updatedAt && <p className="mt-1 text-caption text-fg-3">{t("shell.portwatch.updated", { date: report.updatedAt })}</p>}
+                {report.updatedAt && <p className="mt-1 text-caption text-fg-3">{t("shell.portwatch.updated", { date: updatedText(report.updatedAt) })}</p>}
               </div>
               <span className="rounded-full border border-line bg-fill-1 px-2.5 py-1 font-mono text-caption text-fg-3">
                 {report.race.length}/10

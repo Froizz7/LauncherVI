@@ -72,6 +72,8 @@ pub(crate) struct DeveloperView {
     keep_log_history: bool,
     verbose_builds: bool,
     diagnostics_builds: bool,
+    /// Install/Update stops after downloading the source, for review before the build.
+    review_before_build: bool,
     /// Where the job logs are (`<workspace>/logs`).
     logs_dir: String,
     /// The agent kit's folder once it is written (Developer mode on), else None.
@@ -613,6 +615,7 @@ impl App {
             keep_log_history: self.saved.keep_log_history,
             verbose_builds: self.saved.verbose_builds,
             diagnostics_builds: self.saved.diagnostics_builds,
+            review_before_build: self.saved.review_before_build,
             logs_dir: workspace.join("logs").display().to_string(),
             kit_dir: on
                 .then(|| crate::dev_kit::ensure(&workspace))

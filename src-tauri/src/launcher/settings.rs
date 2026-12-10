@@ -127,6 +127,10 @@ pub(crate) struct Saved {
     /// and its forks) is built with them: `--profile diag --features diagnostics`.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) diagnostics_builds: bool,
+    /// Developer mode: Install/Update stops once the source is downloaded, so it can be read
+    /// before a second press builds it. Off by default.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) review_before_build: bool,
     /// Developer mode: the agent runner in Settings › Developer (agent_runner.rs). Off by default.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) agent_runner_on: bool,

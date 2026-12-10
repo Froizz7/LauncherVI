@@ -157,7 +157,7 @@ export default {
     project: "Project",
   },
   portwatch: {
-    title: "Port status",
+    title: "Leaderboard Build",
     updated: "Updated {date}",
     topAverage: "Top 3 average: {score}%",
     error: "Couldn't load PortWatch VI.",

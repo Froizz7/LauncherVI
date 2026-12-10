@@ -197,6 +197,7 @@ export default {
     ready: "就绪",
     missingFiles: "缺少文件",
     noFolder: "未选择文件夹",
+    useFolder: "使用此文件夹",
     chapterSave: "章节存档",
     chapterSaveLabel: "章节存档：",
     import: "导入",
