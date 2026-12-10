@@ -791,7 +791,7 @@ function SimpleModsPage() {
                           <Button
                             size="sm"
                             variant="primary"
-                            disabled={installingMod !== null}
+                            disabled={installingMod !== null || !m.file}
                             onClick={async () => {
                               setInstallingMod(m.id)
                               try {

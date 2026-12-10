@@ -34,6 +34,10 @@ The launcher sets `VILAUNCHER_APPROVALS` for the MCP server. Then every changing
 error: do not call the same tool the same way again. Say what you wanted to do and why, then
 stop.
 
+The approval files protect against mistakes, not a hostile agent: the agent runs with the
+player's account and could write an answer itself. Stay within the task, and keep every change
+small and explainable.
+
 ## Approve every step automatically
 
 The player can turn on "Approve every step automatically" (with its own warning, asked each time

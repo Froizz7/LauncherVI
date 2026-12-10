@@ -370,6 +370,12 @@ pub(crate) struct FrameworkInstall {
     pub files: usize,
 }
 
+/// The most a downloaded framework or runner tool may write: a release of a few DLLs is far
+/// below this; a ZIP that expands past it is not unpacked (a full disk could corrupt saves).
+const MAX_EXTRACTED: u64 = 1024 * 1024 * 1024;
+/// The most one downloaded DLL may be (MFG Unlocker, World Smith).
+const MAX_TOOL_DLL: u64 = 64 * 1024 * 1024;
+
 /// Downloads a runner tool or modding framework into `dest_dir`:
 /// - `viper` or `scripthook-vi`: the latest GitHub release ZIP of the framework;
 /// - `mfg-unlocker`: `MFGUnlocker.dll` from dashdogy/MFG-Unlocker's newest release;
@@ -391,9 +397,9 @@ pub(crate) fn install_framework(
     let api_url = format!("https://api.github.com/repos/{repo}/releases/latest");
     let raw = crate::github::get(&api_url, 2 * 1024 * 1024).map_err(|e| match e {
         crate::github::Error::Status(404) => format!(
-            "{label} n'a pas encore de release ZIP publiée sur github.com/{repo} (compilation manuelle requise)."
+            "{label} has no release ZIP on github.com/{repo} yet (it must be built by hand)."
         ),
-        other => format!("Impossible de vérifier la release de {label} : {other:?}"),
+        other => format!("Could not check {label}'s release: {other:?}"),
     })?;
     let json: serde_json::Value =
         serde_json::from_slice(&raw).map_err(|e| format!("Invalid GitHub JSON: {e}"))?;
@@ -439,6 +445,17 @@ pub(crate) fn install_framework(
     std::fs::create_dir_all(dest_dir)
         .map_err(|e| format!("Could not create {}: {e}", dest_dir.display()))?;
 
+    // The archive's own sizes are checked before anything is written; a ZIP that lies about
+    // them is stopped again while it is read (the `take` below).
+    let planned: u64 = (0..archive.len())
+        .map(|i| archive.by_index(i).map(|entry| entry.size()).unwrap_or(0))
+        .fold(0u64, u64::saturating_add);
+    if planned > MAX_EXTRACTED {
+        return Err(format!(
+            "The {label} archive expands to more than 1 GiB: nothing was extracted."
+        ));
+    }
+    let mut remaining = MAX_EXTRACTED;
     let mut files = 0usize;
     for i in 0..archive.len() {
         let mut entry = archive
@@ -457,8 +474,11 @@ pub(crate) fn install_framework(
         }
         let mut f = std::fs::File::create(&out)
             .map_err(|e| format!("Could not write {}: {e}", out.display()))?;
-        std::io::copy(&mut entry, &mut f)
+        let written = std::io::copy(&mut std::io::Read::take(&mut entry, remaining + 1), &mut f)
             .map_err(|e| format!("Could not extract {}: {e}", out.display()))?;
+        remaining = remaining.checked_sub(written).ok_or_else(|| {
+            format!("The {label} archive expands to more than 1 GiB: extraction stopped.")
+        })?;
         files += 1;
     }
 
@@ -491,26 +511,42 @@ fn install_mfg_unlocker(dest_dir: &Path) -> Result<FrameworkInstall, String> {
     let json: serde_json::Value =
         serde_json::from_slice(&raw).map_err(|e| format!("Invalid MFG Unlocker JSON: {e}"))?;
     let tag = json["tag_name"].as_str().unwrap_or("latest").to_owned();
-    let url = json["assets"]
+    let asset = json["assets"]
         .as_array()
         .into_iter()
         .flatten()
-        .filter_map(|a| Some((a["name"].as_str()?, a["browser_download_url"].as_str()?)))
-        .find(|(name, _)| {
-            let low = name.to_ascii_lowercase();
-            low.starts_with("mfgunlocker") && low.ends_with(".zip")
+        .find(|a| {
+            a["name"].as_str().is_some_and(|name| {
+                let low = name.to_ascii_lowercase();
+                low.starts_with("mfgunlocker") && low.ends_with(".zip")
+            })
         })
-        .map(|(_, url)| url.to_owned())
         .ok_or_else(|| format!("No MFGUnlocker .zip asset found in release {tag}."))?;
+    let url = asset["browser_download_url"]
+        .as_str()
+        .ok_or_else(|| format!("The MFG Unlocker asset in release {tag} has no download link."))?;
+    // GitHub records the asset's SHA-256: it is checked when it is there.
+    let digest = asset["digest"]
+        .as_str()
+        .and_then(|digest| digest.strip_prefix("sha256:"))
+        .map(str::to_owned);
     let mut zip_bytes = Vec::new();
     crate::download::agent()
-        .get(&url)
+        .get(url)
         .call()
         .map_err(|e| format!("Download failed for MFG Unlocker: {e}"))?
         .into_reader()
-        .take(64 * 1024 * 1024)
+        .take(MAX_TOOL_DLL)
         .read_to_end(&mut zip_bytes)
         .map_err(|e| format!("Could not read the MFG Unlocker archive: {e}"))?;
+    if let Some(digest) = digest {
+        if !sha256_hex(&zip_bytes).eq_ignore_ascii_case(&digest) {
+            return Err(
+                "The MFG Unlocker download does not match GitHub's SHA-256: nothing was kept."
+                    .to_owned(),
+            );
+        }
+    }
     let dll = zip_member(zip_bytes, MFG_DLL)?;
     keep_dll(dest_dir, MFG_DLL, &dll)?;
     Ok(FrameworkInstall {
@@ -585,9 +621,25 @@ fn zip_member(zip_bytes: Vec<u8>, wanted: &str) -> Result<Vec<u8>, String> {
     let mut entry = archive.by_index(index).map_err(|e| e.to_string())?;
     let mut bytes = Vec::new();
     entry
+        .by_ref()
+        .take(MAX_TOOL_DLL + 1)
         .read_to_end(&mut bytes)
         .map_err(|e| format!("Could not read {wanted}: {e}"))?;
+    if bytes.len() as u64 > MAX_TOOL_DLL {
+        return Err(format!(
+            "{wanted} in the ZIP is larger than 64 MB: nothing was kept."
+        ));
+    }
     Ok(bytes)
+}
+
+/// A byte string's SHA-256, in lower-case hex.
+fn sha256_hex(bytes: &[u8]) -> String {
+    ring::digest::digest(&ring::digest::SHA256, bytes)
+        .as_ref()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 /// Writes a Windows DLL into `dest_dir` under its own name, after checking it is one.
@@ -627,23 +679,24 @@ pub(crate) fn install_launchervi_mods(
     let resp = crate::download::agent()
         .get(&zip_url)
         .call()
-        .map_err(|e| format!("Échec du téléchargement depuis GitHub : {e}"))?;
+        .map_err(|e| format!("Download from GitHub failed: {e}"))?;
     let mut zip_bytes = Vec::new();
     resp.into_reader()
         .take(128 * 1024 * 1024)
         .read_to_end(&mut zip_bytes)
-        .map_err(|e| format!("Impossible de lire l'archive des mods : {e}"))?;
+        .map_err(|e| format!("Could not read the mods archive: {e}"))?;
 
     let mut archive = zip::ZipArchive::new(std::io::Cursor::new(zip_bytes))
-        .map_err(|e| format!("Archive ZIP invalide : {e}"))?;
+        .map_err(|e| format!("Invalid mods ZIP archive: {e}"))?;
     std::fs::create_dir_all(dest_dir)
-        .map_err(|e| format!("Impossible de créer {} : {e}", dest_dir.display()))?;
+        .map_err(|e| format!("Could not create {}: {e}", dest_dir.display()))?;
 
+    let mut remaining = MAX_EXTRACTED;
     let mut installed = Vec::new();
     for i in 0..archive.len() {
         let mut entry = archive
             .by_index(i)
-            .map_err(|e| format!("Erreur lecture ZIP : {e}"))?;
+            .map_err(|e| format!("ZIP entry error: {e}"))?;
         if entry.is_dir() {
             continue;
         }
@@ -663,9 +716,12 @@ pub(crate) fn install_launchervi_mods(
         }
         let out = dest_dir.join(&name);
         let mut f = std::fs::File::create(&out)
-            .map_err(|e| format!("Impossible d'écrire {} : {e}", out.display()))?;
-        std::io::copy(&mut entry, &mut f)
-            .map_err(|e| format!("Impossible d'extraire {} : {e}", out.display()))?;
+            .map_err(|e| format!("Could not write {}: {e}", out.display()))?;
+        let written = std::io::copy(&mut std::io::Read::take(&mut entry, remaining + 1), &mut f)
+            .map_err(|e| format!("Could not extract {}: {e}", out.display()))?;
+        remaining = remaining.checked_sub(written).ok_or_else(|| {
+            "The mods archive expands to more than 1 GiB: extraction stopped.".to_owned()
+        })?;
         let off = dest_dir.join(format!("{name}{OFF}"));
         if off.is_file() {
             let _ = std::fs::remove_file(off);
@@ -675,8 +731,8 @@ pub(crate) fn install_launchervi_mods(
 
     if installed.is_empty() {
         return Err(match file_filter {
-            Some(target) => format!("{target} introuvable dans l'archive GitHub."),
-            None => "Aucun fichier .dll trouvé dans l'archive GitHub.".to_owned(),
+            Some(target) => format!("{target} is not in the GitHub archive."),
+            None => "No .dll file was found in the GitHub archive.".to_owned(),
         });
     }
     Ok(installed)

@@ -3,13 +3,14 @@ import { Check, Download, FolderOpen, Plus, RefreshCw, Trash2 } from "lucide-rea
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { GitHubIcon } from "@/components/art/smooth-backdrop"
 import { act, openUrl } from "@/lib/api"
 import { formatBytes } from "@/lib/format"
 import { useT } from "@/i18n"
-import { run } from "@/lib/store"
+import { allProjects, run, useStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import type { CatalogMod, ModEntry } from "@/lib/types"
 import type { ModCatalogState } from "../use-mod-catalog"
@@ -107,6 +108,24 @@ export function ModsSection({
   setInstallingMod,
 }: ModsSectionProps) {
   const t = useT()
+  const snap = useStore((s) => s.snap)!
+  const darnerProjects = allProjects(snap).filter((p) => p.installed && p.is_darner)
+  const [darnerRepo, setDarnerRepo] = useState("")
+  const [toolBusy, setToolBusy] = useState<string | null>(null)
+  const darner = darnerProjects.find((p) => p.repo === darnerRepo) ?? darnerProjects[0]
+
+  const toolEntry = (dll: string) => activeModItems.find((m) => m.file.toLowerCase() === dll)?.entry
+  const installTool = async (tool: "mfg-unlocker" | "worldsmith-trainer") => {
+    setToolBusy(tool)
+    try {
+      const res = await act<{ tag: string }>({ type: "install_runner_tool", tool, runtime: activeRuntime })
+      if (res?.tag) toast.success(t("settings.mods.toolInstalled", { tag: res.tag }))
+    } catch (e) {
+      toast.error(String(e))
+    } finally {
+      setToolBusy(null)
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -398,7 +417,7 @@ export function ModsSection({
                           <Button
                             size="sm"
                             variant="primary"
-                            disabled={installingMod !== null}
+                            disabled={installingMod !== null || !m.file}
                             onClick={async () => {
                               setInstallingMod(m.id)
                               try {
@@ -438,6 +457,66 @@ export function ModsSection({
             </div>
           </div>
         )}
+      </section>
+      <section className="space-y-3 rounded-2xl border border-line bg-fill-1 p-5">
+        <div>
+          <span className="text-body font-semibold text-fg">{t("settings.mods.toolsTitle")}</span>
+          <p className="text-caption text-fg-3">{t("settings.mods.toolsDescription")}</p>
+        </div>
+        {(
+          [
+            ["mfg-unlocker", "mfgunlocker.dll", t("settings.mods.mfg"), t("settings.mods.mfgHint")],
+            ["worldsmith-trainer", "worldsmith.dll", t("settings.mods.worldsmith"), t("settings.mods.worldsmithHint")],
+          ] as const
+        ).map(([tool, dll, title, hint]) => {
+          const entry = toolEntry(dll)
+          return (
+            <div key={tool} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-bg-1 px-4 py-2.5">
+              <div className="min-w-0">
+                <p className="text-body font-medium text-fg">{title}</p>
+                <p className="text-caption text-fg-3">{hint}</p>
+              </div>
+              {entry ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => void run({ type: "mod_remove", entry, runtime: activeRuntime })}
+                >
+                  <Trash2 /> {t("settings.mods.remove")}
+                </Button>
+              ) : (
+                <Button size="sm" variant="secondary" disabled={toolBusy !== null} onClick={() => void installTool(tool)}>
+                  {toolBusy === tool ? <Spinner /> : <Download />} {t("common.install")}
+                </Button>
+              )}
+            </div>
+          )
+        })}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-bg-1 px-4 py-2.5">
+          <div className="min-w-0">
+            <p className="text-body font-medium text-fg">{t("settings.mods.darnerTools")}</p>
+            <p className="text-caption text-fg-3">{t("settings.mods.darnerToolsHint")}</p>
+          </div>
+          {darnerProjects.length === 0 ? (
+            <span className="text-caption text-fg-3">{t("settings.mods.darnerMissing")}</span>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <Select
+                label={t("settings.mods.darnerTools")}
+                value={darner?.repo ?? ""}
+                onChange={setDarnerRepo}
+                options={darnerProjects.map((p) => ({ value: p.repo, label: p.name }))}
+                className="h-8 min-w-[180px]"
+              />
+              <Button size="sm" variant="secondary" disabled={snap.job.running} onClick={() => darner && void run({ type: "darner_tool", repo: darner.repo, command: "get-dlss" })}>
+                <Download /> {t("settings.mods.darnerDlss")}
+              </Button>
+              <Button size="sm" variant="secondary" disabled={snap.job.running} onClick={() => darner && void run({ type: "darner_tool", repo: darner.repo, command: "get-fsr" })}>
+                <Download /> {t("settings.mods.darnerFsr")}
+              </Button>
+            </div>
+          )}
+        </div>
       </section>
     </div>
   )

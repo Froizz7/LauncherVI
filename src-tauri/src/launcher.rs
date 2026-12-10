@@ -633,7 +633,10 @@ impl App {
             log_history: self.saved.developer() && self.saved.keep_log_history,
             verbose: self.saved.developer() && self.saved.verbose_builds,
             diagnostics: self.saved.developer() && self.saved.diagnostics_builds,
-            review_before_build: self.saved.developer() && self.saved.review_before_build,
+            // A bulk queue has no window to press Build for each project: it builds straight on.
+            review_before_build: self.saved.developer()
+                && self.saved.review_before_build
+                && self.bulk.is_none(),
             external_console: settings.and_then(|s| s.external_console),
             engine_override: self
                 .saved

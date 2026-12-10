@@ -516,6 +516,13 @@ Without the variable the MCP server behaves as before (`confirm: true` from the 
 agent tool's own rules still apply after an approval: agent access, the patch checks, the
 launcher window closed for `fix` and `dev_run`, and the line in `logs/agent-actions.log`.
 
+**The approval files are a guard against mistakes, not a sandbox.** The agent runs with the
+player's account on the same PC, so a hostile agent (or instructions injected from a repo)
+could write an approval answer itself instead of waiting for the player. What really limits it:
+agent access must be on, patches are checked before they apply, and every changing command is
+written to `logs/agent-actions.log` and the run's transcript. Read what an agent did before
+trusting it.
+
 ### Approve every step automatically
 
 A switch under the agent picker, off by default. Turning it on shows its own warning each time
