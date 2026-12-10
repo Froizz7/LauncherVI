@@ -176,5 +176,6 @@
   "The Darner tool failed (see the log)": "Darner ツールが失敗しました（ログを参照）",
   "This project is not a Darner build: its Darner tools are not there.": "このプロジェクトは Darner ビルドではありません。Darner ツールがありません。",
   "{name} is not a Windows DLL.": "{name} は Windows の DLL ではありません。",
-  "Source ready: review it, then press Install again to build": "ソースの準備完了: 内容を確認してから、もう一度インストールを押すとビルドします。"
+  "Source ready: review it, then press Install again to build": "ソースの準備完了: 内容を確認してから、もう一度インストールを押すとビルドします。",
+  "Only a build added by link can take its details from its repository.": "リンクで追加したビルドだけがリポジトリから情報を取得できます。"
 }

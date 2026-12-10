@@ -419,6 +419,11 @@ pub(crate) enum Action {
     ProjectFiles {
         repo: String,
     },
+    /// A build added by link: takes its description, picture and site from its repository's
+    /// page (GitHub or a Gitea/Forgejo host), when they are not set yet.
+    FetchRepoInfo {
+        repo: String,
+    },
     ReadProjectFile {
         repo: String,
         rel_path: String,
@@ -2072,7 +2077,18 @@ impl App {
                 ))?;
                 let repo = parsed.repo.clone();
                 self.add_custom(repo.clone(), parsed.branch);
+                // Its description, picture and site, when the host says them (best effort).
+                let _ = self.fill_repo_info(&repo);
                 json!(repo)
+            }
+            Action::FetchRepoInfo { repo } => {
+                if !self.saved.custom.iter().any(|p| p.repo == repo) {
+                    return Err(msg_str!(
+                        "Only a build added by link can take its details from its repository."
+                    )
+                    .into());
+                }
+                self.fill_repo_info(&repo)
             }
             Action::ScanLocalFolder { path } => {
                 let feed = self
@@ -3745,6 +3761,47 @@ impl App {
         }
     }
 
+    /// Fills a custom project's empty description, site and picture from its repository's page
+    /// (GitHub or a Gitea/Forgejo host). The picture is saved in `pictures\`, where the window
+    /// can show it; nothing the player already set is replaced. Answers the values it set.
+    fn fill_repo_info(&mut self, repo: &str) -> Value {
+        let Some(info) = super::listing::repo_info(repo) else {
+            return Value::Null;
+        };
+        let mut summary = None;
+        let mut home_url = None;
+        if let Some(p) = self.saved.custom.iter_mut().find(|p| p.repo == repo) {
+            if p.summary.trim().is_empty() {
+                if let Some(text) = info.description {
+                    p.summary = text.clone();
+                    summary = Some(text);
+                }
+            }
+            if p.home_url.is_none() {
+                if let Some(site) = info.website {
+                    p.home_url = Some(site.clone());
+                    home_url = Some(site);
+                }
+            }
+        }
+        let key = project_key(repo);
+        let mut image = None;
+        let known = self
+            .saved
+            .custom_meta
+            .get(&key)
+            .is_some_and(|m| m.image.is_some());
+        if !known {
+            if let Some(avatar) = info.avatar {
+                if let Some(path) = save_picture(&key, &avatar) {
+                    self.saved.custom_meta.entry(key).or_default().image = Some(path.clone());
+                    image = Some(path);
+                }
+            }
+        }
+        json!({ "summary": summary, "image": image, "home_url": home_url })
+    }
+
     /// Puts a repo added by link at the top of the list and picks it.
     fn add_custom(&mut self, repo: String, branch: Option<String>) {
         // A link to one folder of a repo is named after that folder.
@@ -3815,6 +3872,39 @@ fn open_link(url: &str) -> Result<(), String> {
 
 /// VIctory-NVIDIA loads its mods with LoadLibrary: there is a mods folder on Windows only.
 const NO_MODS: &str = msg_str!("Mods are loaded on Windows only: this PC has no mods folder.");
+
+/// Downloads a repository's picture into `pictures\` (the window can only show files there)
+/// and returns its path. At most 2 MB, and only a real PNG, JPEG or WebP.
+fn save_picture(key: &str, url: &str) -> Option<String> {
+    use std::io::Read as _;
+
+    let mut bytes = Vec::new();
+    crate::download::agent()
+        .get(url)
+        .call()
+        .ok()?
+        .into_reader()
+        .take(2 * 1024 * 1024)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    let ext = if bytes.starts_with(b"\x89PNG") {
+        "png"
+    } else if bytes.starts_with(b"\xff\xd8") {
+        "jpg"
+    } else if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") {
+        "webp"
+    } else {
+        return None;
+    };
+    let pics = workspace().join("pictures");
+    std::fs::create_dir_all(&pics).ok()?;
+    let path = pics.join(format!(
+        "custom-{}.{ext}",
+        key.replace(['/', ':', '\\'], "_")
+    ));
+    std::fs::write(&path, bytes).ok()?;
+    Some(path.display().to_string())
+}
 
 fn open_folder(path: &Path) -> Result<(), String> {
     crate::platform::open_folder(path)

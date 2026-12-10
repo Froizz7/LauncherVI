@@ -1,6 +1,6 @@
 import { convertFileSrc } from "@tauri-apps/api/core"
 import { AlertTriangle, Check, CheckCircle2, Download, FileArchive, FolderOpen, FolderSearch, Image as ImageIcon, Link2, Plus, RefreshCw, Search, SlidersHorizontal, Star, Trash2, X } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
@@ -1000,9 +1000,13 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
   const [replacing, setReplacing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  // The fields are filled once per project: a snapshot refresh (or a project briefly missing
+  // from the list) must not put back the saved values over what the player is editing.
+  const initialized = useRef<string | null>(null)
 
   useEffect(() => {
-    if (!project) return
+    if (!project || initialized.current === project.repo) return
+    initialized.current = project.repo
     setName(project.name)
     setPath(project.local_target ?? project.local_path ?? "")
     setHomeUrl(project.web_url ?? "")
@@ -1367,7 +1371,32 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-caption font-medium text-fg-2">{t("legacy.descriptionLabel")}</label>
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-caption font-medium text-fg-2">{t("legacy.descriptionLabel")}</label>
+            {project.custom && project.kind === "git" && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={async () => {
+                  try {
+                    const info = await act<{ summary: string | null; image: string | null; home_url: string | null }>({
+                      type: "fetch_repo_info",
+                      repo: project.repo,
+                    })
+                    if (info?.summary) setSummary(info.summary)
+                    if (info?.image) setImage(info.image)
+                    if (info?.home_url) setHomeUrl(info.home_url)
+                    if (!info?.summary && !info?.image && !info?.home_url) toast.info(t("dialogs.properties.noInfo"))
+                    await useStore.getState().refresh()
+                  } catch (e) {
+                    setError(String(e))
+                  }
+                }}
+              >
+                <RefreshCw /> {t("dialogs.properties.fetchInfo")}
+              </Button>
+            )}
+          </div>
           <Textarea value={summary} onChange={(e) => setSummary(e.target.value)} rows={3} />
         </div>
 

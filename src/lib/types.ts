@@ -883,6 +883,7 @@ export type Action =
   | { type: "scan_local_folder"; path: string }
   | { type: "import_local_projects"; items: LocalImportItem[] }
   | { type: "project_files"; repo: string }
+  | { type: "fetch_repo_info"; repo: string }
   | { type: "read_project_file"; repo: string; rel_path: string }
   | { type: "run_project_script"; repo: string; rel_path: string }
   | { type: "install_sdk"; repo: string; kind: "dlss" | "fsr" }

@@ -483,3 +483,95 @@ pub(crate) fn parse_list(name: &str, body: &serde_json::Value) -> Result<Vec<Pro
 pub(crate) fn hide_window(c: &mut Command) {
     crate::platform::configure_background_command(c);
 }
+
+/// What a repository's own page says about it: its description, its picture and its site.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct RepoInfo {
+    pub description: Option<String>,
+    pub avatar: Option<String>,
+    pub website: Option<String>,
+}
+
+/// The API URL that describes a repository, and whether it is GitHub's (which needs its own
+/// error and rate-limit handling): `(url, github)`. None for a link that is not an http(s)
+/// repository link with an owner and a name.
+fn info_api(link: &str) -> Option<(String, bool)> {
+    let url = url::Url::parse(link).ok()?;
+    if !matches!(url.scheme(), "https" | "http") {
+        return None;
+    }
+    let host = url.host_str()?.to_ascii_lowercase();
+    let segments: Vec<&str> = url.path_segments()?.filter(|s| !s.is_empty()).collect();
+    let owner = *segments.first()?;
+    let name = segments.get(1)?.trim_end_matches(".git");
+    if name.is_empty() {
+        return None;
+    }
+    if host == "github.com" {
+        return Some((format!("https://api.github.com/repos/{owner}/{name}"), true));
+    }
+    // Gitea and Forgejo answer the same shape (git.larpcity.xyz is one).
+    Some((format!("https://{host}/api/v1/repos/{owner}/{name}"), false))
+}
+
+/// Reads a repository's description, picture and site from its host's API (GitHub, or a
+/// Gitea/Forgejo instance). Best effort: None when the host does not answer or is neither.
+pub(crate) fn repo_info(link: &str) -> Option<RepoInfo> {
+    use std::io::Read as _;
+
+    let (api, github) = info_api(link)?;
+    let json: serde_json::Value = if github {
+        serde_json::from_slice(&crate::github::get(&api, 1024 * 1024).ok()?).ok()?
+    } else {
+        let mut raw = Vec::new();
+        crate::download::agent()
+            .get(&api)
+            .timeout(std::time::Duration::from_secs(8))
+            .call()
+            .ok()?
+            .into_reader()
+            .take(1024 * 1024)
+            .read_to_end(&mut raw)
+            .ok()?;
+        serde_json::from_slice(&raw).ok()?
+    };
+    let text = |v: &serde_json::Value| {
+        v.as_str()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+    };
+    Some(RepoInfo {
+        description: text(&json["description"]),
+        // GitHub puts the owner's picture under owner; Gitea at the top.
+        avatar: text(&json["avatar_url"]).or_else(|| text(&json["owner"]["avatar_url"])),
+        website: text(&json["website"]).or_else(|| text(&json["homepage"])),
+    })
+}
+
+#[test]
+fn each_repository_host_gets_its_own_api_link() {
+    assert_eq!(
+        info_api("https://github.com/Froizz7/LauncherVI"),
+        Some((
+            "https://api.github.com/repos/Froizz7/LauncherVI".into(),
+            true
+        ))
+    );
+    assert_eq!(
+        info_api("https://git.larpcity.xyz/larpcity/larp"),
+        Some((
+            "https://git.larpcity.xyz/api/v1/repos/larpcity/larp".into(),
+            false
+        ))
+    );
+    assert_eq!(
+        info_api("https://git.larpcity.xyz/larpcity/larp.git"),
+        Some((
+            "https://git.larpcity.xyz/api/v1/repos/larpcity/larp".into(),
+            false
+        ))
+    );
+    assert!(info_api("ssh://git@git.larpcity.xyz/larpcity/larp").is_none());
+    assert!(info_api("https://git.larpcity.xyz/larpcity").is_none());
+}

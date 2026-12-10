@@ -185,6 +185,8 @@ export default {
     autoPathVictory: "Auto (%LOCALAPPDATA%\\victory)",
     updateSource: "Update source (fork)",
     updateSourceHint: "Optional: a GitHub repo or link this build installs and updates from (a fork, say). Empty uses the project's own repository.",
+    fetchInfo: "Read the repository's page",
+    noInfo: "The repository's page gave no description, picture or site.",
     catalogNote: "A catalog build: only the update source below is saved here; the other details come from the catalog.",
   },
   quickSetup: {

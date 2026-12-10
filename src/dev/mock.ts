@@ -371,6 +371,8 @@ async function act(a: Action): Promise<unknown> {
       break
     case "add_repo_link":
       break
+    case "fetch_repo_info":
+      return { summary: "Mock repository summary.", image: null, home_url: null }
     case "scan_local_folder":
       return [
         { name: "VIctory-NVIDIA 2026-11-27", kind: "exe", path: `${a.path}\\nvidia\\VIctory-NVIDIA 2026-11-27\\victory.exe`, gpu: ["NVIDIA"], standalone: false, already_added: false },

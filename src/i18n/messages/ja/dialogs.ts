@@ -185,6 +185,8 @@ export default {
     autoPathVictory: "自動（%LOCALAPPDATA%\\victory）",
     updateSource: "更新元（フォーク）",
     updateSourceHint: "任意：このビルドのインストールと更新の取得元となる GitHub リポジトリまたはリンク（フォークなど）。空欄の場合はプロジェクト自身のリポジトリを使用します。",
+    fetchInfo: "リポジトリのページを読む",
+    noInfo: "リポジトリのページに説明・画像・サイトがありませんでした。",
     catalogNote: "カタログのビルド：ここで保存されるのは下の更新元だけです。その他の情報はカタログから取得されます。",
   },
   quickSetup: {

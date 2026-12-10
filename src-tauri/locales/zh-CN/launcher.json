@@ -338,5 +338,6 @@
   "The Darner tool failed (see the log)": "Darner 工具失败（请查看日志）",
   "This project is not a Darner build: its Darner tools are not there.": "此项目不是 Darner 构建：没有 Darner 工具。",
   "{name} is not a Windows DLL.": "{name} 不是 Windows DLL。",
-  "Source ready: review it, then press Install again to build": "源码已就绪：审阅后，再按一次安装即可构建。"
+  "Source ready: review it, then press Install again to build": "源码已就绪：审阅后，再按一次安装即可构建。",
+  "Only a build added by link can take its details from its repository.": "只有通过链接添加的构建才能从其仓库获取信息。"
 }

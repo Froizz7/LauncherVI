@@ -178,6 +178,8 @@ export default {
     autoPathVictory: "Auto (%LOCALAPPDATA%\\victory)",
     updateSource: "Source des mises à jour (fork)",
     updateSourceHint: "Optionnel : un dépôt GitHub ou un lien d'où viennent l'installation et les mises à jour de ce build (un fork, par exemple). Vide = le dépôt du projet.",
+    fetchInfo: "Lire la page du dépôt",
+    noInfo: "La page du dépôt n'a donné ni description, ni image, ni site.",
     catalogNote: "Build du catalogue : seule la source des mises à jour ci-dessous est enregistrée ici ; les autres détails viennent du catalogue.",
   },
   quickSetup: {

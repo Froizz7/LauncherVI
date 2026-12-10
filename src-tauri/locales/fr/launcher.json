@@ -338,5 +338,6 @@
   "The Darner tool failed (see the log)": "L’outil Darner a échoué (voir le journal)",
   "This project is not a Darner build: its Darner tools are not there.": "Ce projet n’est pas un build Darner : ses outils Darner ne sont pas là.",
   "{name} is not a Windows DLL.": "{name} n’est pas une DLL Windows.",
-  "Source ready: review it, then press Install again to build": "Code prêt : relisez-le, puis appuyez de nouveau sur Installer pour compiler."
+  "Source ready: review it, then press Install again to build": "Code prêt : relisez-le, puis appuyez de nouveau sur Installer pour compiler.",
+  "Only a build added by link can take its details from its repository.": "Seul un build ajouté par lien peut prendre ses détails de son dépôt."
 }

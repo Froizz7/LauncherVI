@@ -178,6 +178,8 @@ export default {
     autoPathVictory: "自动（%LOCALAPPDATA%\\victory）",
     updateSource: "更新来源（分支仓库）",
     updateSourceHint: "可选：从此 GitHub 仓库或链接获取此构建的安装与更新（例如 fork）。留空则使用项目自身的仓库。",
+    fetchInfo: "读取仓库页面",
+    noInfo: "仓库页面没有提供简介、图片或网站。",
     catalogNote: "目录构建：此处仅保存下方的更新来源；其他信息来自目录。",
   },
   quickSetup: {
