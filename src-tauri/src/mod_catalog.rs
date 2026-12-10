@@ -311,6 +311,78 @@ pub(crate) fn cards(index: &Index, installed: &[String]) -> (Vec<RuntimeCard>, V
     (runtimes, mods)
 }
 
+// --- PortWatch VI's mods catalogue (brand::PORTWATCH_MODS) --------------------------------
+// A list to discover mods: each has its repository, its category and the builds players said
+// it works on. It offers no files, so its card opens the repository.
+
+#[derive(Clone, Debug, Default, Deserialize)]
+struct PortCatalog {
+    #[serde(default)]
+    mods: Vec<PortMod>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+struct PortMod {
+    id: String,
+    name: String,
+    #[serde(default)]
+    repo: String,
+    #[serde(default)]
+    category: String,
+    #[serde(default)]
+    works: Vec<PortWork>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+struct PortWork {
+    #[serde(default)]
+    name: String,
+}
+
+/// The catalogue's mods as the page shows them: the builds it works on under its name.
+fn port_cards(catalog: &PortCatalog) -> Vec<ModCard> {
+    let mut mods: Vec<ModCard> = catalog
+        .mods
+        .iter()
+        .filter(|m| !m.id.is_empty() && !m.name.trim().is_empty())
+        .map(|m| ModCard {
+            id: m.id.clone(),
+            name: m.name.clone(),
+            version: String::new(),
+            summary: m
+                .works
+                .iter()
+                .map(|w| w.name.clone())
+                .filter(|n| !n.is_empty())
+                .collect::<Vec<_>>()
+                .join(" · "),
+            authors: Vec::new(),
+            license: None,
+            source: (!m.repo.is_empty()).then(|| format!("https://github.com/{}", m.repo)),
+            tags: Vec::new(),
+            kind: if m.category.is_empty() {
+                "other".to_owned()
+            } else {
+                m.category.clone()
+            },
+            language: None,
+            runtimes: Vec::new(),
+            requires: Vec::new(),
+            delivery: "source",
+            size: 0,
+            icon: None,
+            translations: BTreeMap::new(),
+            installed: false,
+            catalog: "portwatch",
+            file: None,
+            grade: None,
+            thumbnail: None,
+        })
+        .collect();
+    mods.sort_by_key(|m| m.name.to_lowercase());
+    mods
+}
+
 // --- The GTA VI mod catalog's launcher feed (brand::MOD_FEED) ------------------------------
 // Entries checked against their upstream and graded A–F on how checkable they are. Only its mods
 // are shown: builds and their launchers are on the Builds page, and an entry only for a console
@@ -489,6 +561,10 @@ fn parse_feed(bytes: &[u8]) -> Option<Feed> {
     (feed.schema_version == FEED_SCHEMA).then_some(feed)
 }
 
+fn parse_port(bytes: &[u8]) -> Option<PortCatalog> {
+    serde_json::from_slice::<PortCatalog>(bytes).ok()
+}
+
 /// An index this launcher reads, or Err(true) for one that needs a newer launcher, Err(false)
 /// for something that is not an index.
 fn parse(bytes: &[u8]) -> Result<Index, bool> {
@@ -528,6 +604,22 @@ struct FeedStore {
 fn feed_store() -> &'static Mutex<FeedStore> {
     static STORE: OnceLock<Mutex<FeedStore>> = OnceLock::new();
     STORE.get_or_init(|| Mutex::new(FeedStore::default()))
+}
+
+/// PortWatch's mods catalogue and its requests, beside the index's and the feed's.
+#[derive(Default)]
+struct PortStore {
+    loaded: bool,
+    catalog: Option<Arc<PortCatalog>>,
+    etag: Option<String>,
+    checked: u64,
+    fetching: bool,
+    failed: bool,
+}
+
+fn port_store() -> &'static Mutex<PortStore> {
+    static STORE: OnceLock<Mutex<PortStore>> = OnceLock::new();
+    STORE.get_or_init(|| Mutex::new(PortStore::default()))
 }
 
 fn store() -> &'static Mutex<Store> {
@@ -644,6 +736,33 @@ pub(crate) fn view(
         let (dir, changed) = (dir.to_path_buf(), changed.clone());
         std::thread::spawn(move || fetch_feed_into(&dir, etag, changed));
     }
+    let mut w = port_store().lock().unwrap();
+    if !w.loaded {
+        w.loaded = true;
+        if let Ok(bytes) = std::fs::read(dir.join("portwatch.json")) {
+            w.catalog = parse_port(&bytes).map(Arc::new);
+        }
+        if let Some(meta) = std::fs::read(dir.join("portwatch.meta.json"))
+            .ok()
+            .and_then(|b| serde_json::from_slice::<CacheMeta>(&b).ok())
+        {
+            if w.catalog.is_some() {
+                w.etag = meta.etag;
+            }
+            w.checked = meta.checked;
+        }
+    }
+    let port_stale = now().saturating_sub(w.checked) >= REFRESH.as_secs();
+    if (port_stale || refresh) && !w.fetching && !cfg!(test) {
+        w.fetching = true;
+        let etag = if w.catalog.is_some() {
+            w.etag.clone()
+        } else {
+            None
+        };
+        let (dir, changed) = (dir.to_path_buf(), changed.clone());
+        std::thread::spawn(move || fetch_portwatch_into(&dir, etag, changed));
+    }
     let (runtimes, mut mods) = s
         .index
         .as_deref()
@@ -659,10 +778,18 @@ pub(crate) fn view(
         let more = feed_cards(feed, &builds, &mods);
         mods.extend(more);
     }
-    let has = s.index.is_some() || f.feed.is_some();
+    if let Some(port) = w.catalog.as_deref() {
+        mods.extend(port_cards(port));
+    }
+    let has = s.index.is_some() || f.feed.is_some() || w.catalog.is_some();
     CatalogView {
-        status: status(has, s.fetching || f.fetching, s.failed && f.failed, s.newer),
-        fetching: s.fetching || f.fetching,
+        status: status(
+            has,
+            s.fetching || f.fetching || w.fetching,
+            s.failed && f.failed && w.failed,
+            s.newer,
+        ),
+        fetching: s.fetching || f.fetching || w.fetching,
         failed: s.failed || f.failed,
         generated: s
             .index
@@ -706,6 +833,39 @@ fn fetch_feed_into(dir: &PathBuf, etag: Option<String>, changed: impl Fn()) {
         serde_json::to_vec(&meta).unwrap_or_default(),
     );
     drop(f);
+    changed();
+}
+
+fn fetch_portwatch_into(dir: &PathBuf, etag: Option<String>, changed: impl Fn()) {
+    let result = fetch(crate::brand::PORTWATCH_MODS, etag.as_deref());
+    let mut w = port_store().lock().unwrap();
+    w.fetching = false;
+    let answered = match result {
+        Fetched::New(bytes, etag) => match parse_port(&bytes) {
+            Some(catalog) => {
+                let _ = std::fs::create_dir_all(dir);
+                let _ = std::fs::write(dir.join("portwatch.json"), &bytes);
+                w.catalog = Some(Arc::new(catalog));
+                w.etag = etag;
+                true
+            }
+            None => false,
+        },
+        Fetched::Same => true,
+        Fetched::Failed => false,
+    };
+    w.failed = !answered;
+    w.checked = checked_at(answered, now());
+    let meta = CacheMeta {
+        etag: w.etag.clone(),
+        checked: w.checked,
+    };
+    let _ = std::fs::create_dir_all(dir);
+    let _ = std::fs::write(
+        dir.join("portwatch.meta.json"),
+        serde_json::to_vec(&meta).unwrap_or_default(),
+    );
+    drop(w);
     changed();
 }
 
@@ -789,6 +949,34 @@ fn fetch(url: &str, etag: Option<&str>) -> Fetched {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn portwatch_mods_are_listed_with_their_repo_and_builds() {
+        let catalog: PortCatalog = serde_json::from_str(
+            r#"{"updated":"2026-12-10T19:55:12.143Z","mods":[
+                {"id":"ws","name":"WorldSmith Trainer VI","repo":"WorldSmithVI/WorldSmithTrainerVI","category":"menus",
+                 "works":[{"build":"cnf","name":"LarpCity"},{"build":"gimmzy","name":"Gimmzy"}]},
+                {"id":"","name":"no id"},
+                {"id":"ok","name":"No repo"}]}"#,
+        )
+        .unwrap();
+        let cards = port_cards(&catalog);
+        assert_eq!(cards.len(), 2);
+        let ws = cards.iter().find(|m| m.id == "ws").unwrap();
+        assert_eq!(ws.catalog, "portwatch");
+        assert_eq!(
+            ws.source.as_deref(),
+            Some("https://github.com/WorldSmithVI/WorldSmithTrainerVI")
+        );
+        assert_eq!(ws.kind, "menus");
+        assert_eq!(ws.summary, "LarpCity · Gimmzy");
+        assert!(cards
+            .iter()
+            .find(|m| m.id == "ok")
+            .unwrap()
+            .source
+            .is_none());
+    }
 
     fn index(mods: Vec<Value>) -> Index {
         let bytes = serde_json::to_vec(&json!({

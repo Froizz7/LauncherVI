@@ -2226,7 +2226,7 @@ dependencies = [
 
 [[package]]
 name = "launchervi"
-version = "2.9.3"
+version = "2.9.4"
 dependencies = [
  "flate2",
  "regex",

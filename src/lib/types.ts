@@ -258,7 +258,7 @@ export interface CatalogMod {
   icon: string | null
   translations: Record<string, { name?: string | null; summary?: string | null }>
   installed: boolean
-  catalog: "vil" | "feed" | "launchervi"
+  catalog: "vil" | "feed" | "portwatch"
   file?: string | null
   grade: string | null
   thumbnail: string | null

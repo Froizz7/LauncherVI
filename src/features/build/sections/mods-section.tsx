@@ -5,7 +5,6 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { GitHubIcon } from "@/components/art/smooth-backdrop"
-import { RunnerTools } from "@/features/shared/runner-tools"
 import { openUrl } from "@/lib/api"
 import { formatBytes } from "@/lib/format"
 import { useT } from "@/i18n"
@@ -193,21 +192,18 @@ export function ModsSection({
                   <FilterChip active={modFilter === "all"} onClick={() => setModFilter("all")}>
                     {t("mods.all", { count: catalog.mods.length })}
                   </FilterChip>
-                </div>
-                <span className="h-4 w-px bg-line" aria-hidden />
-                <div className="flex flex-wrap gap-1.5">
-                  <FilterChip active={modFilter === "gradeA"} onClick={() => setModFilter("gradeA")}>
-                    {t("mods.filterGradeA")}
-                  </FilterChip>
-                  <FilterChip active={modFilter === "gradeB"} onClick={() => setModFilter("gradeB")}>
-                    {t("mods.filterGradeB")}
-                  </FilterChip>
-                  <FilterChip active={modFilter === "gradeC"} onClick={() => setModFilter("gradeC")}>
-                    {t("mods.filterGradeC")}
-                  </FilterChip>
-                  <FilterChip active={modFilter === "gradeD"} onClick={() => setModFilter("gradeD")}>
-                    {t("mods.filterGradeD")}
-                  </FilterChip>
+                  {catalog.mods.some((m) => m.catalog === "vil") && (
+                    <FilterChip active={modFilter === "vil"} onClick={() => setModFilter("vil")}>
+                      {/* i18n-ignore: product name */}
+                      {`ViL-mods (${catalog.mods.filter((m) => m.catalog === "vil").length})`}
+                    </FilterChip>
+                  )}
+                  {catalog.mods.some((m) => m.catalog === "portwatch") && (
+                    <FilterChip active={modFilter === "portwatch"} onClick={() => setModFilter("portwatch")}>
+                      {/* i18n-ignore: product name */}
+                      {`PortWatch (${catalog.mods.filter((m) => m.catalog === "portwatch").length})`}
+                    </FilterChip>
+                  )}
                 </div>
                 <span className="h-4 w-px bg-line" aria-hidden />
                 <div className="flex flex-wrap gap-1.5">
@@ -263,13 +259,6 @@ export function ModsSection({
             </div>
           </div>
         )}
-      </section>
-      <section className="space-y-3 rounded-2xl border border-line bg-fill-1 p-5">
-        <div>
-          <span className="text-body font-semibold text-fg">{t("settings.mods.toolsTitle")}</span>
-          <p className="text-caption text-fg-3">{t("settings.mods.toolsDescription")}</p>
-        </div>
-        <RunnerTools runtime={activeRuntime} items={activeModItems} />
       </section>
     </div>
   )

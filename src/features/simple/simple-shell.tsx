@@ -13,7 +13,6 @@ import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { MoreMenu } from "@/features/library/hero"
 import { GalleryView } from "@/features/gallery/gallery-view"
-import { RunnerTools } from "@/features/shared/runner-tools"
 import { PortwatchView } from "@/features/portwatch/portwatch-view"
 import { PrimaryAction, startPlay } from "@/features/library/primary-action"
 import { ProjectTabs } from "@/features/library/project-tabs"
@@ -564,7 +563,7 @@ function SimpleModsPage() {
   const t = useT()
   const [catalog, setCatalog] = useState<CatalogView | null>(null)
   const [modQuery, setModQuery] = useState("")
-  const [modFilter, setModFilter] = useState<"all" | "gradeA" | "gradeB" | "gradeC" | "gradeD" | "tool" | "menu">("all")
+  const [modFilter, setModFilter] = useState<"all" | "vil" | "portwatch" | "tool" | "menu">("all")
   const selectedRepo = useStore((s) => s.snap?.selected ?? null)
   const selectedProject = useMemo(
     () => (selectedRepo ? allProjects(snap).find((p) => p.repo === selectedRepo) ?? null : null),
@@ -577,8 +576,6 @@ function SimpleModsPage() {
         ? "darner"
         : "victory"
   const modsView = snap.settings.mods
-  const activeModItems =
-    modsView?.runtimes?.find((r) => r.id === activeRuntime)?.items ?? modsView?.items ?? []
 
   const loadCatalog = useCallback(async (refresh: boolean) => {
     try {
@@ -603,10 +600,8 @@ function SimpleModsPage() {
     const list = catalog?.mods ?? []
     const q = modQuery.trim().toLowerCase()
     return list.filter((m) => {
-      if (modFilter === "gradeA" && m.grade !== "A") return false
-      if (modFilter === "gradeB" && m.grade !== "B") return false
-      if (modFilter === "gradeC" && m.grade !== "C") return false
-      if (modFilter === "gradeD" && m.grade !== "D") return false
+      if (modFilter === "vil" && m.catalog !== "vil") return false
+      if (modFilter === "portwatch" && m.catalog !== "portwatch") return false
       if (modFilter === "tool" && m.kind !== "tool" && m.kind !== "utility") return false
       if (modFilter === "menu" && m.kind !== "menu" && m.kind !== "framework" && m.kind !== "script") return false
       if (!q) return true
@@ -665,11 +660,6 @@ function SimpleModsPage() {
           </div>
         )}
 
-        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-          <p className="mb-3 text-body font-semibold text-white">{t("settings.mods.toolsTitle")}</p>
-          <RunnerTools runtime={activeRuntime} items={activeModItems} />
-        </div>
-
         {!catalog || catalog.status === "loading" ? (
           <div className="flex items-center justify-center gap-2 py-16 text-secondary text-fg-3">
             <Spinner /> {t("legacy.scanning")}
@@ -710,13 +700,16 @@ function SimpleModsPage() {
               <div className="flex flex-wrap gap-1.5 text-caption">
                 {([
                   ["all", t("mods.all", { count: catalog.mods.length })],
-                  ["gradeA", t("mods.filterGradeA")],
-                  ["gradeB", t("mods.filterGradeB")],
-                  ["gradeC", t("mods.filterGradeC")],
-                  ["gradeD", t("mods.filterGradeD")],
+                  // i18n-ignore: product names
+                  ["vil", `ViL-mods (${catalog.mods.filter((m) => m.catalog === "vil").length})`],
+                  // i18n-ignore: product name
+                  ["portwatch", `PortWatch (${catalog.mods.filter((m) => m.catalog === "portwatch").length})`],
                   ["tool", t("mods.filterTools")],
                   ["menu", t("mods.filterMenus")],
-                ] as const).map(([id, label]) => (
+                ] as const)
+                  .filter(([id]) => id !== "vil" || catalog.mods.some((m) => m.catalog === "vil"))
+                  .filter(([id]) => id !== "portwatch" || catalog.mods.some((m) => m.catalog === "portwatch"))
+                  .map(([id, label]) => (
                   <button
                     key={id}
                     type="button"

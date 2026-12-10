@@ -10,17 +10,15 @@ export function useModCatalog(tab: string, activeRuntime: string) {
   const [catalog, setCatalog] = useState<CatalogView | null>(null)
   const [modQuery, setModQuery] = useState("")
   const [modFilter, setModFilter] = useState<
-    "all" | "gradeA" | "gradeB" | "gradeC" | "gradeD" | "tool" | "menu"
+    "all" | "vil" | "portwatch" | "tool" | "menu"
   >("all")
 
   const filteredMods = useMemo(() => {
     const list = catalog?.mods ?? []
     const q = modQuery.trim().toLowerCase()
     return list.filter((m) => {
-      if (modFilter === "gradeA" && m.grade !== "A") return false
-      if (modFilter === "gradeB" && m.grade !== "B") return false
-      if (modFilter === "gradeC" && m.grade !== "C") return false
-      if (modFilter === "gradeD" && m.grade !== "D") return false
+      if (modFilter === "vil" && m.catalog !== "vil") return false
+      if (modFilter === "portwatch" && m.catalog !== "portwatch") return false
       if (modFilter === "tool" && m.kind !== "tool" && m.kind !== "utility") return false
       if (modFilter === "menu" && m.kind !== "menu" && m.kind !== "framework" && m.kind !== "script") return false
       if (!q) return true

@@ -29,6 +29,9 @@ pub const PROJECT_SOURCES: &[(&str, &str)] = &[
 pub const MOD_CATALOG: &str = "https://dazacode.github.io/ViL-mods/index.json";
 pub const MOD_FEED: &str =
     "https://raw.githubusercontent.com/dazacode/gta6-mods-catalog/main/data/index.json";
+/// PortWatch VI's mods catalogue (4lwayz/portwatch-vi), a list to discover mods by their repo.
+pub const PORTWATCH_MODS: &str =
+    "https://raw.githubusercontent.com/4lwayz/portwatch-vi/main/data/mods.json";
 pub const MOD_CATALOG_REPO: &str = "https://github.com/dazacode/ViL-mods";
 pub const MOD_CATALOG_CONTRIBUTE: &str =
     "https://github.com/dazacode/ViL-mods/blob/main/CONTRIBUTING.md";
