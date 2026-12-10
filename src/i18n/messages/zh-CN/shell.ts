@@ -7,9 +7,13 @@ export default {
   nav: {
     builds: "构建版本",
     mods: "模组",
+    gallery: "画廊",
     label: "页面",
     library: "项目库",
     settings: "设置",
+  },
+  gallery: {
+    empty: "还没有截图。在游戏内菜单（F8）中按相机按钮即可截图。",
   },
   search: "搜索项目库",
   list: {

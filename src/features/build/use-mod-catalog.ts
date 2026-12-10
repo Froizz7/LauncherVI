@@ -10,20 +10,13 @@ export function useModCatalog(tab: string, activeRuntime: string) {
   const [catalog, setCatalog] = useState<CatalogView | null>(null)
   const [modQuery, setModQuery] = useState("")
   const [modFilter, setModFilter] = useState<
-    "all" | "launchervi" | "gradeA" | "gradeB" | "gradeC" | "gradeD" | "tool" | "menu"
+    "all" | "gradeA" | "gradeB" | "gradeC" | "gradeD" | "tool" | "menu"
   >("all")
-  const [installingMod, setInstallingMod] = useState<string | null>(null)
-
-  const launcherviMods = useMemo(
-    () => (catalog?.mods ?? []).filter((m) => m.catalog === "launchervi"),
-    [catalog?.mods],
-  )
 
   const filteredMods = useMemo(() => {
     const list = catalog?.mods ?? []
     const q = modQuery.trim().toLowerCase()
     return list.filter((m) => {
-      if (modFilter === "launchervi" && m.catalog !== "launchervi") return false
       if (modFilter === "gradeA" && m.grade !== "A") return false
       if (modFilter === "gradeB" && m.grade !== "B") return false
       if (modFilter === "gradeC" && m.grade !== "C") return false
@@ -66,7 +59,6 @@ export function useModCatalog(tab: string, activeRuntime: string) {
 
   return {
     catalog,
-    launcherviMods,
     filteredMods,
     loadCatalog,
     addModDll,
@@ -74,8 +66,6 @@ export function useModCatalog(tab: string, activeRuntime: string) {
     setModQuery,
     modFilter,
     setModFilter,
-    installingMod,
-    setInstallingMod,
   }
 }
 

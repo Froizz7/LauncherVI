@@ -8,13 +8,9 @@ import {
   Maximize2,
   Monitor,
   Move,
-  Music,
-  Pause,
   Power,
   RotateCcw,
   Save,
-  SkipBack,
-  SkipForward,
   Volume2,
   VolumeX,
   X,
@@ -45,14 +41,12 @@ const SCALES = [1, 1.25, 1.5]
 /** The delay choices before a screenshot, in seconds. */
 const DELAYS = [2, 3, 5]
 
-const TABS = ["game", "music", "settings", "stats"] as const
+const TABS = ["game", "settings"] as const
 type Tab = (typeof TABS)[number]
 
 const TAB_KEYS = {
   game: "overlay.bar.tabs.game",
-  music: "overlay.bar.tabs.music",
   settings: "overlay.bar.tabs.settings",
-  stats: "overlay.bar.tabs.stats",
 } as const
 
 /**
@@ -238,7 +232,6 @@ function Strip({
   const scale = SCALES[info.scale] ?? 1
   const volume = Math.round((pendingVolume ?? info.volume) * 100)
   const defaultDevice = info.devices.find((device) => device.default)?.id ?? ""
-  const stats = info.stats
 
   const startDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -246,14 +239,25 @@ function Strip({
   }
   const moveDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!drag) return
-    setDrag({ from: drag.from, by: [e.clientX - drag.from[0], e.clientY - drag.from[1]] })
+    // The window does not move while dragging, only the strip inside it: past its edge the
+    // strip would be clipped away and look gone. A short move shows the direction; the
+    // window takes the place on release.
+    const within = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value))
+    setDrag({
+      from: drag.from,
+      by: [within(e.clientX - drag.from[0], 100), within(e.clientY - drag.from[1], 40)],
+    })
   }
   const endDrag = () => {
     if (!drag) return
     const [dx, dy] = drag.by
     setDrag(null)
     if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return
-    void barLayout(null, [info.offset[0] + Math.round(dx), info.offset[1] + Math.round(dy)])
+    // The saved offset is in the bar's own (unzoomed) pixels: the launcher scales it again.
+    void barLayout(null, [
+      info.offset[0] + Math.round(dx / scale),
+      info.offset[1] + Math.round(dy / scale),
+    ])
   }
 
   return (
@@ -404,36 +408,6 @@ function Strip({
             </div>
           )}
 
-          {tab === "music" && (
-            <div className="flex flex-col gap-2">
-              {info.spotify_installed ? (
-                <div className="flex items-center gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/[0.08] px-2.5 py-1.5">
-                  <Music className="size-3.5 shrink-0 text-emerald-400" />
-                  <span className="min-w-0 flex-1 truncate text-[11.5px] text-emerald-200">{info.spotify_track || t("overlay.bar.spotifyRadio")}</span>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <BarButton onClick={() => onAction("spotify_prev")} className="h-7 px-2" aria-label={t("overlay.bar.prevTrack")}>
-                      <SkipBack className="size-3" />
-                    </BarButton>
-                    <BarButton onClick={() => onAction("spotify_play_pause")} className="h-7 px-2" aria-label={t("overlay.bar.playPause")}>
-                      <Pause className="size-3" />
-                    </BarButton>
-                    <BarButton onClick={() => onAction("spotify_next")} className="h-7 px-2" aria-label={t("overlay.bar.nextTrack")}>
-                      <SkipForward className="size-3" />
-                    </BarButton>
-                  </div>
-                </div>
-              ) : (
-                <p className="text-[11.5px] text-white/40">{t("overlay.bar.noSpotify")}</p>
-              )}
-              <div className="flex flex-wrap items-center gap-1.5">
-                <BarButton onClick={() => onAction("rpc_toggle")}>{info.rpc_enabled ? t("overlay.bar.rpcOn") : t("overlay.bar.rpcOff")}</BarButton>
-                {info.rpc_enabled && (
-                  <BarButton onClick={() => onAction("rpc_build_toggle")}>{info.rpc_show_build ? t("overlay.bar.buildShown") : t("overlay.bar.buildHidden")}</BarButton>
-                )}
-              </div>
-            </div>
-          )}
-
           {tab === "settings" && (
             <div className="flex flex-col gap-1.5">
               <p className="text-[11px] text-white/40">{info.hotkey ? t("overlay.bar.hint") : t("overlay.bar.hintNoKey")}</p>
@@ -444,22 +418,23 @@ function Strip({
                 <BarButton onClick={() => setCompact(true)}>
                   <ChevronUp className="size-3.5" /> {t("overlay.bar.compact")}
                 </BarButton>
+                <BarButton onClick={() => void barLayout(null, [0, 0])}>
+                  <Move className="size-3.5" /> {t("overlay.bar.resetPlace")}
+                </BarButton>
                 <BarButton onClick={() => onAction("launcher")} className="ml-auto">
                   {t("overlay.bar.showLauncher")}
                 </BarButton>
               </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <BarButton onClick={() => onAction("rpc_toggle")}>{info.rpc_enabled ? t("overlay.bar.rpcOn") : t("overlay.bar.rpcOff")}</BarButton>
+                {info.rpc_enabled && (
+                  <BarButton onClick={() => onAction("rpc_build_toggle")}>{info.rpc_show_build ? t("overlay.bar.buildShown") : t("overlay.bar.buildHidden")}</BarButton>
+                )}
+              </div>
+              <HoldButton onHold={() => onAction("quit")} className="self-start text-rose-300 hover:bg-rose-500/20 hover:text-rose-200">
+                <Power className="size-3.5" /> {t("overlay.bar.quit")}
+              </HoldButton>
             </div>
-          )}
-
-          {tab === "stats" && (
-            <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11.5px]">
-              <Stat label={t("overlay.bar.stats.cpu")} value={`${stats.cpu.toFixed(0)} %`} />
-              <Stat label={t("overlay.bar.stats.memory")} value={`${stats.memory_mb} MB`} />
-              <Stat label={t("overlay.bar.stats.resolution")} value={stats.width && stats.height ? `${stats.width}×${stats.height}` : "–"} />
-              <Stat label={t("overlay.bar.stats.uptime")} value={time} />
-              <Stat label={t("overlay.bar.stats.build")} value={info.build ?? "–"} />
-              <Stat label={t("overlay.bar.stats.repo")} value={info.repo} />
-            </dl>
           )}
         </>
       )}
@@ -471,15 +446,6 @@ function Strip({
       )}
 
       {note && <p className={cn("truncate text-[11px]", note.bad ? "text-rose-300" : "text-emerald-300")}>{note.text}</p>}
-    </div>
-  )
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex min-w-0 items-baseline justify-between gap-2 rounded bg-white/[0.04] px-2 py-1">
-      <dt className="shrink-0 text-white/45">{label}</dt>
-      <dd className="truncate font-mono text-white/80">{value}</dd>
     </div>
   )
 }

@@ -707,13 +707,6 @@ pub(crate) enum Action {
         #[serde(default)]
         runtime: Option<String>,
     },
-    /// Downloads and installs one or all mods from `Froizz7/mod-launchervi` into the runtime's mods folder.
-    InstallLauncherviMod {
-        #[serde(default)]
-        file: Option<String>,
-        #[serde(default)]
-        runtime: Option<String>,
-    },
     /// Sends a line of text to the running foreground process's stdin.
     SendJobInput {
         text: String,
@@ -2825,6 +2818,7 @@ impl App {
                         PathBuf::from(g)
                     }
                     ("saves_dir", Some(repo)) => project_data(repo),
+                    ("screenshots", _) => workspace().join("screenshots"),
                     ("saves_dir", None) => {
                         shared_saves().unwrap_or_else(|| workspace().join("data"))
                     }
@@ -3076,12 +3070,16 @@ impl App {
             Action::InstallRunnerTool { tool, runtime } => {
                 let folder = crate::mods::runtime_folder(runtime.as_deref()).ok_or(NO_MODS)?;
                 let res = crate::mods::install_framework(&tool, &folder)?;
+                // The bridge loads before the mods that hook through it.
+                if tool == "scripthook-vi" {
+                    self.saved
+                        .mod_load_order
+                        .retain(|file| !file.eq_ignore_ascii_case("ScriptHookVI.dll"));
+                    self.saved
+                        .mod_load_order
+                        .insert(0, "ScriptHookVI.dll".to_owned());
+                }
                 json!(res)
-            }
-            Action::InstallLauncherviMod { file, runtime } => {
-                let folder = crate::mods::runtime_folder(runtime.as_deref()).ok_or(NO_MODS)?;
-                let installed = crate::mods::install_launchervi_mods(&folder, file.as_deref())?;
-                json!({ "installed": installed, "folder": folder.display().to_string() })
             }
             Action::SendJobInput { text } => {
                 let stdin = {

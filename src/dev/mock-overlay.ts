@@ -29,11 +29,8 @@ export function mockBarInfo(): BarInfo | null {
     muted,
     rpc_enabled,
     rpc_show_build,
-    spotify_installed: true,
-    spotify_track: "Kavinsky - Nightcall",
     volume,
     devices,
-    stats: { cpu: 63.4, memory_mb: 5120, width: 1920, height: 1080 },
     scale,
     offset,
   }

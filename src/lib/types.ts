@@ -514,6 +514,8 @@ export interface Snapshot {
   pending_move: [string, string] | null
   presets: LaunchPreset[]
   backgrounds: string[]
+  /** The in-game screenshots taken so far (their files), newest first. */
+  screenshots: string[]
   /** Null while the launcher is still looking. */
   system: SystemInfo | null
   autoplay: string | null
@@ -962,6 +964,7 @@ export type Action =
         | "mods"
         | "mods_home"
         | "backgrounds"
+        | "screenshots"
         | "cache"
         | "saves"
         | "bindings"
@@ -1002,7 +1005,7 @@ export type Action =
   | { type: "get_mod_config"; mod_id: string; runtime?: string }
   | { type: "set_mod_config"; mod_id: string; values: Record<string, string>; runtime?: string }
   | { type: "install_mod_framework"; framework: "viper" | "scripthook-vi"; repo?: string }
-  | { type: "install_runner_tool"; tool: "mfg-unlocker" | "worldsmith-trainer"; runtime?: string }
+  | { type: "install_runner_tool"; tool: "mfg-unlocker" | "worldsmith-trainer" | "scripthook-vi"; runtime?: string }
   | { type: "darner_tool"; repo: string; command: "get-dlss" | "get-fsr" }
   | { type: "install_launchervi_mod"; file?: string; runtime?: string }
   | { type: "send_job_input"; text: string }

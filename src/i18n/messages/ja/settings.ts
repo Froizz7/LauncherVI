@@ -442,6 +442,8 @@ export default {
     toolsTitle: "ランナーツール",
     toolsDescription: "このランタイムの mods フォルダーに DLL をダウンロードするか、Darner 自身のダウンロードコマンドを実行します。",
     mfg: "MFG Unlocker",
+    scripthook: "ScriptHook VI（mod ブリッジ）",
+    scripthookHint: "mod が接続するブリッジ: mods フォルダーにインストールされ、下の一覧でオン/オフできます。",
     mfgHint: "RTX 40/50 でマルチフレーム生成を有効にします（dashdogy/MFG-Unlocker）。NVIDIA のみ。",
     worldsmith: "World Smith Trainer VI",
     worldsmithHint: "ゲーム用トレーナー。他の mod と同じように読み込まれます（WorldSmith/WorldSmithTrainerVI）。",

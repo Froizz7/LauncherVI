@@ -54,16 +54,10 @@ pub struct Info {
     rpc_enabled: bool,
     /// Discord Rich Presence shows build name.
     rpc_show_build: bool,
-    /// `spotify_radio.dll` is active in one of the runtime mod folders.
-    spotify_installed: bool,
-    /// Currently playing Spotify track ("Artist - Track"), if detected.
-    spotify_track: Option<String>,
     /// The game's volume on its audio session (0..=1).
     volume: f32,
     /// The audio outputs to choose from.
     devices: Vec<Device>,
-    /// The game's use of the PC, for the Stats tab.
-    stats: Stats,
     /// The bar's size step (0: 100 %, 1: 125 %, 2: 150 %).
     scale: usize,
     /// Where the player dragged it from its first place.
@@ -76,18 +70,6 @@ pub struct Device {
     pub id: String,
     pub name: String,
     pub default: bool,
-}
-
-/// What the game uses right now.
-#[derive(Clone, Serialize, Debug, Default, PartialEq)]
-pub struct Stats {
-    /// Percent of one core, so it can pass 100 on a multi-core PC.
-    pub cpu: f32,
-    /// Working set, in MB.
-    pub memory_mb: u64,
-    /// The game window's size.
-    pub width: u32,
-    pub height: u32,
 }
 
 /// The bar's size steps.
@@ -255,9 +237,6 @@ pub fn info() -> Option<Info> {
         let shown = SHOWN.lock().unwrap();
         (shown.pid, shown.info.clone()?)
     };
-    if info.spotify_installed {
-        info.spotify_track = crate::platform::spotify_now_playing();
-    }
     if let Some(pid) = pid {
         if let Some(volume) = crate::platform::game_volume(pid) {
             info.volume = volume;
@@ -266,14 +245,6 @@ pub fn info() -> Option<Info> {
             .into_iter()
             .map(|(id, name, default)| Device { id, name, default })
             .collect();
-        if let Some((cpu, memory_mb)) = crate::platform::process_stats(pid) {
-            info.stats.cpu = cpu;
-            info.stats.memory_mb = memory_mb;
-        }
-        if let Some(rect) = crate::fullscreen::game_rect(pid) {
-            info.stats.width = rect.2.max(0) as u32;
-            info.stats.height = rect.3.max(0) as u32;
-        }
     }
     let (scale, offset) = layout();
     info.scale = scale;
@@ -372,11 +343,6 @@ pub fn follow(
         return;
     };
     let (rpc_enabled, rpc_show_build) = crate::discord_rpc::status();
-    let spotify_installed = crate::mods::runtime_mods_list().into_iter().any(|rt| {
-        rt.items
-            .iter()
-            .any(|m| m.on && m.file.eq_ignore_ascii_case("spotify_radio.dll"))
-    });
     let showing = SHOWN.lock().unwrap().begin(
         pid,
         Info {
@@ -390,11 +356,8 @@ pub fn follow(
             muted: false,
             rpc_enabled,
             rpc_show_build,
-            spotify_installed,
-            spotify_track: None,
             volume: 1.0,
             devices: Vec::new(),
-            stats: Stats::default(),
             scale: layout().0,
             offset: (0, 0),
         },
@@ -409,6 +372,9 @@ fn watch(app: &AppHandle, pid: u32, showing: u64, running: &impl Fn() -> bool) {
     let mut window: Option<isize> = None;
     let mut placed: Option<Rect> = None;
     let mut visible = false;
+    // The cursor is shown while the bar is up (a fullscreen game hides it), and given back
+    // after: its show/hide calls balance.
+    let mut cursor = false;
     while SHOWN.lock().unwrap().current(showing) && running() {
         let wanted_spec = current_hotkey_spec();
         if hotkey.is_none() || active_spec != wanted_spec {
@@ -453,6 +419,7 @@ fn watch(app: &AppHandle, pid: u32, showing: u64, running: &impl Fn() -> bool) {
                 }
                 visible = false;
             }
+            sync_cursor(visible, &mut cursor);
             continue;
         };
         if window.is_none() {
@@ -471,12 +438,22 @@ fn watch(app: &AppHandle, pid: u32, showing: u64, running: &impl Fn() -> bool) {
             placed = Some(target);
             visible = true;
         }
+        sync_cursor(visible, &mut cursor);
     }
+    sync_cursor(false, &mut cursor);
     let ended = SHOWN.lock().unwrap().end(showing);
     if ended {
         if let Some(window) = app.get_webview_window(LABEL) {
             let _ = window.close();
         }
+    }
+}
+
+/// Shows the cursor while the bar is up, and hides it again after, only when that changes.
+fn sync_cursor(visible: bool, shown: &mut bool) {
+    if *shown != visible {
+        *shown = visible;
+        crate::platform::show_cursor(visible);
     }
 }
 
@@ -634,11 +611,8 @@ fn a_restart_keeps_the_bar_and_its_choice() {
         muted: false,
         rpc_enabled: true,
         rpc_show_build: true,
-        spotify_installed: false,
-        spotify_track: None,
         volume: 1.0,
         devices: Vec::new(),
-        stats: Stats::default(),
         scale: 0,
         offset: (0, 0),
     };

@@ -44,6 +44,8 @@ export default {
     noSpotify: "Spotify 未运行。",
     scale: "大小",
     compact: "收起",
+    resetPlace: "重置位置",
+    quit: "退出启动器",
     expand: "展开",
     stats: {
       cpu: "CPU",

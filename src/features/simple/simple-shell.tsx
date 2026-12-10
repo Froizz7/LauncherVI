@@ -12,6 +12,8 @@ import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/compo
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { MoreMenu } from "@/features/library/hero"
+import { GalleryView } from "@/features/gallery/gallery-view"
+import { RunnerTools } from "@/features/shared/runner-tools"
 import { PortwatchView } from "@/features/portwatch/portwatch-view"
 import { PrimaryAction, startPlay } from "@/features/library/primary-action"
 import { ProjectTabs } from "@/features/library/project-tabs"
@@ -28,7 +30,7 @@ import { allProjects, run, useAlias, useSelected, useStore } from "@/lib/store"
 import type { CatalogView } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-type SimplePage = "builds" | "mods" | "ports" | "settings"
+type SimplePage = "builds" | "mods" | "ports" | "gallery" | "settings"
 type SimpleFilter = "all" | "installed" | "fit" | "custom"
 
 const SettingsView = lazy(() => import("@/features/settings/settings-view").then((m) => ({ default: m.SettingsView })))
@@ -108,7 +110,7 @@ export function SimpleShell() {
     onShoulder: (dir) => {
       // An open dialog keeps LB/RB for itself (its tabs), not the page behind it.
       if (useStore.getState().dialog) return
-      const pages: SimplePage[] = ["builds", "mods", "ports", "settings"]
+      const pages: SimplePage[] = ["builds", "mods", "ports", ...(snap.screenshots.length > 0 ? (["gallery"] as const) : []), "settings"]
       const idx = pages.indexOf(page)
       setPage(pages[(idx + dir + pages.length) % pages.length])
     },
@@ -337,6 +339,15 @@ export function SimpleShell() {
             >
               {t("shell.portwatch.title")}
             </button>
+            {snap.screenshots.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setPage("gallery")}
+                className={cn("cursor-pointer transition-colors", page === "gallery" ? "text-white" : "text-white/55 hover:text-white/85")}
+              >
+                {t("shell.nav.gallery")}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setPage("settings")}
@@ -517,6 +528,10 @@ export function SimpleShell() {
           <div className="min-h-0 flex-1 overflow-hidden bg-[#0e0e11]">
             <PortwatchView />
           </div>
+        ) : page === "gallery" ? (
+          <div className="min-h-0 flex-1 overflow-hidden">
+            <GalleryView />
+          </div>
         ) : (
           <div className="min-h-0 flex-1 overflow-hidden bg-[#0e0e11]">
             <Suspense fallback={<div className="flex h-full items-center justify-center"><Spinner /></div>}>
@@ -549,8 +564,7 @@ function SimpleModsPage() {
   const t = useT()
   const [catalog, setCatalog] = useState<CatalogView | null>(null)
   const [modQuery, setModQuery] = useState("")
-  const [modFilter, setModFilter] = useState<"all" | "launchervi" | "gradeA" | "gradeB" | "gradeC" | "gradeD" | "tool" | "menu">("all")
-  const [installingMod, setInstallingMod] = useState<string | null>(null)
+  const [modFilter, setModFilter] = useState<"all" | "gradeA" | "gradeB" | "gradeC" | "gradeD" | "tool" | "menu">("all")
   const selectedRepo = useStore((s) => s.snap?.selected ?? null)
   const selectedProject = useMemo(
     () => (selectedRepo ? allProjects(snap).find((p) => p.repo === selectedRepo) ?? null : null),
@@ -563,14 +577,8 @@ function SimpleModsPage() {
         ? "darner"
         : "victory"
   const modsView = snap.settings.mods
-  const activeModItems = useMemo(
-    () => modsView?.runtimes?.find((r) => r.id === activeRuntime)?.items ?? modsView?.items ?? [],
-    [modsView, activeRuntime],
-  )
-  const launcherviCount = useMemo(
-    () => (catalog?.mods ?? []).filter((m) => m.catalog === "launchervi").length,
-    [catalog?.mods],
-  )
+  const activeModItems =
+    modsView?.runtimes?.find((r) => r.id === activeRuntime)?.items ?? modsView?.items ?? []
 
   const loadCatalog = useCallback(async (refresh: boolean) => {
     try {
@@ -595,7 +603,6 @@ function SimpleModsPage() {
     const list = catalog?.mods ?? []
     const q = modQuery.trim().toLowerCase()
     return list.filter((m) => {
-      if (modFilter === "launchervi" && m.catalog !== "launchervi") return false
       if (modFilter === "gradeA" && m.grade !== "A") return false
       if (modFilter === "gradeB" && m.grade !== "B") return false
       if (modFilter === "gradeC" && m.grade !== "C") return false
@@ -658,6 +665,11 @@ function SimpleModsPage() {
           </div>
         )}
 
+        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+          <p className="mb-3 text-body font-semibold text-white">{t("settings.mods.toolsTitle")}</p>
+          <RunnerTools runtime={activeRuntime} items={activeModItems} />
+        </div>
+
         {!catalog || catalog.status === "loading" ? (
           <div className="flex items-center justify-center gap-2 py-16 text-secondary text-fg-3">
             <Spinner /> {t("legacy.scanning")}
@@ -698,7 +710,6 @@ function SimpleModsPage() {
               <div className="flex flex-wrap gap-1.5 text-caption">
                 {([
                   ["all", t("mods.all", { count: catalog.mods.length })],
-                  ["launchervi", `LauncherVI (${launcherviCount})`],
                   ["gradeA", t("mods.filterGradeA")],
                   ["gradeB", t("mods.filterGradeB")],
                   ["gradeC", t("mods.filterGradeC")],
@@ -768,51 +779,6 @@ function SimpleModsPage() {
                       {[m.kind, m.license && m.license !== "NOASSERTION" ? m.license : null, m.size > 0 ? formatBytes(m.size) : null, m.installed ? t("mods.catalogInstalled") : null].filter(Boolean).join(" · ")}
                     </span>
                     <div className="flex shrink-0 items-center gap-1.5">
-                      {m.catalog === "launchervi" && (() => {
-                        const installedItem = m.file
-                          ? activeModItems.find((item) => item.file.toLowerCase() === m.file!.toLowerCase())
-                          : undefined
-                        return installedItem ? (
-                          <>
-                            <Button size="sm" variant="secondary" disabled>
-                              <Check className="size-3.5" /> {t("mods.catalogInstalled")}
-                            </Button>
-                            <Button
-                              size="icon-sm"
-                              variant="ghost"
-                              aria-label={t("mods.uninstall")}
-                              title={t("mods.uninstall")}
-                              onClick={() => void run({ type: "mod_remove", entry: installedItem.entry, runtime: activeRuntime })}
-                            >
-                              <Trash2 className="size-3.5 text-rose-400" />
-                            </Button>
-                          </>
-                        ) : (
-                          <Button
-                            size="sm"
-                            variant="primary"
-                            disabled={installingMod !== null || !m.file}
-                            onClick={async () => {
-                              setInstallingMod(m.id)
-                              try {
-                                const res = await act<{ installed: string[] }>({
-                                  type: "install_launchervi_mod",
-                                  file: m.file ?? undefined,
-                                  runtime: activeRuntime,
-                                })
-                                toast.success(t("mods.installedIn", { mods: res.installed.join(", "), runtime: activeRuntime }))
-                                void loadCatalog(false)
-                              } catch (e) {
-                                toast.error(String(e))
-                              } finally {
-                                setInstallingMod(null)
-                              }
-                            }}
-                          >
-                            {installingMod === m.id ? <Spinner /> : t("mods.install")}
-                          </Button>
-                        )
-                      })()}
                       {m.source && (
                         <Button
                           size="icon-sm"

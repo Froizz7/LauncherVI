@@ -34,17 +34,12 @@ pub(crate) fn webview2_version() -> String {
 #[cfg(windows)]
 pub(crate) use windows_bar::{
     audio_devices, capture_game, game_volume, hide_bar, in_front, is_front, keep_unfocused,
-    process_stats, send_media_key, set_default_audio_device, set_game_display, set_game_mute,
-    set_game_volume, show_bar, spotify_now_playing, Hotkey,
+    set_default_audio_device, set_game_display, set_game_mute, set_game_volume, show_bar,
+    show_cursor, Hotkey,
 };
 
 #[cfg(not(windows))]
-pub(crate) fn send_media_key(_what: &str) {}
-
-#[cfg(not(windows))]
-pub(crate) fn spotify_now_playing() -> Option<String> {
-    None
-}
+pub(crate) fn show_cursor(_show: bool) {}
 
 #[cfg(not(windows))]
 pub(crate) fn set_game_display(_pid: u32, _mode: &str) {}
@@ -72,11 +67,6 @@ pub(crate) fn audio_devices() -> Vec<(String, String, bool)> {
 #[cfg(not(windows))]
 pub(crate) fn set_default_audio_device(_id: &str) -> bool {
     false
-}
-
-#[cfg(not(windows))]
-pub(crate) fn process_stats(_pid: u32) -> Option<(f32, u64)> {
-    None
 }
 
 #[cfg(not(windows))]

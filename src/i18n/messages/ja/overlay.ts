@@ -45,6 +45,8 @@ export default {
     noSpotify: "Spotify が起動していません。",
     scale: "サイズ",
     compact: "縮小",
+    resetPlace: "位置をリセット",
+    quit: "ランチャーを終了",
     expand: "展開",
     stats: {
       cpu: "CPU",

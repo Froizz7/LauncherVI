@@ -7,16 +7,6 @@ export interface AudioDevice {
   default: boolean
 }
 
-/** The game's use of the PC (src-tauri/src/ingame_bar.rs `Stats`). */
-export interface BarStats {
-  /** Percent of one core, so it can pass 100 on a multi-core PC. */
-  cpu: number
-  /** Working set, in MB. */
-  memory_mb: number
-  width: number
-  height: number
-}
-
 /** What the in-game bar shows (src-tauri/src/ingame_bar.rs `Info`); null once the game has ended. */
 export interface BarInfo {
   name: string
@@ -31,12 +21,9 @@ export interface BarInfo {
   muted: boolean
   rpc_enabled: boolean
   rpc_show_build: boolean
-  spotify_installed?: boolean
-  spotify_track?: string | null
   /** The game's volume on its audio session, 0 to 1. */
   volume: number
   devices: AudioDevice[]
-  stats: BarStats
   /** The bar's size step: 0 is 100 %, 1 is 125 %, 2 is 150 %. */
   scale: number
   /** Where the player dragged the bar from its first place. */
@@ -54,9 +41,7 @@ export type BarAction =
   | "hide"
   | "rpc_toggle"
   | "rpc_build_toggle"
-  | "spotify_play_pause"
-  | "spotify_next"
-  | "spotify_prev"
+  | "quit"
 
 /** How long the game has run, as the bar says it: under a minute, minutes, then hours and minutes. */
 export type Played = { kind: "justStarted" } | { kind: "minutes"; minutes: number } | { kind: "hours"; hours: number; minutes: number }

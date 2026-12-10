@@ -7,9 +7,13 @@ export default {
   nav: {
     builds: "Builds",
     mods: "Mods",
+    gallery: "Galerie",
     label: "Pages",
     library: "Bibliothèque",
     settings: "Paramètres",
+  },
+  gallery: {
+    empty: "Aucune capture pour l’instant. Prends-en une depuis le menu en jeu (F8), avec le bouton appareil photo.",
   },
   search: "Rechercher dans la bibliothèque",
   list: {

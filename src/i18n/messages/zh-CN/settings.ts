@@ -444,6 +444,8 @@ export default {
     toolsTitle: "运行器工具",
     toolsDescription: "将 DLL 下载到此运行时的 mods 文件夹，或运行 Darner 自带的下载命令。",
     mfg: "MFG Unlocker",
+    scripthook: "ScriptHook VI（模组桥）",
+    scripthookHint: "模组接入的桥梁：安装到 mods 文件夹，然后在下方列表中开启或关闭。",
     mfgHint: "在 RTX 40/50 显卡上解锁多帧生成（dashdogy/MFG-Unlocker）。仅限 NVIDIA。",
     worldsmith: "World Smith Trainer VI",
     worldsmithHint: "游戏修改器，像普通 mod 一样加载（WorldSmith/WorldSmithTrainerVI）。",

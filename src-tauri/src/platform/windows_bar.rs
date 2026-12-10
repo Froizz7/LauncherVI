@@ -10,17 +10,16 @@ use windows_sys::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    keybd_event, RegisterHotKey, UnregisterHotKey, KEYEVENTF_KEYUP, MOD_ALT, MOD_CONTROL,
-    MOD_NOREPEAT, MOD_SHIFT, VK_F1, VK_F12, VK_HOME, VK_INSERT, VK_MEDIA_NEXT_TRACK,
-    VK_MEDIA_PLAY_PAUSE, VK_MEDIA_PREV_TRACK,
+    RegisterHotKey, UnregisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, VK_F1, VK_F12,
+    VK_HOME, VK_INSERT,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetClassNameW, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect,
-    GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible, MsgWaitForMultipleObjects,
-    PeekMessageW, SetWindowLongPtrW, SetWindowPos, ShowWindowAsync, GWL_EXSTYLE, GWL_STYLE,
-    HWND_TOP, HWND_TOPMOST, MSG, PM_NOREMOVE, PM_REMOVE, QS_HOTKEY, SWP_ASYNCWINDOWPOS,
-    SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SW_HIDE, WM_HOTKEY,
-    WS_CAPTION, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP, WS_THICKFRAME, WS_VISIBLE,
+    EnumWindows, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId,
+    IsWindowVisible, MsgWaitForMultipleObjects, PeekMessageW, SetWindowLongPtrW, SetWindowPos,
+    ShowCursor, ShowWindowAsync, GWL_EXSTYLE, GWL_STYLE, HWND_TOP, HWND_TOPMOST, MSG, PM_NOREMOVE,
+    PM_REMOVE, QS_HOTKEY, SWP_ASYNCWINDOWPOS, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOSIZE,
+    SWP_NOZORDER, SWP_SHOWWINDOW, SW_HIDE, WM_HOTKEY, WS_CAPTION, WS_EX_NOACTIVATE,
+    WS_EX_TOOLWINDOW, WS_POPUP, WS_THICKFRAME, WS_VISIBLE,
 };
 
 /// The id the bar's hot key is registered under on its thread.
@@ -304,54 +303,12 @@ pub(crate) fn set_game_mute(pid: u32, mute: bool) -> bool {
     }
 }
 
-/// Sends a system media key (`"spotify_play_pause"`, `"spotify_next"`, `"spotify_prev"`).
-pub(crate) fn send_media_key(what: &str) {
-    let vk = match what {
-        "spotify_play_pause" => VK_MEDIA_PLAY_PAUSE as u8,
-        "spotify_next" => VK_MEDIA_NEXT_TRACK as u8,
-        "spotify_prev" => VK_MEDIA_PREV_TRACK as u8,
-        _ => return,
-    };
+/// Shows the system cursor while the bar is up (a fullscreen game hides it), and hides it
+/// again after: the calls balance, so the game's own state comes back.
+pub(crate) fn show_cursor(show: bool) {
     unsafe {
-        keybd_event(vk, 0, 0, 0);
-        keybd_event(vk, 0, KEYEVENTF_KEYUP, 0);
+        ShowCursor(if show { 1 } else { 0 });
     }
-}
-
-/// Reads Spotify's desktop window title (`"Artist - Track"`) if running.
-pub(crate) fn spotify_now_playing() -> Option<String> {
-    struct Search {
-        found: Option<String>,
-    }
-    unsafe extern "system" fn cb(hwnd: HWND, lparam: LPARAM) -> BOOL {
-        let state = &mut *(lparam as *mut Search);
-        let mut cls = [0u16; 64];
-        let clen = GetClassNameW(hwnd, cls.as_mut_ptr(), cls.len() as i32);
-        if clen > 0 {
-            let class = String::from_utf16_lossy(&cls[..clen as usize]);
-            if class.starts_with("Chrome_WidgetWin_") {
-                let mut buf = [0u16; 256];
-                let len = GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32);
-                if len > 0 {
-                    let title = String::from_utf16_lossy(&buf[..len as usize]);
-                    if title.contains(" - ")
-                        && !title.contains("Visual Studio")
-                        && !title.contains("Chrome")
-                        && !title.contains("Edge")
-                    {
-                        state.found = Some(title);
-                        return 0;
-                    }
-                }
-            }
-        }
-        1
-    }
-    let mut search = Search { found: None };
-    unsafe {
-        EnumWindows(Some(cb), &mut search as *mut Search as LPARAM);
-    }
-    search.found
 }
 
 /// Sets the volume (0..=1) of audio sessions belonging to `pid`. Returns `true` if applied.
@@ -603,71 +560,6 @@ mod policy_config {
             }
             res.unwrap_or(false)
         }
-    }
-}
-
-/// The game's CPU use (percent of one core, so 0–100 × cores) and working set (MB).
-pub(crate) fn process_stats(pid: u32) -> Option<(f32, u64)> {
-    use windows_sys::Win32::Foundation::{CloseHandle, FILETIME};
-    use windows_sys::Win32::System::ProcessStatus::{
-        GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS,
-    };
-    use windows_sys::Win32::System::Threading::{
-        GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
-    };
-
-    static LAST: std::sync::Mutex<Option<(u32, u64, std::time::Instant)>> =
-        std::sync::Mutex::new(None);
-    let ticks = |f: &FILETIME| (u64::from(f.dwHighDateTime) << 32) | u64::from(f.dwLowDateTime);
-
-    // SAFETY: a handle opened here is closed before returning; every out-pointer is to a
-    // zeroed local of the right type.
-    unsafe {
-        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
-        if handle.is_null() {
-            return None;
-        }
-        let (mut created, mut exited, mut kernel, mut user): (
-            FILETIME,
-            FILETIME,
-            FILETIME,
-            FILETIME,
-        ) = (
-            std::mem::zeroed(),
-            std::mem::zeroed(),
-            std::mem::zeroed(),
-            std::mem::zeroed(),
-        );
-        let times = GetProcessTimes(handle, &mut created, &mut exited, &mut kernel, &mut user);
-        let mut counters: PROCESS_MEMORY_COUNTERS = std::mem::zeroed();
-        counters.cb = std::mem::size_of::<PROCESS_MEMORY_COUNTERS>() as u32;
-        let memory = GetProcessMemoryInfo(
-            handle,
-            &mut counters,
-            std::mem::size_of::<PROCESS_MEMORY_COUNTERS>() as u32,
-        );
-        CloseHandle(handle);
-        if times == 0 {
-            return None;
-        }
-        let cpu_100ns = ticks(&kernel) + ticks(&user);
-        let memory_mb = if memory == 0 {
-            counters.WorkingSetSize as u64 / (1024 * 1024)
-        } else {
-            0
-        };
-        let now = std::time::Instant::now();
-        let mut last = LAST.lock().unwrap();
-        let percent = match *last {
-            Some((last_pid, last_cpu, at)) if last_pid == pid && now > at => {
-                let seconds = now.duration_since(at).as_secs_f64();
-                let used = cpu_100ns.saturating_sub(last_cpu) as f64 / 10_000_000.0;
-                ((used / seconds) * 100.0) as f32
-            }
-            _ => 0.0,
-        };
-        *last = Some((pid, cpu_100ns, now));
-        Some((percent, memory_mb))
     }
 }
 

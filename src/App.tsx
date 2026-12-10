@@ -9,6 +9,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { useLocale, useT as useT221 } from "@/i18n"
 import { Dialogs } from "@/features/dialogs/dialogs"
+import { GalleryView } from "@/features/gallery/gallery-view"
 import { CommandPalette } from "@/features/shared/command-palette"
 import { LibrarySkeleton } from "@/features/library/fit-badge"
 import { startPlay } from "@/features/library/primary-action"
@@ -53,7 +54,7 @@ export function App() {
     onShoulder: (dir) => {
       const state = useStore.getState()
       if (state.dialog) return
-      const views: View[] = ["dashboard", "library", "build", "tools", "storage", "portwatch", "settings"]
+      const views: View[] = ["dashboard", "library", "build", "tools", "storage", "portwatch", ...(state.snap?.screenshots.length ? (["gallery"] as View[]) : []), "settings"]
       const index = views.indexOf(state.view)
       state.setView(views[(index + dir + views.length) % views.length])
     },
@@ -230,6 +231,8 @@ export function App() {
               <Suspense fallback={<div className="flex h-full items-center justify-center"><Spinner /></div>}>
                 <PortwatchView />
               </Suspense>
+            ) : view === "gallery" ? (
+              <GalleryView />
             ) : (
               <Suspense fallback={<div className="flex h-full items-center justify-center"><Spinner /></div>}>
                 <SettingsView />

@@ -45,6 +45,8 @@ export default {
     noSpotify: "Spotify is not running.",
     scale: "Size",
     compact: "Compact",
+    resetPlace: "Reset position",
+    quit: "Quit launcher",
     expand: "Expand",
     stats: {
       cpu: "CPU",

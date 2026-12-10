@@ -1,16 +1,15 @@
 import { useState, type ReactNode } from "react"
-import { Check, Download, FolderOpen, Plus, RefreshCw, Trash2 } from "lucide-react"
-import { toast } from "sonner"
+import { FolderOpen, Plus, RefreshCw, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Select } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { GitHubIcon } from "@/components/art/smooth-backdrop"
-import { act, openUrl } from "@/lib/api"
+import { RunnerTools } from "@/features/shared/runner-tools"
+import { openUrl } from "@/lib/api"
 import { formatBytes } from "@/lib/format"
 import { useT } from "@/i18n"
-import { allProjects, run, useStore } from "@/lib/store"
+import { run } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import type { CatalogMod, ModEntry } from "@/lib/types"
 import type { ModCatalogState } from "../use-mod-catalog"
@@ -23,7 +22,6 @@ interface ModsSectionProps extends ModCatalogState {
 }
 
 // i18n-ignore: repository name.
-const LAUNCHERVI_MODS_REPO = "Froizz7/mod-launchervi"
 
 const gradeBadgeStyles: Record<string, string> = {
   A: "bg-emerald-500/15 text-emerald-400",
@@ -97,35 +95,14 @@ export function ModsSection({
   activeModItems,
   addModDll,
   catalog,
-  launcherviMods,
   filteredMods,
   loadCatalog,
   modQuery,
   setModQuery,
   modFilter,
   setModFilter,
-  installingMod,
-  setInstallingMod,
 }: ModsSectionProps) {
   const t = useT()
-  const snap = useStore((s) => s.snap)!
-  const darnerProjects = allProjects(snap).filter((p) => p.installed && p.is_darner)
-  const [darnerRepo, setDarnerRepo] = useState("")
-  const [toolBusy, setToolBusy] = useState<string | null>(null)
-  const darner = darnerProjects.find((p) => p.repo === darnerRepo) ?? darnerProjects[0]
-
-  const toolEntry = (dll: string) => activeModItems.find((m) => m.file.toLowerCase() === dll)?.entry
-  const installTool = async (tool: "mfg-unlocker" | "worldsmith-trainer") => {
-    setToolBusy(tool)
-    try {
-      const res = await act<{ tag: string }>({ type: "install_runner_tool", tool, runtime: activeRuntime })
-      if (res?.tag) toast.success(t("settings.mods.toolInstalled", { tag: res.tag }))
-    } catch (e) {
-      toast.error(String(e))
-    } finally {
-      setToolBusy(null)
-    }
-  }
 
   return (
     <div className="space-y-5">
@@ -184,128 +161,6 @@ export function ModsSection({
       </section>
       <section className="space-y-3 rounded-2xl border border-line bg-fill-1 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-body font-semibold text-fg">{t("mods.launcherviTitle")}</span>
-            <span className="rounded bg-accent-soft px-2 py-0.5 font-mono text-[11px] text-accent-fg">
-              {LAUNCHERVI_MODS_REPO}
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              variant="primary"
-              disabled={installingMod !== null}
-              onClick={async () => {
-                setInstallingMod("all")
-                try {
-                  const res = await act<{ installed: string[]; folder: string }>({
-                    type: "install_launchervi_mod",
-                    runtime: activeRuntime,
-                  })
-                  toast.success(t("mods.installAllDone", { count: res.installed.length, runtime: activeRuntime }))
-                  void loadCatalog(false)
-                } catch (e) {
-                  toast.error(String(e))
-                } finally {
-                  setInstallingMod(null)
-                }
-              }}
-            >
-              {installingMod === "all" ? <Spinner /> : <Download />} {t("mods.installAll")}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => void openUrl("https://github.com/Froizz7/mod-launchervi")}
-            >
-              GitHub ↗
-            </Button>
-          </div>
-        </div>
-        {!catalog || (catalog.status === "loading" && launcherviMods.length === 0) ? (
-          <div className="flex items-center gap-2 py-3 text-secondary text-fg-3">
-            <Spinner /> {t("legacy.scanning")}
-          </div>
-        ) : launcherviMods.length === 0 ? (
-          <p className="py-2 text-secondary text-fg-3">
-            {t("mods.launcherviOffline")}
-          </p>
-        ) : (
-          <div className="grid gap-3 md:grid-cols-2">
-            {launcherviMods.map((m) => {
-              const isInstalled =
-                !!m.file &&
-                activeModItems.some((item) => item.file.toLowerCase() === m.file!.toLowerCase())
-              return (
-                <div
-                  key={m.id}
-                  className="flex flex-col justify-between gap-3 rounded-xl border border-line bg-bg-1 p-4 transition-colors hover:border-fg-4"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-body font-semibold text-fg">{m.name}</p>
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        {m.version && (
-                          <span className="font-mono text-caption text-fg-3">v{m.version}</span>
-                        )}
-                        {isInstalled && (
-                          <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[11px] font-medium text-emerald-400">
-                            {t("mods.catalogInstalled")}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <p className="mt-1 text-caption text-fg-3">{m.summary}</p>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 pt-1">
-                    <span className="truncate font-mono text-[11px] text-fg-3">
-                      {m.file ?? m.kind}
-                    </span>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <Button
-                        size="sm"
-                        variant={isInstalled ? "secondary" : "primary"}
-                        disabled={installingMod !== null}
-                        onClick={async () => {
-                          setInstallingMod(m.id)
-                          try {
-                            const res = await act<{ installed: string[] }>({
-                              type: "install_launchervi_mod",
-                              file: m.file ?? undefined,
-                              runtime: activeRuntime,
-                            })
-                            toast.success(t("mods.installedIn", { mods: res.installed.join(", "), runtime: activeRuntime }))
-                            void loadCatalog(false)
-                          } catch (e) {
-                            toast.error(String(e))
-                          } finally {
-                            setInstallingMod(null)
-                          }
-                        }}
-                      >
-                        {installingMod === m.id ? (
-                          <Spinner />
-                        ) : isInstalled ? (
-                          t("mods.update")
-                        ) : (
-                          t("mods.install")
-                        )}
-                      </Button>
-                      {m.source && (
-                        <Button size="sm" variant="ghost" onClick={() => void openUrl(m.source!)}>
-                          GitHub ↗
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </section>
-      <section className="space-y-3 rounded-2xl border border-line bg-fill-1 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-body font-semibold text-fg">{t("mods.catalogTitle")}</span>
           <div className="flex gap-2">
             {catalog?.contribute && (
@@ -337,10 +192,6 @@ export function ModsSection({
                 <div className="flex flex-wrap gap-1.5">
                   <FilterChip active={modFilter === "all"} onClick={() => setModFilter("all")}>
                     {t("mods.all", { count: catalog.mods.length })}
-                  </FilterChip>
-                  <FilterChip active={modFilter === "launchervi"} onClick={() => setModFilter("launchervi")}>
-                    {/* i18n-ignore: product name */}
-                    {`LauncherVI (${launcherviMods.length})`}
                   </FilterChip>
                 </div>
                 <span className="h-4 w-px bg-line" aria-hidden />
@@ -394,51 +245,6 @@ export function ModsSection({
                       {[m.kind, m.license && m.license !== "NOASSERTION" ? m.license : null, m.size > 0 ? formatBytes(m.size) : null, m.installed ? t("mods.catalogInstalled") : null].filter(Boolean).join(" · ")}
                     </span>
                     <div className="flex shrink-0 items-center gap-1.5">
-                      {m.catalog === "launchervi" && (() => {
-                        const installedItem = m.file
-                          ? activeModItems.find((item) => item.file.toLowerCase() === m.file!.toLowerCase())
-                          : undefined
-                        return installedItem ? (
-                          <>
-                            <Button size="sm" variant="secondary" disabled>
-                              <Check className="size-3.5" /> {t("mods.catalogInstalled")}
-                            </Button>
-                            <Button
-                              size="icon-sm"
-                              variant="ghost"
-                              aria-label={t("mods.uninstall")}
-                              title={t("mods.uninstall")}
-                              onClick={() => void run({ type: "mod_remove", entry: installedItem.entry, runtime: activeRuntime })}
-                            >
-                              <Trash2 className="size-3.5 text-rose-400" />
-                            </Button>
-                          </>
-                        ) : (
-                          <Button
-                            size="sm"
-                            variant="primary"
-                            disabled={installingMod !== null || !m.file}
-                            onClick={async () => {
-                              setInstallingMod(m.id)
-                              try {
-                                const res = await act<{ installed: string[] }>({
-                                  type: "install_launchervi_mod",
-                                  file: m.file ?? undefined,
-                                  runtime: activeRuntime,
-                                })
-                                toast.success(t("mods.installedIn", { mods: res.installed.join(", "), runtime: activeRuntime }))
-                                void loadCatalog(false)
-                              } catch (e) {
-                                toast.error(String(e))
-                              } finally {
-                                setInstallingMod(null)
-                              }
-                            }}
-                          >
-                            {installingMod === m.id ? <Spinner /> : t("mods.install")}
-                          </Button>
-                        )
-                      })()}
                       {m.source && (
                         <Button
                           size="icon-sm"
@@ -463,60 +269,7 @@ export function ModsSection({
           <span className="text-body font-semibold text-fg">{t("settings.mods.toolsTitle")}</span>
           <p className="text-caption text-fg-3">{t("settings.mods.toolsDescription")}</p>
         </div>
-        {(
-          [
-            ["mfg-unlocker", "mfgunlocker.dll", t("settings.mods.mfg"), t("settings.mods.mfgHint")],
-            ["worldsmith-trainer", "worldsmith.dll", t("settings.mods.worldsmith"), t("settings.mods.worldsmithHint")],
-          ] as const
-        ).map(([tool, dll, title, hint]) => {
-          const entry = toolEntry(dll)
-          return (
-            <div key={tool} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-bg-1 px-4 py-2.5">
-              <div className="min-w-0">
-                <p className="text-body font-medium text-fg">{title}</p>
-                <p className="text-caption text-fg-3">{hint}</p>
-              </div>
-              {entry ? (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => void run({ type: "mod_remove", entry, runtime: activeRuntime })}
-                >
-                  <Trash2 /> {t("settings.mods.remove")}
-                </Button>
-              ) : (
-                <Button size="sm" variant="secondary" disabled={toolBusy !== null} onClick={() => void installTool(tool)}>
-                  {toolBusy === tool ? <Spinner /> : <Download />} {t("common.install")}
-                </Button>
-              )}
-            </div>
-          )
-        })}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-bg-1 px-4 py-2.5">
-          <div className="min-w-0">
-            <p className="text-body font-medium text-fg">{t("settings.mods.darnerTools")}</p>
-            <p className="text-caption text-fg-3">{t("settings.mods.darnerToolsHint")}</p>
-          </div>
-          {darnerProjects.length === 0 ? (
-            <span className="text-caption text-fg-3">{t("settings.mods.darnerMissing")}</span>
-          ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <Select
-                label={t("settings.mods.darnerTools")}
-                value={darner?.repo ?? ""}
-                onChange={setDarnerRepo}
-                options={darnerProjects.map((p) => ({ value: p.repo, label: p.name }))}
-                className="h-8 min-w-[180px]"
-              />
-              <Button size="sm" variant="secondary" disabled={snap.job.running} onClick={() => darner && void run({ type: "darner_tool", repo: darner.repo, command: "get-dlss" })}>
-                <Download /> {t("settings.mods.darnerDlss")}
-              </Button>
-              <Button size="sm" variant="secondary" disabled={snap.job.running} onClick={() => darner && void run({ type: "darner_tool", repo: darner.repo, command: "get-fsr" })}>
-                <Download /> {t("settings.mods.darnerFsr")}
-              </Button>
-            </div>
-          )}
-        </div>
+        <RunnerTools runtime={activeRuntime} items={activeModItems} />
       </section>
     </div>
   )

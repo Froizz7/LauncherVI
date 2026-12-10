@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Globe, Hammer, HardDrive, Layers, Play, Plus, Settings2, Wrench } from "lucide-react"
+import { Eye, EyeOff, Globe, Hammer, HardDrive, Images, Layers, Play, Plus, Settings2, Wrench } from "lucide-react"
 import { useRef } from "react"
 import { toast } from "sonner"
 import { Spinner } from "@/components/ui/spinner"
@@ -38,6 +38,9 @@ export function Rail() {
     { id: "tools", label: t("legacy.navTools"), icon: <Wrench />, badge: !!(job && (job.running || job.failed) && job.stage !== "Playing") },
     { id: "storage", label: t("legacy.navStorage"), icon: <HardDrive /> },
     { id: "portwatch", label: t("shell.portwatch.title"), icon: <Globe /> },
+    ...(snap && snap.screenshots.length > 0
+      ? [{ id: "gallery" as View, label: t("shell.nav.gallery"), icon: <Images /> }]
+      : []),
   ]
 
   return (

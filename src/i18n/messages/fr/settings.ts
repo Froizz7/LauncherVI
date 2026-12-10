@@ -401,6 +401,8 @@ export default {
     toolsTitle: "Outils des runners",
     toolsDescription: "Télécharge des DLL dans le dossier de mods de ce runtime, ou lance les commandes de téléchargement de Darner.",
     mfg: "MFG Unlocker",
+    scripthook: "ScriptHook VI (pont des mods)",
+    scripthookHint: "Le pont par lequel les mods s’accrochent : installé dans le dossier de mods, puis activez-le ou désactivez-le dans la liste ci-dessous.",
     mfgHint: "Débloque la génération multi-images sur les cartes RTX 40 et 50 (dashdogy/MFG-Unlocker). NVIDIA uniquement.",
     worldsmith: "World Smith Trainer VI",
     worldsmithHint: "Un trainer pour le jeu, chargé comme n'importe quel mod (WorldSmith/WorldSmithTrainerVI).",

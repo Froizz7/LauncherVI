@@ -284,8 +284,8 @@ async fn ingame_bar_do(what: String, handle: tauri::AppHandle) -> Result<(), Str
             ingame_bar::toggle_mute();
             Ok(())
         }
-        "spotify_play_pause" | "spotify_next" | "spotify_prev" => {
-            crate::platform::send_media_key(&what);
+        "quit" => {
+            handle.exit(0);
             Ok(())
         }
         "hide" => {

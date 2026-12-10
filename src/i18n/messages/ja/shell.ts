@@ -7,9 +7,13 @@ export default {
   nav: {
     builds: "ビルド",
     mods: "Mod",
+    gallery: "ギャラリー",
     label: "ページ",
     library: "ライブラリ",
     settings: "設定",
+  },
+  gallery: {
+    empty: "スクリーンショットはまだありません。ゲーム内メニュー（F8）のカメラボタンで撮影できます。",
   },
   search: "ライブラリを検索",
   list: {

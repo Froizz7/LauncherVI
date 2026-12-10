@@ -7,9 +7,13 @@ export default {
   nav: {
     builds: "Builds",
     mods: "Mods",
+    gallery: "Gallery",
     label: "Pages",
     library: "Library",
     settings: "Settings",
+  },
+  gallery: {
+    empty: "No screenshot yet. Take one from the in-game menu (F8), with the camera button.",
   },
   search: "Search library",
   list: {

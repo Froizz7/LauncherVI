@@ -442,6 +442,8 @@ export default {
     toolsTitle: "Runner tools",
     toolsDescription: "Download DLLs into this runtime's mods folder, or run Darner's own download commands.",
     mfg: "MFG Unlocker",
+    scripthook: "ScriptHook VI (mod bridge)",
+    scripthookHint: "The bridge mods hook through: installed in the mods folder, then switch it on or off in the list below.",
     mfgHint: "Unlocks multi-frame generation on RTX 40 and 50 cards (dashdogy/MFG-Unlocker). NVIDIA only.",
     worldsmith: "World Smith Trainer VI",
     worldsmithHint: "A trainer for the game, loaded like any other mod (WorldSmith/WorldSmithTrainerVI).",

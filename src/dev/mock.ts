@@ -222,6 +222,7 @@ function snapshot(): Snapshot {
     pending_move: null,
     presets: [],
     backgrounds: [],
+    screenshots: [],
     system: {
       gpus: [{ name: "NVIDIA GeForce RTX 4060", vendor: "NVIDIA", vram_gb: 8 }],
       ram_gb: 16,

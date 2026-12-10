@@ -6,7 +6,7 @@ import { BACKDROPS } from "./backdrops"
 import type { Lang } from "./labels"
 import type { Action, BulkKind, PlayChoice, Project, Snapshot } from "./types"
 
-export type View = "dashboard" | "library" | "build" | "tools" | "storage" | "portwatch" | "settings"
+export type View = "dashboard" | "library" | "build" | "tools" | "storage" | "portwatch" | "gallery" | "settings"
 export type LibraryMode = "browse" | "detail"
 export type ProjectTab = "overview" | "files" | "graphics" | "launch" | "notes" | "changes" | "activity"
 export type UiMode = "simple" | "advanced"

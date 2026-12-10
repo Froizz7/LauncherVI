@@ -30,6 +30,8 @@ pub(crate) struct Snapshot {
     pending_move: Option<(String, String)>,
     presets: Vec<LaunchPreset>,
     backgrounds: Vec<String>,
+    /// The in-game screenshots taken so far (their files), newest first.
+    screenshots: Vec<String>,
     /// The player's PC; none while it is still being looked at.
     system: Option<crate::system::SystemInfo>,
     /// Play on open (#313): the game the window counts down to, once, at the launcher's start.
@@ -806,6 +808,7 @@ impl App {
                 .iter()
                 .map(|p| p.display().to_string())
                 .collect(),
+            screenshots: screenshots(),
             system: self.system.lock().unwrap().clone(),
             autoplay: match &self.autoplay {
                 super::autoplay::Autoplay::Chosen(repo) => Some(repo.clone()),
@@ -1292,4 +1295,23 @@ impl App {
             _ => super::autoplay::Autoplay::Off,
         };
     }
+}
+
+/// The in-game screenshots saved so far, newest first: the file names hold the time.
+fn screenshots() -> Vec<String> {
+    let dir = workspace().join("screenshots");
+    let Ok(entries) = std::fs::read_dir(&dir) else {
+        return Vec::new();
+    };
+    let mut files: Vec<std::path::PathBuf> = entries
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("png"))
+        })
+        .collect();
+    files.sort_by(|a, b| b.file_name().cmp(&a.file_name()));
+    files.truncate(500);
+    files.iter().map(|p| p.display().to_string()).collect()
 }

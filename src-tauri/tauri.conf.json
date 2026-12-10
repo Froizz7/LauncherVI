@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "LauncherVI",
-  "version": "2.9.2",
+  "version": "2.9.3",
   "identifier": "com.cyberleek.launchervi",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -31,6 +31,8 @@
         "scope": [
           "$LOCALDATA/LauncherVI/backgrounds/**",
           "$LOCALDATA/LauncherVI/pictures/**",
+          "$LOCALDATA/LauncherVI/screenshots/**",
+          "$DATA/LauncherVI/screenshots/**",
           "$LOCALDATA/VILauncher/backgrounds/**",
           "$LOCALDATA/VILauncher/pictures/**",
           "$LOCALDATA/Mandyhub/backgrounds/**",

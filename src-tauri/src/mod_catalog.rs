@@ -171,7 +171,7 @@ pub(crate) struct ModCard {
     pub translations: BTreeMap<String, Translation>,
     /// A DLL of this mod is in VIctory-NVIDIA's mods folder (src/mods.rs), matched by file name.
     pub installed: bool,
-    /// Where it is listed: "vil" (ViL-mods), "feed" (the GTA VI mod catalog's feed), or "launchervi".
+    /// Where it is listed: "vil" (ViL-mods) or "feed" (the GTA VI mod catalog's feed).
     pub catalog: &'static str,
     /// Primary mod binary file name (e.g. `spotify_radio.dll`) when declared.
     pub file: Option<String>,
@@ -530,21 +530,6 @@ fn feed_store() -> &'static Mutex<FeedStore> {
     STORE.get_or_init(|| Mutex::new(FeedStore::default()))
 }
 
-fn launchervi_store() -> &'static Mutex<Store> {
-    static STORE: OnceLock<Mutex<Store>> = OnceLock::new();
-    STORE.get_or_init(|| {
-        Mutex::new(Store {
-            loaded: false,
-            index: None,
-            etag: None,
-            checked: 0,
-            fetching: false,
-            failed: false,
-            newer: false,
-        })
-    })
-}
-
 fn store() -> &'static Mutex<Store> {
     static STORE: OnceLock<Mutex<Store>> = OnceLock::new();
     STORE.get_or_init(|| {
@@ -659,48 +644,11 @@ pub(crate) fn view(
         let (dir, changed) = (dir.to_path_buf(), changed.clone());
         std::thread::spawn(move || fetch_feed_into(&dir, etag, changed));
     }
-    let mut l = launchervi_store().lock().unwrap();
-    if !l.loaded {
-        l.loaded = true;
-        if let Ok(bytes) = std::fs::read(dir.join("launchervi.json")) {
-            l.index = parse(&bytes).ok().map(Arc::new);
-        }
-        if let Some(meta) = std::fs::read(dir.join("launchervi.meta.json"))
-            .ok()
-            .and_then(|b| serde_json::from_slice::<CacheMeta>(&b).ok())
-        {
-            if l.index.is_some() {
-                l.etag = meta.etag;
-            }
-            l.checked = meta.checked;
-        }
-    }
-    let l_stale = now().saturating_sub(l.checked) >= REFRESH.as_secs();
-    if (l_stale || refresh) && !l.fetching && !cfg!(test) {
-        l.fetching = true;
-        let etag = if l.index.is_some() {
-            l.etag.clone()
-        } else {
-            None
-        };
-        let (dir, changed) = (dir.to_path_buf(), changed.clone());
-        std::thread::spawn(move || fetch_launchervi_into(&dir, etag, changed));
-    }
     let (runtimes, mut mods) = s
         .index
         .as_deref()
         .map(|index| cards(index, installed))
         .unwrap_or_default();
-    if let Some(lv) = l.index.as_deref() {
-        let (_, mut lv_mods) = cards(lv, installed);
-        for m in &mut lv_mods {
-            m.catalog = "launchervi";
-            if m.source.is_none() {
-                m.source = Some(crate::brand::MOD_LAUNCHERVI_REPO.to_owned());
-            }
-        }
-        mods.extend(lv_mods);
-    }
     if let Some(feed) = f.feed.as_deref() {
         // A build is never a mod: the projects, and every build a runtime names.
         let builds: Vec<String> = builds
@@ -711,15 +659,10 @@ pub(crate) fn view(
         let more = feed_cards(feed, &builds, &mods);
         mods.extend(more);
     }
-    let has = s.index.is_some() || f.feed.is_some() || l.index.is_some();
+    let has = s.index.is_some() || f.feed.is_some();
     CatalogView {
-        status: status(
-            has,
-            s.fetching || f.fetching || l.fetching,
-            s.failed && f.failed && l.failed,
-            s.newer,
-        ),
-        fetching: s.fetching || f.fetching || l.fetching,
+        status: status(has, s.fetching || f.fetching, s.failed && f.failed, s.newer),
+        fetching: s.fetching || f.fetching,
         failed: s.failed || f.failed,
         generated: s
             .index
@@ -763,43 +706,6 @@ fn fetch_feed_into(dir: &PathBuf, etag: Option<String>, changed: impl Fn()) {
         serde_json::to_vec(&meta).unwrap_or_default(),
     );
     drop(f);
-    changed();
-}
-
-fn fetch_launchervi_into(dir: &PathBuf, etag: Option<String>, changed: impl Fn()) {
-    let result = fetch(crate::brand::MOD_LAUNCHERVI_CATALOG, etag.as_deref());
-    let mut l = launchervi_store().lock().unwrap();
-    l.fetching = false;
-    let answered = match result {
-        Fetched::New(bytes, etag) => match parse(&bytes) {
-            Ok(index) => {
-                let _ = std::fs::create_dir_all(dir);
-                let _ = std::fs::write(dir.join("launchervi.json"), &bytes);
-                l.index = Some(Arc::new(index));
-                l.etag = etag;
-                l.newer = false;
-                true
-            }
-            Err(newer) => {
-                l.newer = newer;
-                false
-            }
-        },
-        Fetched::Same => true,
-        Fetched::Failed => false,
-    };
-    l.failed = !answered;
-    l.checked = checked_at(answered, now());
-    let meta = CacheMeta {
-        etag: l.etag.clone(),
-        checked: l.checked,
-    };
-    let _ = std::fs::create_dir_all(dir);
-    let _ = std::fs::write(
-        dir.join("launchervi.meta.json"),
-        serde_json::to_vec(&meta).unwrap_or_default(),
-    );
-    drop(l);
     changed();
 }
 

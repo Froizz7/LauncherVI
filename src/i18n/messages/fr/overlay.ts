@@ -44,6 +44,8 @@ export default {
     noSpotify: "Spotify n'est pas lancé.",
     scale: "Taille",
     compact: "Réduire",
+    resetPlace: "Réinitialiser la position",
+    quit: "Quitter le launcher",
     expand: "Agrandir",
     stats: {
       cpu: "Processeur",
