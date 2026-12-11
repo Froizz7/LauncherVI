@@ -43,9 +43,6 @@ The current line is `3.0.0`: a development build, so expect rough edges and back
 
 ---
 
-
-portwatch-verify-aakutol2ho1b
-
 ## Build from source
 
 Only needed if you want to compile Palmetto Launcher yourself.
