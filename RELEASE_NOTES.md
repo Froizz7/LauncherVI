@@ -1,31 +1,35 @@
-## What's New in Palmetto Launcher v3.0.0
+## What's New in Palmetto Launcher v3.0
 
-Palmetto Launcher is the new name of the project. Existing installs, settings, backgrounds, projects, and saves are automatically migrated on first launch.
+Palmetto Launcher is the new name of the project. Existing installs, settings and projects are migrated from the old `LauncherVI`, `VILauncher` and `Mandyhub` folders on first start.
 
-### Rebrand, Look & Lighter Footprint
-- **Palmetto Launcher Branding**: updated window, updater, installer, diagnostics, and docs with new logo, icons, and banner.
-- **Lighter Assets & Cleanup**: reduced logo (`1024×1024 → 256×256`), avatars (`256 → 128`), and banner (`2.3 MB → 265 KB`), and removed orphaned components and duplicate images.
-- **Developer Kit (`palmetto`)**: CLI shim, MCP server, and skill (`~/.claude/skills/palmetto`) updated for 3.0; mutating actions require explicit user approval.
+### A new name and a new look
+- **Palmetto Launcher branding** across the window, updater, installer, diagnostics and docs.
+- **New logo, icons and banner**, rebuilt from the new artwork.
+- **Palmetto folder** for settings, projects, backgrounds and saves, with automatic migration from the old names.
 
-### One Essential Interface & Home Page
-- **Unified Essential UI (Windows)**: retired the Standard UI (29 unused UI files removed) and focused desktop packaging on Windows.
-- **Dedicated Home Page**: selected project, **Quick Play** (`Play` + pinned `Update`), and build stats (average FPS, image fidelity, stage) in one clean view.
-- **Cleaner Library & PC Fit**: removed redundant hero chips, added a 0–100 **PC Fit** score with verdict tooltip, smoother 1s crossfade backdrops, and wrapping tooltips.
+### Essential UI
+- **One Essential interface** built around Home, Library, Mods and Settings, with smooth background transitions and gamepad navigation.
+- **Quick Play** on Home, with readable contrast on the Play button and a pinned Update action when a build is behind.
+- **PC Fit** tells you whether a build matches your RAM and video memory before you install it.
+- **Mods** page with the community catalog, **ViL-mods** and PortWatch filters, load order, conflict detection and Safe Launch without mods.
 
-### Simplified Settings & Local Privacy
-- **Streamlined Launch Settings**: removed shader warm-up rows and graphics-enhancements toggles while keeping launch options, arguments, and switches.
-- **No In-Game Overlay or Telemetry**: removed Discord Rich Presence, the `F8` overlay bar, and session sharing prompts; **Activity** now exports session records as local JSON files.
-- **Audited Controls**: removed dead toggles and moved mod management to the dedicated **Mods** page and per-build tabs.
+### Builds and runtimes
+- **Victory, larp and Darner** runtimes, including VODKA and LarpCity forks.
+- **Command Hub** editors for `settings.ini` (with the Game tab), `victory-settings.txt`, `darner-settings.txt` and `bindings.ini`, with CNF key recording.
+- **Memory presets, HDR, shaders and caches** managed from Settings.
+- **Custom update sources** for forks and mirrors, and per-build monitor selection.
 
-### Mods, Settings & ReShade
-- **Community Mods Catalog**: restored the **Mods** page with a unified **Tools & Scripts** filter, per-runtime DLL toggles, load order, conflict detection, and **Safe Launch (No Mods)**.
-- **Game Settings & Keybinding Editor**: new **Game settings** tab with search, raw mode, custom key addition, mouse/keyboard toggle, and a keybinding editor with presets, key capture, **Add key**, and per-action reset.
-- **Launch & Display Options**: target monitor selection with live HDR status, peak luminance, and SDR white (nits), plus **Memory presets** (Low VRAM / Balanced / High VRAM) on the Graphics tab.
-- **Built-In ReShade Manager**: 1-click **Install**, **On/Off**, **Update**, **Look** presets, **Effect packages**, and tracked **Remove** directly from the Graphics tab (auto-restored after updates).
-- **Overview & Custom Sources**: quick-open buttons for game folder, build data, and launcher logs, plus custom update sources for forks and mirrors.
+### Saves and sessions
+- Bundled saves, `.zip` / `.7z` / `.rar` import, rename and transfer between builds.
+- **Local JSON session export** instead of in-app sharing. Discord presence, the F8 overlay and session sharing are gone.
 
-### Saves & Quality
-- **Save Management**: rename save slots (with automatic pre-rename backup), 1-click **Favorites** checkpoints, and safe import of saves/storage from external launcher folders.
-- **5 Languages & Verified Build**: full `en`, `fr`, `es`, `ja`, and `zh-CN` localization (`0` i18n issues), frontend tests, Rust unit tests, `cargo fmt`, and `cargo clippy -- -D warnings`.
+### Developer tools
+- **Agent tool, MCP server and Claude Code skill**, generated from Settings › Developer.
+- The MCP server and CLI shim are now named `palmetto`; the skill installs to `~/.claude/skills/palmetto`.
+- All changing agent actions still need AI agent access and an explicit approval.
 
-**Full Changelog**: https://github.com/Froizz7/Palmetto-Launcher/compare/v2.9.4...v3.0.0
+### Localization and quality
+- Five languages: English, Français, Español, 简体中文 and 日本語.
+- Frontend tests, Rust unit tests, `cargo fmt`, `cargo clippy -- -D warnings` and the i18n check pass.
+
+**Full Changelog**: https://github.com/Froizz7/Palmetto-Launcher/compare/v2.9.4...v3.0
