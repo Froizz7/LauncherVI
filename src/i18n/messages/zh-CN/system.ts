@@ -5,7 +5,7 @@ export default {
   pcCompatTitle: "PC 与 DirectX 12 兼容性",
   pcCompatSubtitle: "对照 VIctory / DirectX 12 Ultimate 检查硬件和系统要求。",
   runtimeToolsTitle: "共享运行时、SDK 与游戏日志",
-  runtimeToolsSubtitle: "保存在 %LOCALAPPDATA%\\victory 和 LauncherVI\\sdk 中的共享 DLL 与实时日志。",
+  runtimeToolsSubtitle: "保存在 %LOCALAPPDATA%\\victory 和 Palmetto\\sdk 中的共享 DLL 与实时日志。",
   osBuildLabel: "Windows / 系统",
   hagsLabel: "硬件 GPU 调度（HAGS）",
   avx2Label: "CPU AVX2",
@@ -37,8 +37,8 @@ export default {
   mfgReady: "dlssg_to_fsr3_amd_is_better.dll 已就绪",
   mfgOptional: "RTX 20/30 帧生成可选。",
   diag: {
-    winget: "检测到 WinGet 0x8a15002b：Rust 会自动回退到 rustup-init.exe；Git/MSVC 请以管理员身份运行 LauncherVI 或手动安装。",
-    submodule: "检测到缺少子模块路径：LauncherVI 会在安装、更新或重装时自动同步子模块。",
+    winget: "检测到 WinGet 0x8a15002b：Rust 会自动回退到 rustup-init.exe；Git/MSVC 请以管理员身份运行 Palmetto Launcher 或手动安装。",
+    submodule: "检测到缺少子模块路径：Palmetto Launcher 会在安装、更新或重装时自动同步子模块。",
     cargo: "检测到 Cargo 工作区不匹配：此构建已通过 rust_project::is_victory 自动识别修复（请重装或运行“修复并验证”）。",
   },
 } satisfies Translation<typeof en>

@@ -28,9 +28,11 @@ mod parallel_install_tests;
 mod presets;
 mod project;
 mod reported;
+mod reshade_actions;
 mod save_import;
 mod start_fixes;
 mod version_pick;
+mod vicemods_actions;
 mod view;
 pub(crate) use project::*;
 mod repo;
@@ -209,6 +211,7 @@ impl App {
             saved,
             updater: updater::Updater::default(),
             streamline: Arc::new(Mutex::new(crate::streamline::Fetch::default())),
+            reshade: Arc::new(Mutex::new(crate::reshade::Work::default())),
             projects: Arc::new(Mutex::new(None)),
             job: Arc::new(Mutex::new(Job::default())),
             builds: ProjectBuilds::default(),
@@ -255,7 +258,7 @@ impl App {
 
     pub(crate) fn new(ctx: Ctx, mut saved: Saved) -> App {
         crate::mods::restore_safe_mode();
-        crate::discord_rpc::configure(saved.discord_rpc, saved.discord_rpc_show_build);
+        crate::discord_rpc::configure(false, false);
         crate::ingame_bar::set_hotkey(&saved.overlay_hotkey);
         crate::controller_keys::configure(saved.controller_keys_on, &saved.controller_key_bindings);
         crate::pad_bridge::configure(saved.ps_pads_on);
@@ -604,11 +607,14 @@ impl App {
             fullscreen: graphics.fullscreen,
             warm_first: self.saved.warm_before_play,
             pipelines: self.saved.warm_pipelines,
-            ingame_bar: self.saved.ingame_bar,
+            ingame_bar: false,
             bar_scale: self.saved.bar_scale,
             bar_offset: self.saved.bar_offset,
             safe_launch: matches!(kind, Kind::Play(_))
                 && std::mem::take(&mut self.pending_safe_launch),
+            vicemods_preset: matches!(kind, Kind::Play(_))
+                .then(|| self.vicemods_play_preset(&p))
+                .flatten(),
             args,
             program_args: settings
                 .and_then(|settings| settings.args.as_deref())
@@ -660,8 +666,13 @@ impl App {
         );
         std::thread::spawn(move || {
             let r = match &kind {
-                Kind::Install => install(&job, &ctx, &p, updating, &mut launch),
+                Kind::Install => {
+                    let r = install(&job, &ctx, &p, updating, &mut launch);
+                    follow_reshade(&job, &p);
+                    r
+                }
                 Kind::Play(choice) => {
+                    follow_reshade(&job, &p);
                     let r = play(&job, &ctx, &p, &mut launch, choice);
                     finish_session(&job, &p, &launch, system.as_ref(), preset.as_deref());
                     r
@@ -670,7 +681,11 @@ impl App {
                 Kind::Warm => warm(&job, &ctx, &p, &launch),
                 Kind::Fix => fix_known_problems(&job, &ctx, &p, &mut launch),
                 Kind::ClearCache => clear_shader_cache_job(&job, &ctx, &p, &mut launch),
-                Kind::Rollback => rollback(&job, &ctx, &p, launch.save_protection),
+                Kind::Rollback => {
+                    let r = rollback(&job, &ctx, &p, launch.save_protection);
+                    follow_reshade(&job, &p);
+                    r
+                }
                 // No finish_session: a developer run is not a played session.
                 Kind::DevRun => play(&job, &ctx, &p, &mut launch, &saves::LaunchSave::Continue),
                 Kind::Harness(scenario) => harness_run(&job, &ctx, &p, &mut launch, scenario),
@@ -1278,4 +1293,33 @@ fn a_drive_dropping_out_mid_build_is_named() {
     let other = vec!["The system cannot find the path specified. (os error 3)".to_owned()];
     assert!(!drive_dropped(&other));
     assert!(!drive_dropped(&["  (os error 4331)".to_owned()]));
+}
+
+/// The folder ReShade goes in for `p` (reshade.rs): its program's, for a build started through
+/// a launch profile (larp, which loads `dxgi.dll` from beside it), on Windows only. None for
+/// every other build: VIctory is not known to load a `dxgi.dll` from beside its program.
+pub(crate) fn reshade_dir(p: &Project) -> Option<PathBuf> {
+    if !cfg!(windows) {
+        return None;
+    }
+    let exe = project_exe(p).ok()?;
+    crate::launch_profile::for_program(&exe)?;
+    exe.parent().map(Path::to_path_buf)
+}
+
+/// The launcher's own folder for a build's ReShade: its record and a copy of every file it put
+/// beside the program. Inside the build's target folder, so Uninstall takes it too.
+pub(crate) fn reshade_store(repo: &str) -> PathBuf {
+    target_dir(repo).join("reshade")
+}
+
+/// After a job that may have replaced the program folder (an update, a reinstall, a restore),
+/// and before Play: ReShade's files go back from the launcher's copy (reshade.rs, `follow`).
+fn follow_reshade(job: &Arc<Mutex<Job>>, p: &Project) {
+    let Some(dir) = reshade_dir(p) else {
+        return;
+    };
+    if let Some(line) = crate::reshade::follow(&dir, &reshade_store(&p.repo)) {
+        job.lock().unwrap().log.push(line);
+    }
 }

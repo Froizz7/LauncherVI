@@ -2,7 +2,7 @@ export default {
   pcCompatTitle: "PC & DirectX 12 Compatibility",
   pcCompatSubtitle: "Hardware & OS requirements checked against VIctory / DirectX 12 Ultimate.",
   runtimeToolsTitle: "Shared Runtimes, SDKs & Game Logs",
-  runtimeToolsSubtitle: "Shared DLLs and live logs stored in %LOCALAPPDATA%\\victory & LauncherVI\\sdk.",
+  runtimeToolsSubtitle: "Shared DLLs and live logs stored in %LOCALAPPDATA%\\victory & Palmetto\\sdk.",
   osBuildLabel: "Windows / OS",
   hagsLabel: "Hardware GPU Scheduling (HAGS)",
   avx2Label: "CPU AVX2",
@@ -34,8 +34,8 @@ export default {
   mfgReady: "dlssg_to_fsr3_amd_is_better.dll ready",
   mfgOptional: "Optional for RTX 20/30 Frame Gen.",
   diag: {
-    winget: "WinGet 0x8a15002b detected: Rust falls back automatically to rustup-init.exe; for Git/MSVC try running LauncherVI as Administrator or installing manually.",
-    submodule: "Missing submodule path detected: LauncherVI syncs submodules automatically on Install/Update/Reinstall.",
+    winget: "WinGet 0x8a15002b detected: Rust falls back automatically to rustup-init.exe; for Git/MSVC try running Palmetto Launcher as Administrator or installing manually.",
+    submodule: "Missing submodule path detected: Palmetto Launcher syncs submodules automatically on Install/Update/Reinstall.",
     cargo: "Cargo workspace mismatch detected: fixed in this build via rust_project::is_victory autodetection (re-install or Fix & verify).",
   },
 } as const

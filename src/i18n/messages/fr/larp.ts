@@ -41,6 +41,8 @@ export default {
   resetKey: "Réinitialiser",
   monitor: "Écran du jeu",
   monitorHint: "L'écran où s'ouvre la fenêtre du jeu ; le choisir déplace aussi le jeu en cours.",
+  monitorHdr: "HDR activé · {peak} nits en crête · {white} nits de blanc SDR",
+  monitorSdr: "HDR désactivé : le jeu s'affiche en SDR sur cet écran.",
   fgHudless: "Frame Gen sans HUD (larp / larp-amd)",
   fgHudlessHint: "Évite les artefacts d'interface en Frame Generation (LARP_FG_HUDLESS).",
   heapNonUniform: "Heap AMD non-uniforme (RX 6000)",

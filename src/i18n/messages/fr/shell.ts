@@ -5,6 +5,7 @@ export default {
   unlocked: "Un nouveau thème est débloqué. Retrouvez-le dans Paramètres, sous Apparence.",
   notifications: "Notifications",
   nav: {
+    home: "Accueil",
     builds: "Builds",
     mods: "Mods",
     gallery: "Galerie",
@@ -118,7 +119,7 @@ export default {
     restore: "Restaurer",
   },
   update: {
-    out: "LauncherVI {tag} est disponible",
+    out: "Palmetto Launcher {tag} est disponible",
     outHint: "Mettez à jour maintenant, ou plus tard depuis la barre latérale.",
     notes: "Notes",
     downloading: "Téléchargement de {tag}",
@@ -155,6 +156,13 @@ export default {
     project: "Projet",
   },
   portwatch: {
+    source: "Source du classement",
+    activityOpenSite: "activity.wtf",
+    activityError: "Impossible de charger actiVIty.",
+    activityHint: "actiVIty a besoin de sa clé API pour lire la liste (VILAUNCHER_ACTIVITY_KEY).",
+    stars: { one: "{count} étoile", other: "{count} étoiles" },
+    events: { one: "{count} événement cette semaine", other: "{count} événements cette semaine" },
+    repo: "Dépôt",
     title: "Classement des builds",
     updated: "Mis à jour le {date}",
     topAverage: "Moyenne du top 3 : {score} %",
@@ -183,6 +191,7 @@ export default {
     tabs: "Onglets",
   },
   simple: {
+    quickPlay: "Partie rapide",
     quickSetup: "Lancer la configuration rapide",
     versions: "Versions",
     favorite: "Favori",

@@ -1,17 +1,16 @@
-import { AlertCircle, CheckCircle2, Copy, Download, Share2, Square, Wrench } from "lucide-react"
+import { AlertCircle, CheckCircle2, Copy, Download, Square, Wrench } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { Dialog } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { copyText, getBackend, openUrl, saveFile } from "@/lib/api"
 import { useT } from "@/i18n"
 import { run, useStore } from "@/lib/store"
-import type { BenchShare, Project, ReportView } from "@/lib/types"
+import type { Project, ReportView, SessionRecord } from "@/lib/types"
 
 // i18n-ignore: log file name.
-const ACTIVITY_LOG_FILE = "launchervi.log"
+const ACTIVITY_LOG_FILE = "palmetto.log"
 
 function ReportBar({ project }: { project: Project }) {
   const [busy, setBusy] = useState(false)
@@ -167,16 +166,14 @@ export function ActivityTab({ project }: { project: Project }) {
 
 function SessionReports({ project }: { project: Project }) {
   const t = useT()
-  const [share, setShare] = useState<{ at: number; data: BenchShare } | null>(null)
   const sessions = [...(project.sessions ?? [])].reverse()
 
-  const openShare = async (at: number) => {
-    try {
-      const data = await run<BenchShare>({ type: "bench_share", repo: project.repo, at, log: true })
-      if (data) setShare({ at, data })
-    } catch (e) {
-      toast.error(String(e))
-    }
+  // Export the session's own record: nothing is sent anywhere and no issue is opened.
+  const exportSession = async (s: SessionRecord) => {
+    // i18n-ignore: exported file name.
+    const path = await saveFile(t("library.activity.exportSessionTitle"), `session-${s.at}.json`, [{ name: "JSON", extensions: ["json"] }])
+    if (!path) return
+    await run({ type: "export_text", path, text: JSON.stringify(s, null, 2) }, t("library.activity.exportSessionDone"))
   }
 
   return (
@@ -203,35 +200,13 @@ function SessionReports({ project }: { project: Project }) {
                   ].filter(Boolean).join(" · ") || s.os}
                 </p>
               </div>
-              {s.b && (
-                <Button size="sm" variant="secondary" onClick={() => void openShare(s.at)}>
-                  <Share2 /> {t("bench.report.share")}
-                </Button>
-              )}
+              <Button size="sm" variant="secondary" onClick={() => void exportSession(s)}>
+                <Download /> {t("library.activity.exportSession")}
+              </Button>
             </div>
           ))}
         </div>
       )}
-      <Dialog open={!!share} onOpenChange={(o) => !o && setShare(null)} title={t("legacy.shareSessionTitle")}>
-        {share && (
-          <div className="space-y-3">
-            <p className="text-caption text-fg-2">{t("legacy.shareSessionHint")}</p>
-            <pre className="max-h-56 overflow-auto rounded-lg border border-line bg-black/35 p-3 font-mono text-caption text-fg-2" data-selectable>
-              {share.data.pretty}
-            </pre>
-            <div className="flex flex-wrap justify-end gap-2">
-              {share.data.log_ready && (
-                <Button size="sm" variant="ghost" onClick={() => void run({ type: "bench_save_log", repo: project.repo, at: share.at })}>
-                  {t("saves.logBtn")}
-                </Button>
-              )}
-              <Button size="sm" variant="primary" onClick={() => void openUrl(share.data.url)}>
-                {t("legacy.openGithubIssue")}
-              </Button>
-            </div>
-          </div>
-        )}
-      </Dialog>
     </div>
   )
 }

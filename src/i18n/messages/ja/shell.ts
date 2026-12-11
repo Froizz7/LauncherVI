@@ -5,6 +5,7 @@ export default {
   /** トースト領域。スクリーンリーダー用。 */
   notifications: "通知",
   nav: {
+    home: "ホーム",
     builds: "ビルド",
     mods: "Mod",
     gallery: "ギャラリー",
@@ -119,9 +120,9 @@ export default {
     maximise: "最大化",
     restore: "元に戻す",
   },
-  /** VILauncher 本体の新リリース。 */
+  /** Palmetto Launcher 本体の新リリース。 */
   update: {
-    out: "LauncherVI {tag} がリリースされました",
+    out: "Palmetto Launcher {tag} がリリースされました",
     outHint: "今すぐアップデートするか、後でサイドバーから行えます。",
     notes: "リリースノート",
     downloading: "{tag} をダウンロード中",
@@ -160,6 +161,13 @@ export default {
     project: "プロジェクト",
   },
   portwatch: {
+    source: "ランキングのソース",
+    activityOpenSite: "activity.wtf",
+    activityError: "actiVIty を読み込めませんでした。",
+    activityHint: "actiVIty の一覧を読むには API キー (VILAUNCHER_ACTIVITY_KEY) が必要です。",
+    stars: { one: "{count} スター", other: "{count} スター" },
+    events: { one: "今週 {count} 件のイベント", other: "今週 {count} 件のイベント" },
+    repo: "リポジトリ",
     title: "ビルドランキング",
     updated: "{date} に更新",
     topAverage: "トップ3平均: {score}%",
@@ -188,6 +196,7 @@ export default {
     tabs: "タブ",
   },
   simple: {
+    quickPlay: "クイックプレイ",
     quickSetup: "クイックセットアップを実行",
     versions: "バージョン",
     favorite: "お気に入り",

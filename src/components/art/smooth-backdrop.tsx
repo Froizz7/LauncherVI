@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 
 /**
- * Crossfades smoothly between background images when `src` changes.
+ * Crossfades smoothly between background images when `src` changes, and only once the new
+ * picture has loaded, so a slow file never pops in at full opacity.
  */
 export function SmoothBackdrop({
   src,
@@ -14,24 +15,38 @@ export function SmoothBackdrop({
   className?: string
 }) {
   const [prev, setPrev] = useState<{ src: string; pos?: string } | null>(null)
-  const [fadingIn, setFadingIn] = useState(false)
+  const [visible, setVisible] = useState(false)
   const lastRef = useRef<{ src: string; pos?: string }>({ src, pos: objectPosition })
+  const imgRef = useRef<HTMLImageElement | null>(null)
+  const timer = useRef<number | null>(null)
 
-  useEffect(() => {
-    if (lastRef.current.src === src) {
-      lastRef.current = { src, pos: objectPosition }
-      return
+  const reveal = useCallback(() => {
+    setVisible(true)
+    if (timer.current) window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => setPrev(null), 1100)
+  }, [])
+
+  // Before paint: the new picture starts hidden and the old one stays under it.
+  useLayoutEffect(() => {
+    if (lastRef.current.src !== src) {
+      setPrev(lastRef.current)
+      setVisible(false)
     }
-    setPrev(lastRef.current)
     lastRef.current = { src, pos: objectPosition }
-    setFadingIn(false)
-    const raf = requestAnimationFrame(() => setFadingIn(true))
-    const timer = window.setTimeout(() => setPrev(null), 550)
-    return () => {
-      cancelAnimationFrame(raf)
-      window.clearTimeout(timer)
-    }
   }, [src, objectPosition])
+
+  // A picture already in memory may never fire onLoad; fade it in on the next frame.
+  useEffect(() => {
+    if (imgRef.current?.complete) {
+      const raf = requestAnimationFrame(reveal)
+      return () => cancelAnimationFrame(raf)
+    }
+    setVisible(false)
+  }, [src, reveal])
+
+  useEffect(() => () => {
+    if (timer.current) window.clearTimeout(timer.current)
+  }, [])
 
   return (
     <>
@@ -46,13 +61,15 @@ export function SmoothBackdrop({
       )}
       <img
         key={src}
+        ref={imgRef}
         src={src}
         alt=""
         draggable={false}
+        onLoad={reveal}
         style={{ objectPosition }}
         className={cn(
-          "pointer-events-none absolute inset-0 size-full object-cover transition-opacity duration-500 ease-out",
-          prev && !fadingIn ? "opacity-0" : "opacity-100",
+          "pointer-events-none absolute inset-0 size-full object-cover transition-opacity duration-1000 ease-out",
+          visible ? "opacity-100" : "opacity-0",
           className,
         )}
       />

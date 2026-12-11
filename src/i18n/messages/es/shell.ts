@@ -5,6 +5,7 @@ export default {
   unlocked: "Se desbloqueó un nuevo aspecto. Encuéntralo en Configuración, en Apariencia.",
   notifications: "Notificaciones",
   nav: {
+    home: "Inicio",
     builds: "Compilaciones",
     mods: "Mods",
     gallery: "Galería",
@@ -118,7 +119,7 @@ export default {
     restore: "Restaurar",
   },
   update: {
-    out: "LauncherVI {tag} ya está disponible",
+    out: "Palmetto Launcher {tag} ya está disponible",
     outHint: "Actualiza ahora o más tarde desde la barra lateral.",
     notes: "Notas",
     downloading: "Descargando {tag}",
@@ -155,6 +156,13 @@ export default {
     project: "Proyecto",
   },
   portwatch: {
+    source: "Fuente de la clasificación",
+    activityOpenSite: "activity.wtf",
+    activityError: "No se pudo cargar actiVIty.",
+    activityHint: "actiVIty necesita su clave API para leer la lista (VILAUNCHER_ACTIVITY_KEY).",
+    stars: { one: "{count} estrella", other: "{count} estrellas" },
+    events: { one: "{count} evento esta semana", other: "{count} eventos esta semana" },
+    repo: "Repositorio",
     title: "Clasificación de builds",
     updated: "Actualizado el {date}",
     topAverage: "Media del top 3: {score} %",
@@ -183,6 +191,7 @@ export default {
     tabs: "Pestañas",
   },
   simple: {
+    quickPlay: "Partida rápida",
     quickSetup: "Ejecutar la configuración rápida",
     versions: "Versiones",
     favorite: "Favorito",

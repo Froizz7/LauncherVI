@@ -18,6 +18,8 @@ pub(crate) enum Action {
     RefreshProjects,
     /// The PortWatch VI community data (its main bar and race), as JSON.
     PortStatus,
+    /// actiVIty's ranked builds (activity.wtf), as JSON.
+    ActivityBuilds,
     /// Sets NVIDIA's shader heap for the project's program (`larp.exe nv-profile --mb 2048`).
     LarpNvProfile {
         repo: String,
@@ -259,7 +261,7 @@ pub(crate) enum Action {
         id: String,
     },
     /// Settings › Developer › AI agents: copies the agent kit's Claude Code skill to
-    /// `~/.claude/skills/vilauncher` (dev_kit.rs). Only in Developer mode. Returns the folder.
+    /// `~/.claude/skills/palmetto` (dev_kit.rs). Only in Developer mode. Returns the folder.
     InstallAgentSkill,
     /// Settings › Developer › Agent runner (agent_runner.rs): its switch, and which agent runs.
     SetAgentRunner {
@@ -595,6 +597,11 @@ pub(crate) enum Action {
         path: String,
         repo: Option<String>,
     },
+    /// Writes the player's own text (a session record) to a file they chose.
+    ExportText {
+        path: String,
+        text: String,
+    },
     CheckUpdate,
     DownloadUpdate,
     RestartToUpdate,
@@ -636,6 +643,35 @@ pub(crate) enum Action {
         id: String,
         at: Option<u64>,
     },
+    /// The saves another launcher keeps (save_transfer.rs), or the ones in a folder the player
+    /// picked.
+    SaveTransferScan {
+        repo: String,
+        folder: Option<String>,
+    },
+    /// Copies the saves in a source's title folder into the build's active save, after a
+    /// backup (`at`: its time).
+    SaveTransferImport {
+        repo: String,
+        path: String,
+        at: Option<u64>,
+    },
+    /// The slots of the build's active save.
+    SaveSlots {
+        repo: String,
+    },
+    /// Gives a slot of the build's active save another name, after a backup.
+    SaveRename {
+        repo: String,
+        slot: String,
+        name: String,
+        at: Option<u64>,
+    },
+    /// The picture a slot keeps, as a `data:` address, or null.
+    SavePicture {
+        repo: String,
+        slot: String,
+    },
     /// Copies a DLL/ASI into a runtime's mods folder (mods.rs), on.
     ModAdd {
         path: String,
@@ -654,6 +690,33 @@ pub(crate) enum Action {
         entry: String,
         #[serde(default)]
         runtime: Option<String>,
+    },
+    /// ReShade (reshade.rs): looks up reshade.me's newest version and ReShade's package list,
+    /// once a start, or again when `again`.
+    ReshadeCheck {
+        #[serde(default)]
+        again: bool,
+    },
+    /// Installs ReShade beside a larp build's program, or updates it to the newest.
+    ReshadeInstall {
+        repo: String,
+    },
+    ReshadeSetOn {
+        repo: String,
+        on: bool,
+    },
+    /// Takes out every file the launcher put there for ReShade.
+    ReshadeRemove {
+        repo: String,
+    },
+    ReshadePackage {
+        repo: String,
+        name: String,
+        on: bool,
+    },
+    ReshadeLook {
+        repo: String,
+        look: String,
     },
     /// Copies missing mod DLLs/ASIs into `runtime` from the other local runtimes.
     ModSync {
@@ -715,6 +778,29 @@ pub(crate) enum Action {
     ModCatalog {
         #[serde(default)]
         refresh: bool,
+    },
+    /// The Mods page's Vice Mods VI panel (vice_mods.rs): the app, where the player stands with
+    /// it, and the installed builds with their presets.
+    ViceMods {
+        #[serde(default)]
+        refresh: bool,
+    },
+    /// Downloads and starts Vice Mods VI's setup (after the player agreed).
+    ViceModsInstall,
+    /// Opens Vice Mods VI.
+    ViceModsOpen,
+    /// Sends a link to Vice Mods VI (`vicemods://`, vicemods_bridge.rs).
+    ViceModsSend {
+        link: crate::vicemods_bridge::Link,
+    },
+    /// The preset a build plays with (None: clean Play).
+    ViceModsPreset {
+        repo: String,
+        preset: Option<String>,
+    },
+    /// Opens the folder Vice Mods VI deploys this build's mods into.
+    ViceModsFolder {
+        repo: String,
     },
     ExportSave {
         source: String,
@@ -1062,6 +1148,12 @@ impl App {
                 let p = self.project(&repo)?;
                 if self.job_running().0 {
                     return Err(msg_str!("Wait for the current job to finish.").into());
+                }
+                if self.vicemods_needs_sign_in(&p) {
+                    return Err(msg_str!(
+                        "Sign in to Vice Mods VI to play this build with its preset."
+                    )
+                    .into());
                 }
                 self.pending_safe_launch = safe;
                 let launch = self.saved.project_launch.get(&project_key(&p.repo));
@@ -2288,6 +2380,27 @@ impl App {
                     .map_err(|error| format!("Invalid PortWatch VI data: {error}"))?
             }
 
+            Action::ActivityBuilds => {
+                let mut request = crate::download::agent()
+                    .get(crate::brand::ACTIVITY_BUILDS)
+                    .timeout(std::time::Duration::from_secs(20));
+                if let Some(key) = crate::brand::activity_key() {
+                    request = request.set("X-API-Key", &key);
+                }
+                let response = request.call().map_err(|error| {
+                    format!(
+                        "{} could not be reached: {error}",
+                        crate::brand::ACTIVITY_NAME
+                    )
+                })?;
+                let mut text = String::new();
+                let mut reader = std::io::Read::take(response.into_reader(), 4 * 1024 * 1024);
+                std::io::Read::read_to_string(&mut reader, &mut text)
+                    .map_err(|error| format!("Could not read the answer: {error}"))?;
+                serde_json::from_str::<Value>(&text)
+                    .map_err(|error| format!("Invalid actiVIty data: {error}"))?
+            }
+
             Action::LarpNvProfile { repo } => {
                 let p = self.project(&repo)?;
                 let exe = project_exe(&p)?;
@@ -2413,9 +2526,14 @@ impl App {
                 json!({
                     "monitors": crate::fullscreen::monitors()
                         .into_iter()
-                        .map(|(name, x, y, width, height, primary)| json!({
-                            "name": name, "x": x, "y": y, "width": width, "height": height, "primary": primary
-                        }))
+                        .map(|(name, x, y, width, height, primary)| {
+                            let (hdr, peak_nits, sdr_nits) = crate::fullscreen::hdr_nits(x, y);
+                            json!({
+                                "name": name, "x": x, "y": y, "width": width, "height": height,
+                                "primary": primary, "hdr": hdr, "peak_nits": peak_nits,
+                                "sdr_nits": sdr_nits
+                            })
+                        })
                         .collect::<Vec<_>>(),
                     "saved": saved.map(|(x, y)| format!("{x},{y}")),
                 })
@@ -2807,7 +2925,7 @@ impl App {
                         std::env::current_exe()
                             .ok()
                             .and_then(|p| p.parent().map(Path::to_path_buf))
-                            .ok_or("LauncherVI install folder not found.")?
+                            .ok_or("Palmetto Launcher install folder not found.")?
                     }
                     ("game_dir", _) => {
                         ensure_dir = false;
@@ -2874,6 +2992,11 @@ impl App {
             Action::ExportLog { path, repo } => {
                 std::fs::write(&path, self.whole_log(repo.as_deref()))
                     .map_err(|error| msg!("Could not export the log: {error}"))?;
+                Value::Null
+            }
+            Action::ExportText { path, text } => {
+                std::fs::write(&path, text)
+                    .map_err(|error| msg!("Could not export the file: {error}"))?;
                 Value::Null
             }
             Action::CheckUpdate => {
@@ -2968,6 +3091,33 @@ impl App {
                 refuse_while_job(self.job_running().0)?;
                 save_import::restore(&p.repo, &id, at)?
             }
+            Action::SaveTransferScan { repo, folder } => {
+                let p = self.project(&repo)?;
+                save_import::transfer_scan(&p.repo, folder.as_deref().map(Path::new))?
+            }
+            Action::SaveTransferImport { repo, path, at } => {
+                let p = self.project(&repo)?;
+                refuse_while_job(self.job_running().0)?;
+                save_import::transfer_import(&p.repo, Path::new(&path), at)?
+            }
+            Action::SaveSlots { repo } => {
+                let p = self.project(&repo)?;
+                save_import::slots(&p.repo)?
+            }
+            Action::SaveRename {
+                repo,
+                slot,
+                name,
+                at,
+            } => {
+                let p = self.project(&repo)?;
+                refuse_while_job(self.job_running().0)?;
+                save_import::rename(&p.repo, &slot, &name, at)?
+            }
+            Action::SavePicture { repo, slot } => {
+                let p = self.project(&repo)?;
+                save_import::picture(&p.repo, &slot)?
+            }
             Action::ModAdd { path, runtime } => {
                 let folder = crate::mods::runtime_folder(runtime.as_deref()).ok_or(NO_MODS)?;
                 json!(crate::mods::add(&folder, Path::new(&path))?)
@@ -2980,6 +3130,30 @@ impl App {
             Action::ModRemove { entry, runtime } => {
                 let folder = crate::mods::runtime_folder(runtime.as_deref()).ok_or(NO_MODS)?;
                 crate::mods::remove(&folder, &entry)?;
+                Value::Null
+            }
+            Action::ReshadeCheck { again } => {
+                self.reshade_check(again);
+                Value::Null
+            }
+            Action::ReshadeInstall { repo } => {
+                self.reshade_install(&repo)?;
+                Value::Null
+            }
+            Action::ReshadeSetOn { repo, on } => {
+                self.reshade_set_on(&repo, on)?;
+                Value::Null
+            }
+            Action::ReshadeRemove { repo } => {
+                self.reshade_remove(&repo)?;
+                Value::Null
+            }
+            Action::ReshadePackage { repo, name, on } => {
+                self.reshade_set_package(&repo, &name, on)?;
+                Value::Null
+            }
+            Action::ReshadeLook { repo, look } => {
+                self.reshade_set_look(&repo, &look)?;
                 Value::Null
             }
             Action::ModSync { runtime } => {
@@ -3120,6 +3294,40 @@ impl App {
                 );
                 serde_json::to_value(view).map_err(|error| error.to_string())?
             }
+            Action::ViceMods { refresh } => {
+                let ctx = self.ctx.clone();
+                let status = crate::vicemods_status::cached();
+                let builds = self.vicemods_build_views(status.as_deref());
+                let view = crate::vice_mods::view(refresh, builds, status.as_deref(), move || {
+                    ctx.request_repaint()
+                });
+                serde_json::to_value(view).map_err(|error| error.to_string())?
+            }
+            Action::ViceModsInstall => {
+                let ctx = self.ctx.clone();
+                crate::vice_mods::install(
+                    &workspace().join("downloads").join("vice-mods"),
+                    move || ctx.request_repaint(),
+                )?;
+                Value::Null
+            }
+            Action::ViceModsOpen => {
+                crate::vice_mods::open_app()?;
+                Value::Null
+            }
+            Action::ViceModsSend { link } => {
+                self.send_vicemods_link(&link)?;
+                Value::Null
+            }
+            Action::ViceModsPreset { repo, preset } => {
+                self.set_vicemods_preset(&repo, preset)?;
+                Value::Null
+            }
+            Action::ViceModsFolder { repo } => {
+                let path = self.vicemods_folder(&repo)?;
+                open_folder(&path)?;
+                Value::Null
+            }
             Action::ExportSave { source, path } => {
                 let destination = PathBuf::from(path);
                 let destination = if destination.extension().is_none() {
@@ -3217,7 +3425,7 @@ impl App {
         let system = self.system.lock().unwrap().clone().unwrap_or_default();
         let mut lines = vec![
             format!(
-                "LauncherVI {} ({} build)",
+                "Palmetto Launcher {} ({} build)",
                 env!("CARGO_PKG_VERSION"),
                 if cfg!(debug_assertions) {
                     "debug"
@@ -4326,7 +4534,7 @@ fn apply_local_zip(src: &Path, target_exe: &Path) -> Result<(usize, Option<Strin
             let exact = !target_name.is_empty() && lower == target_name;
             let known = matches!(
                 lower.as_str(),
-                "darner.exe" | "victory.exe" | "leonida.exe" | "larp.exe"
+                "darner.exe" | "victory.exe" | "leonida.exe" | "larp.exe" | "vodka.exe"
             );
             if exact || chosen.is_none() || known {
                 chosen = Some((i, parts.clone()));

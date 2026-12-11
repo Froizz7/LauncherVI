@@ -33,6 +33,25 @@ export interface Assessment {
   features: Check | null
 }
 
+/** A hardware-fit index based on GPU target, feature support and memory headroom. */
+export function hardwareFitScore(fit: Assessment): number | null {
+  const signals = [
+    { level: fit.gpu.level, weight: 50 },
+    { level: fit.features?.level ?? "unknown", weight: 20 },
+    { level: fit.vram.level, weight: 15 },
+    { level: fit.ram.level, weight: 10 },
+    { level: fit.commit.level, weight: 5 },
+  ] as const
+  if (signals.every(({ level }) => level === "unknown")) return null
+
+  // A GPU target alone gives a partial score. Ratings use five-point bands.
+  const credit: Record<Level, number> = { good: 1, close: 0.65, concern: 0.2, unknown: 0.5 }
+  const points = signals.reduce((total, { level, weight }) => total + credit[level] * weight, 0)
+  const belowMemory = [fit.vram, fit.ram, fit.commit].some(({ level }) => level === "concern")
+  const ceiling = fit.features?.level === "concern" ? 10 : fit.gpu.level === "concern" ? 20 : belowMemory ? 60 : 100
+  return Math.min(ceiling, Math.round(points / 5) * 5)
+}
+
 type Gpu = SystemInfo["gpus"][number]
 
 /** The card that plays games: a discrete NVIDIA or AMD one before integrated graphics. */
@@ -243,10 +262,10 @@ export function assess(p: Project, system: SystemInfo | null): Assessment {
       match === true
         ? t("format.compat.madeForYours", { vendor: gpu!.vendor })
         : match === false
-          ? t("format.compat.madeFor", { cards: p.gpu.join(" and ") })
+          ? t("format.compat.madeFor", { cards: p.gpu.join(" · ") })
           : p.gpu.length === 0
             ? t("format.compat.noCards")
-            : t("format.compat.madeFor", { cards: p.gpu.join(" and ") }),
+            : t("format.compat.madeFor", { cards: p.gpu.join(" · ") }),
   }
   const memory = (label: string, have: number | null | undefined, used: number | null): Check => {
     const level: Level = have && used ? ratio(have, used) : "unknown"
@@ -293,7 +312,7 @@ export function assess(p: Project, system: SystemInfo | null): Assessment {
   const headline =
     level === "concern"
       ? gpuCheck.level === "concern"
-        ? t("format.compat.headline.card", { cards: p.gpu.join(" and ") })
+        ? t("format.compat.headline.card", { cards: p.gpu.join(" · ") })
         : features?.level === "concern"
           ? t("hardware.headline")
           : t("format.compat.headline.memory")
@@ -304,7 +323,7 @@ export function assess(p: Project, system: SystemInfo | null): Assessment {
           : t("format.compat.headline.unknown")
   const warning =
     gpuCheck.level === "concern"
-      ? t("format.compat.warning.card", { cards: p.gpu.join(" and "), vendor: gpu!.vendor })
+      ? t("format.compat.warning.card", { cards: p.gpu.join(" · "), vendor: gpu!.vendor })
       : features?.level === "concern"
         ? features.note
         : ram.level === "concern"

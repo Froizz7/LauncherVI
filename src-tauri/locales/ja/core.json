@@ -126,9 +126,9 @@
   "The active save profile is missing": "アクティブセーブプロファイルがありません",
   "The deleted saves folder is redirected.": "削除されたセーブフォルダーはリダイレクトされています。",
   "The save backups folder is redirected.": "セーブバックアップフォルダーはリダイレクトされています。",
-  "The save is outside VILauncher’s workspace.": "セーブが VILauncher のワークスペースの外にあります。",
+  "The save is outside Palmetto Launcher’s workspace.": "セーブが Palmetto Launcher のワークスペースの外にあります。",
   "The selected save is empty or missing": "選択されたセーブは空か、存在しません",
-  "This is not a VILauncher save folder.": "これは VILauncher のセーブフォルダーではありません。",
+  "This is not a Palmetto Launcher save folder.": "これは Palmetto Launcher のセーブフォルダーではありません。",
   "Unsafe checkpoint destination": "安全でないチェックポイントの保存先",
   "Unsupported entry in save folder": "セーブフォルダー内のサポートされていないエントリ",
   "Unsupported save entry": "サポートされていないセーブエントリ",
@@ -145,7 +145,7 @@
   "No Xbox save was found in this folder. Choose the folder that holds containers.index.": "このフォルダーに Xbox のセーブが見つかりませんでした。containers.index があるフォルダーを選択してください。",
   "The Xbox save folder changed while it was being read.": "読み取り中に Xbox のセーブフォルダーが変更されました。",
   "This Xbox save folder is damaged.": "この Xbox セーブフォルダーは破損しています。",
-  "This Xbox save folder uses a format LauncherVI can't read.": "この Xbox セーブフォルダーは LauncherVI が読み取れない形式です。",
+  "This Xbox save folder uses a format Palmetto Launcher can't read.": "この Xbox セーブフォルダーは Palmetto Launcher が読み取れない形式です。",
   "This folder holds saves of more than one Xbox profile. Choose one of their folders.": "このフォルダーには複数の Xbox プロファイルのセーブがあります。そのうちの 1 つのフォルダーを選択してください。",
   "Could not find the end of the launch hashtable.": "起動ハッシュテーブルの終わりが見つかりませんでした。",
   "Expected a $set or $settings PowerShell launch hashtable.": "$set または $settings の PowerShell 起動ハッシュテーブルを想定していました。",
@@ -164,7 +164,7 @@
   "Could not put the update in place: {error}": "更新を配置できませんでした: {error}",
   "Could not remove the previous update backup: {error}": "以前の更新バックアップを削除できませんでした: {error}",
   "Could not save the staged update: {error}": "準備した更新を保存できませんでした: {error}",
-  "Could not stage the update beside VILauncher: {error}": "VILauncher の隣に更新を準備できませんでした: {error}",
+  "Could not stage the update beside Palmetto Launcher: {error}": "Palmetto Launcher の隣に更新を準備できませんでした: {error}",
   "Could not start the new version: {error}": "新しいバージョンを開始できませんでした: {error}",
   "GitHub answered the update check with an error (HTTP {status}).": "更新の確認に対して GitHub がエラーを返しました(HTTP {status})。",
   "GitHub did not provide a SHA-256 checksum for the download.": "GitHub がダウンロードの SHA-256 チェックサムを提供していません。",
@@ -230,5 +230,5 @@
   "GitHub took this project's repository down after a DMCA notice, so it can no longer be downloaded or updated. An installed copy can still be played.": "GitHub は DMCA 通知の後にこのプロジェクトのリポジトリを削除したため、ダウンロードや更新はできなくなりました。インストール済みのコピーは引き続きプレイできます。",
   "Memory stack": "メモリスタック",
   "Cuts VRAM and private memory with no change to what is drawn. On the author's RTX 5080 16 GB: VRAM about 12.6 GB down to 8.55 GB, private commit about 26 GB down to about 20.5 GB.": "描画内容を変えずに VRAM とプライベートメモリを削減します。作者の RTX 5080 16 GB では、VRAM は約 12.6 GB から 8.55 GB へ、プライベートコミットは約 26 GB から約 20.5 GB へ。",
-  "Turning this on commits the memory stack's patches to a vilauncher/memory-stack branch of this project, then switches the project to that branch. It only applies if the project is close to the stack's base (e94251a). Forks that have moved further do not take the patches: the launcher says so and changes nothing. The first run after turning it on makes the shaders again (minutes of missing draws). Turning it off goes back to the project's own branch.": "これをオンにすると、このプロジェクトの vilauncher/memory-stack ブランチにメモリスタックのパッチをコミットし、プロジェクトをそのブランチに切り替えます。プロジェクトがスタックのベース(e94251a)に近い場合にのみ適用されます。それ以上進んでいるフォークはパッチを取り込みません。ランチャーはその旨を伝え、何も変更しません。オンにした後の初回実行ではシェーダーを再作成します(数分間の描画欠落)。オフにするとプロジェクト自身のブランチに戻ります。"
+  "Turning this on commits the memory stack's patches to a palmetto/memory-stack branch of this project, then switches the project to that branch. It only applies if the project is close to the stack's base (e94251a). Forks that have moved further do not take the patches: the launcher says so and changes nothing. The first run after turning it on makes the shaders again (minutes of missing draws). Turning it off goes back to the project's own branch.": "これをオンにすると、このプロジェクトの palmetto/memory-stack ブランチにメモリスタックのパッチをコミットし、プロジェクトをそのブランチに切り替えます。プロジェクトがスタックのベース(e94251a)に近い場合にのみ適用されます。それ以上進んでいるフォークはパッチを取り込みません。ランチャーはその旨を伝え、何も変更しません。オンにした後の初回実行ではシェーダーを再作成します(数分間の描画欠落)。オフにするとプロジェクト自身のブランチに戻ります。"
 }

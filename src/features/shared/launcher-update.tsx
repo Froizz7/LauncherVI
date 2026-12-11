@@ -6,10 +6,10 @@ import { openUrl } from "@/lib/api"
 import { run, useStore } from "@/lib/store"
 
 /** The release the player put off with "Later". Only that release is hidden; the next one shows. */
-const LATER = "vilauncher.launcher-update-later"
+const LATER = "palmetto.launcher-update-later"
 
 /**
- * A new release of LauncherVI itself: a card in the sidebar while it is available, downloading or
+ * A new release of Palmetto Launcher itself: a card in the sidebar while it is available, downloading or
  * ready. Nothing installs until the player presses Update.
  */
 export function LauncherUpdate() {

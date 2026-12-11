@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { mainGpu, matchesCard, ratio, sortProjects, withSpec } from "./compat"
+import { hardwareFitScore, mainGpu, matchesCard, ratio, sortProjects, withSpec } from "./compat"
+import type { Assessment, Check, Level } from "./compat"
 import type { Project, SystemInfo } from "./types"
 
 const system = (over: Partial<SystemInfo> = {}): SystemInfo => ({
@@ -75,6 +76,43 @@ describe("withSpec", () => {
     const bare = withSpec(null, { spec_ram_gb: 8, spec_vram_gb: 4 })
     expect(bare?.ram_gb).toBe(8)
     expect(bare?.gpus).toEqual([{ name: "Unknown", vendor: "Other", vram_gb: 4 }])
+  })
+})
+
+describe("hardwareFitScore", () => {
+  const check = (level: Level): Check => ({ level, label: "", value: null, note: "" })
+  const fit = (over: Partial<Assessment> = {}): Assessment => ({
+    level: "good",
+    headline: "",
+    warning: null,
+    gpu: check("good"),
+    ram: check("good"),
+    vram: check("good"),
+    commit: check("good"),
+    features: check("good"),
+    ...over,
+  })
+
+  it("is unknown when nothing is known", () => {
+    expect(
+      hardwareFitScore(
+        fit({ gpu: check("unknown"), ram: check("unknown"), vram: check("unknown"), commit: check("unknown"), features: null }),
+      ),
+    ).toBeNull()
+  })
+
+  it("adds up the weighted bands, to five points", () => {
+    expect(hardwareFitScore(fit())).toBe(100)
+    expect(hardwareFitScore(fit({ features: null }))).toBe(90)
+  })
+
+  it("caps a GPU mismatch and a missing feature at 20 and 10", () => {
+    expect(hardwareFitScore(fit({ gpu: check("concern") }))).toBe(20)
+    expect(hardwareFitScore(fit({ features: check("concern") }))).toBe(10)
+  })
+
+  it("caps a memory shortfall at 60", () => {
+    expect(hardwareFitScore(fit({ vram: check("concern") }))).toBe(60)
   })
 })
 

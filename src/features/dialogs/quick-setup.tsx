@@ -14,7 +14,7 @@ import { mainGpu, matchesCard, withSpec } from "@/lib/compat"
 import { modeLabel, recommendedMode, withMode } from "@/lib/format"
 import { useT } from "@/i18n"
 import { exportFullProfile, importFullProfile, useProfileExportProps } from "@/lib/profile"
-import { allProjects, run, type UiMode, useStore } from "@/lib/store"
+import { allProjects, run, useStore } from "@/lib/store"
 import type { DetectedLocalProject, LinkProbe, Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { chooseXboxFolder, SaveImportDialog } from "./save-import"
@@ -29,14 +29,9 @@ type BuildTab = "catalog" | "link" | "local"
 export function QuickSetupDialog({ onClose }: { onClose(): void }) {
   const snap = useStore((s) => s.snap)!
   const lang = useStore((s) => s.lang)
-  const uiMode = useStore((s) => s.uiMode)
-  const setUiMode = useStore((s) => s.setUiMode)
   const uiScale = useStore((s) => s.uiScale)
   const setUiScale = useStore((s) => s.setUiScale)
-  const wideLayout = useStore((s) => s.wideLayout)
-  const setWideLayout = useStore((s) => s.setWideLayout)
   const setView = useStore((s) => s.setView)
-  const openProject = useStore((s) => s.openProject)
   const t = useT()
 
   const fr = lang === "fr"
@@ -186,10 +181,7 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
   const finishAndOpen = () => {
     const target = installedBuilds.find((p) => p.repo === snap.selected) ?? installedBuilds[0]
     onClose()
-    if (target) {
-      if (uiMode === "advanced") openProject(target.repo)
-      else setView("dashboard")
-    }
+    if (target) setView("dashboard")
   }
 
   return (
@@ -321,22 +313,6 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                   <Sparkles /> {t("dialogs.quickSetup.apply", { mode: modeLabel(recMode) })}
                 </Button>
               </div>
-              <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
-                <div>
-                  <p className="text-body font-medium text-fg">{t("legacy.uiModeLabel")}</p>
-                  <p className="text-caption text-fg-3">{t("legacy.uiModeHint")}</p>
-                </div>
-                <Segmented
-                  label={t("legacy.uiModeLabel")}
-                  size="sm"
-                  value={uiMode}
-                  options={[
-                    { value: "simple", label: t("legacy.uiModeSimple") },
-                    { value: "advanced", label: t("legacy.uiModeAdvanced") },
-                  ]}
-                  onChange={(v) => setUiMode(v as UiMode)}
-                />
-              </div>
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
                 <div className="flex items-center gap-2">
                   <span className="text-caption text-fg-2">{t("dialogs.quickSetup.scale")}</span>
@@ -354,10 +330,6 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
                     className="h-8 w-24"
                   />
                 </div>
-                <label className="flex cursor-pointer items-center gap-2 text-caption text-fg-2">
-                  <span>{t("dialogs.quickSetup.wide")}</span>
-                  <Switch checked={wideLayout} onCheckedChange={setWideLayout} aria-label={t("dialogs.quickSetup.wide")} />
-                </label>
               </div>
             </div>
           </div>

@@ -21,7 +21,7 @@ pub fn delete_save(workspace: &Path, shared: Option<&Path>, source: &Path) -> io
         None => source.strip_prefix(&workspace).map_err(|_| {
             io::Error::new(
                 ErrorKind::InvalidInput,
-                msg_str!("The save is outside VILauncher’s workspace."),
+                msg_str!("The save is outside Palmetto Launcher’s workspace."),
             )
         })?,
     };
@@ -35,7 +35,7 @@ pub fn delete_save(workspace: &Path, shared: Option<&Path>, source: &Path) -> io
     if !(save_folder || checkpoint) || !source.is_dir() {
         return Err(io::Error::new(
             ErrorKind::InvalidInput,
-            msg_str!("This is not a VILauncher save folder."),
+            msg_str!("This is not a Palmetto Launcher save folder."),
         ));
     }
     let deleted = workspace.join("deleted-saves");
@@ -357,7 +357,7 @@ pub fn before_change(
 }
 
 /// What a save backup was made before.
-pub const BACKUP_REASONS: &[&str] = &["import", "restore"];
+pub const BACKUP_REASONS: &[&str] = &["import", "restore", "rename"];
 
 /// One save backup: `<root>\<unix seconds>-<reason>[-n]`.
 #[derive(Debug, PartialEq)]
@@ -397,7 +397,7 @@ fn tree_bytes(path: &Path) -> u64 {
 
 /// The time to name a backup by: the one the window showed the player, when it is today's,
 /// else now.
-fn backup_time(at: Option<u64>) -> io::Result<u64> {
+pub(crate) fn backup_time(at: Option<u64>) -> io::Result<u64> {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(io::Error::other)?

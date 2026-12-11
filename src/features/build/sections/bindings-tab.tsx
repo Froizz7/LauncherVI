@@ -1,4 +1,5 @@
 import { Code2, Eye, Keyboard, Plus, RotateCcw, Save } from "lucide-react"
+import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input, Textarea } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
@@ -10,6 +11,7 @@ import {
   BINDING_PRESETS,
   DEFAULT_BINDINGS_INI,
   QUICK_MOUSE_KEYS,
+  parseIniEntries,
   setLineValue,
   upsertKey,
   type ParsedSettingLine,
@@ -17,6 +19,10 @@ import {
 
 // i18n-ignore: file name.
 const BINDINGS_FILE = "bindings.ini"
+// i18n-ignore: example key name, not UI copy.
+const EXAMPLE_KEY = "ActionName"
+// i18n-ignore: example key value, not UI copy.
+const EXAMPLE_VALUE = "Key"
 
 interface BindingsTabProps {
   screenshot: boolean
@@ -58,6 +64,9 @@ export function BindingsTab({
   applyBindingPreset,
 }: BindingsTabProps) {
   const lang = useLocale() === "fr" ? "fr" : "en"; const t = useT()
+  const defaults = new Map(parseIniEntries(DEFAULT_BINDINGS_INI).map((entry) => [entry.key, entry.value]))
+  const [newKey, setNewKey] = useState("")
+  const [newValue, setNewValue] = useState("")
 
   return (
     <section className="space-y-4 rounded-2xl border border-line bg-fill-1 p-5">
@@ -223,7 +232,21 @@ export function BindingsTab({
                         variant={listening ? "primary" : "secondary"}
                         onClick={() => setCapturingBind(listening ? null : entry.lineIndex)}
                       >
-                        {listening ? t("library.bindings.press") : t("library.bindings.bind")}
+                        {listening ? t("library.bindings.press") : entry.value ? t("library.bindings.replace") : t("library.bindings.bind")}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={t("library.bindings.resetAction")}
+                        title={t("library.bindings.resetAction")}
+                        disabled={!defaults.has(entry.key)}
+                        onClick={() =>
+                          setDraftBindings((cur) =>
+                            setLineValue(cur, entry.lineIndex, entry.key, defaults.get(entry.key) ?? "", true),
+                          )
+                        }
+                      >
+                        <RotateCcw />
                       </Button>
                     </div>
                   </div>
@@ -249,6 +272,45 @@ export function BindingsTab({
                 </div>
               )
             })}
+          </div>
+
+          <div className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-fill-1 px-4 py-3">
+            <div className="min-w-[160px] flex-1 space-y-1">
+              <label htmlFor="new-bind-key" className="text-caption font-medium text-fg-2">
+                {t("library.bindings.keyName")}
+              </label>
+              <Input
+                id="new-bind-key"
+                value={newKey}
+                onChange={(e) => setNewKey(e.target.value)}
+                placeholder={EXAMPLE_KEY}
+                className="h-8 font-mono text-caption"
+              />
+            </div>
+            <div className="min-w-[120px] flex-1 space-y-1">
+              <label htmlFor="new-bind-value" className="text-caption font-medium text-fg-2">
+                {t("library.bindings.keyValue")}
+              </label>
+              <Input
+                id="new-bind-value"
+                value={newValue}
+                onChange={(e) => setNewValue(e.target.value)}
+                placeholder={EXAMPLE_VALUE}
+                className="h-8 font-mono text-caption"
+              />
+            </div>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!newKey.trim() || !newValue.trim()}
+              onClick={() => {
+                setDraftBindings((cur) => upsertKey(cur, newKey.trim(), newValue.trim(), true))
+                setNewKey("")
+                setNewValue("")
+              }}
+            >
+              <Plus /> {t("library.bindings.addKey")}
+            </Button>
           </div>
         </div>
       )}

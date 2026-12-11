@@ -92,6 +92,8 @@ pub(crate) struct Launch {
     pub(crate) bar_offset: Option<(i32, i32)>,
     /// Launch without mods enabled (temporarily suspends active mods for this session).
     pub(crate) safe_launch: bool,
+    /// The Vice Mods VI preset Play starts the build with, through the app; None plays clean.
+    pub(crate) vicemods_preset: Option<String>,
     pub(crate) args: Vec<String>,
     pub(crate) program_args: Vec<String>,
     /// The project's settings, so a fix can lower them and have them saved.
@@ -324,6 +326,8 @@ pub(crate) struct App {
     pub(crate) updater: updater::Updater,
     /// "Get NVIDIA's files": the background download and its last status.
     pub(crate) streamline: crate::streamline::Shared,
+    /// ReShade on a larp build's Graphics tab (reshade.rs): the download and check that run.
+    pub(crate) reshade: crate::reshade::Shared,
     pub(crate) projects: ProjectsSlot,
     pub(crate) job: Arc<Mutex<Job>>,
     pub(crate) builds: ProjectBuilds,

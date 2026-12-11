@@ -85,39 +85,65 @@ pub(crate) struct Profile {
 }
 
 /// The launch profiles, by program.
-pub(crate) const PROFILES: &[Profile] = &[Profile {
-    id: "larp",
-    program: "larp",
-    prefix: "LARP_",
-    cache_var: "LARP_CACHE_DIR",
-    data_var: "LARP_DATA_DIR",
-    frame_rate_var: "LARP_FRAME_RATE",
-    default_frame_rate: 60,
-    beside_program: &[("LARP_DLSS_PATH", "dlss"), ("LARP_FSR_PATH", "fsr")],
-    default_env: &[
-        ("LARP_DS_TRIGGERS", "1"),
-        ("LARP_PROMPTS", "auto"),
-        ("LARP_TRAINER", "1"),
-    ],
-    replacements: Some(("LARP_SHADER_REPLACE", "shader-replace")),
-    stream_budget: &["--stream-budget", "2000"],
-    skip_intro: &["-skipToIIS"],
-    clear_on_version_change: &["shaders", "pipelines"],
-    first_run_folder: "pipelines",
-    // 2026.12.05 shipped an empty shader-replace folder: wrong ray-traced shadows and light.
-    broken_versions: &["2026.12.05"],
-    // The author's release package, as XSEmu hosts it (its catalog entry `larp`). It holds
-    // compiled replacement shaders made from the title's own shader programs, and NVIDIA's
-    // DLSS files under NVIDIA's licence. Offered only when OFFER_PREBUILT is true; set this to
-    // None to drop it.
-    prebuilt: Some(Prebuilt {
-        tag: "2026.12.05.3",
-        url: "https://pub-da8e4edb40894fb6b3e26e9cdffb1688.r2.dev/larp/{tag}/larp-win64.zip",
-        asset: "larp-win64.zip",
-        sha256: "3b52013c4a48c7a4df31032da8358b23bdf798f12def71d2b099cadfe11ed9ac",
-        replacements: "bin/shader-replace",
-    }),
-}];
+pub(crate) const PROFILES: &[Profile] = &[
+    Profile {
+        id: "larp",
+        program: "larp",
+        prefix: "LARP_",
+        cache_var: "LARP_CACHE_DIR",
+        data_var: "LARP_DATA_DIR",
+        frame_rate_var: "LARP_FRAME_RATE",
+        default_frame_rate: 60,
+        beside_program: &[("LARP_DLSS_PATH", "dlss"), ("LARP_FSR_PATH", "fsr")],
+        default_env: &[
+            ("LARP_DS_TRIGGERS", "1"),
+            ("LARP_PROMPTS", "auto"),
+            ("LARP_TRAINER", "1"),
+        ],
+        replacements: Some(("LARP_SHADER_REPLACE", "shader-replace")),
+        stream_budget: &["--stream-budget", "2000"],
+        skip_intro: &["-skipToIIS"],
+        clear_on_version_change: &["shaders", "pipelines"],
+        first_run_folder: "pipelines",
+        // 2026.12.05 shipped an empty shader-replace folder: wrong ray-traced shadows and light.
+        broken_versions: &["2026.12.05"],
+        // The author's release package, as XSEmu hosts it (its catalog entry `larp`). It holds
+        // compiled replacement shaders made from the title's own shader programs, and NVIDIA's
+        // DLSS files under NVIDIA's licence. Offered only when OFFER_PREBUILT is true; set this to
+        // None to drop it.
+        prebuilt: Some(Prebuilt {
+            tag: "2026.12.05.3",
+            url: "https://pub-da8e4edb40894fb6b3e26e9cdffb1688.r2.dev/larp/{tag}/larp-win64.zip",
+            asset: "larp-win64.zip",
+            sha256: "3b52013c4a48c7a4df31032da8358b23bdf798f12def71d2b099cadfe11ed9ac",
+            replacements: "bin/shader-replace",
+        }),
+    },
+    Profile {
+        // VODKA is a larp fork: same run command, same folders, its own program name and no
+        // shared prebuilt package (its compiled shaders come from its own source build).
+        id: "vodka",
+        program: "vodka",
+        prefix: "LARP_",
+        cache_var: "LARP_CACHE_DIR",
+        data_var: "LARP_DATA_DIR",
+        frame_rate_var: "LARP_FRAME_RATE",
+        default_frame_rate: 60,
+        beside_program: &[("LARP_DLSS_PATH", "dlss"), ("LARP_FSR_PATH", "fsr")],
+        default_env: &[
+            ("LARP_DS_TRIGGERS", "1"),
+            ("LARP_PROMPTS", "auto"),
+            ("LARP_TRAINER", "1"),
+        ],
+        replacements: Some(("LARP_SHADER_REPLACE", "shader-replace")),
+        stream_budget: &["--stream-budget", "2000"],
+        skip_intro: &["-skipToIIS"],
+        clear_on_version_change: &["shaders", "pipelines"],
+        first_run_folder: "pipelines",
+        broken_versions: &[],
+        prebuilt: None,
+    },
+];
 
 /// The player's choices for a profile's start (per project, with the launcher's defaults;
 /// `runtime` in the graphics settings).

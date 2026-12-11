@@ -889,6 +889,9 @@ interface MonitorView {
   width: number
   height: number
   primary: boolean
+  hdr: boolean
+  peak_nits: number | null
+  sdr_nits: number | null
 }
 
 /** Remembers the display for the game's window; choosing one also moves it right away. */
@@ -905,8 +908,14 @@ function GameMonitorRow() {
       .catch(() => setMonitors([]))
   }, [])
   if (monitors.length === 0) return null
+  const selected = monitors.find((m) => `${m.x},${m.y}` === chosen)
+  const hint = selected
+    ? selected.hdr
+      ? t("larp.monitorHdr", { peak: selected.peak_nits ?? "?", white: selected.sdr_nits ?? "?" })
+      : t("larp.monitorSdr")
+    : t("larp.monitorHint")
   return (
-    <Row label={t("larp.monitor")} hint={t("larp.monitorHint")}>
+    <Row label={t("larp.monitor")} hint={hint}>
       <Select
         label={t("larp.monitor")}
         value={chosen}

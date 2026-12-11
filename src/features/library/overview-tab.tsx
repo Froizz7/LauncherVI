@@ -210,6 +210,25 @@ export function OverviewTab({ project: p }: { project: Project }) {
           </Row>
         </Group>
         {!screenshot && (
+          <Group title={t("library.folders.title")} description={t("library.folders.hint")}>
+            <Row label={t("library.folders.game")} hint={t("library.folders.gameHint")}>
+              <Button size="icon-sm" variant="ghost" aria-label={t("common.openFolder")} onClick={() => void run({ type: "open", what: "game_dir" })}>
+                <FolderOpen />
+              </Button>
+            </Row>
+            <Row label={t("library.folders.saves")} hint={t("library.folders.savesHint")}>
+              <Button size="icon-sm" variant="ghost" aria-label={t("common.openFolder")} onClick={() => void run({ type: "open", what: "saves_dir", repo: p.repo })}>
+                <FolderOpen />
+              </Button>
+            </Row>
+            <Row label={t("library.folders.logs")} hint={t("library.folders.logsHint")}>
+              <Button size="icon-sm" variant="ghost" aria-label={t("common.openFolder")} onClick={() => void run({ type: "open", what: "logs" })}>
+                <FolderOpen />
+              </Button>
+            </Row>
+          </Group>
+        )}
+        {!screenshot && (
           <Group title={t("bench.community.title")}>
             {community?.classes.length ? (
               (() => {

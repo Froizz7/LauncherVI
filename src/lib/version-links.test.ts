@@ -3,9 +3,9 @@ import { githubVersionLinks } from "./version-links"
 
 describe("githubVersionLinks", () => {
   it("links a real GitHub repository's releases and a valid compare", () => {
-    expect(githubVersionLinks("https://github.com/Froizz7/LauncherVI", "0123456", "abcdef0")).toEqual({
-      releases: "https://github.com/Froizz7/LauncherVI/releases",
-      compare: "https://github.com/Froizz7/LauncherVI/compare/0123456...abcdef0",
+    expect(githubVersionLinks("https://github.com/Froizz7/Palmetto-Launcher", "0123456", "abcdef0")).toEqual({
+      releases: "https://github.com/Froizz7/Palmetto-Launcher/releases",
+      compare: "https://github.com/Froizz7/Palmetto-Launcher/compare/0123456...abcdef0",
     })
   })
 

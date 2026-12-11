@@ -47,7 +47,7 @@ function ensureCatalog(locale: Locale) {
 /** The tag Intl formats with, per language (empty today). */
 const INTL_TAGS: Readonly<Record<string, string>> = {}
 const intlTag = (locale: Locale) => INTL_TAGS[locale] ?? locale
-const STORAGE_KEY = "vilauncher.locale"
+const STORAGE_KEY = "palmetto.locale"
 
 export type Key = MessageKey<Messages>
 

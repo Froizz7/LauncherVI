@@ -268,7 +268,7 @@ pub(crate) fn search_drives() -> Result<String, String> {
     }
 }
 
-/// Where the launcher keeps repos it downloads: `%LOCALAPPDATA%\VILauncher` unless moved.
+/// Where the launcher keeps repos it downloads: `%LOCALAPPDATA%\Palmetto Launcher` unless moved.
 pub(crate) fn workspace() -> PathBuf {
     INSTALL_DIR
         .lock()
@@ -277,7 +277,7 @@ pub(crate) fn workspace() -> PathBuf {
         .unwrap_or_else(default_workspace)
 }
 
-/// `%LOCALAPPDATA%\VILauncher`: where projects go unless the player chose
+/// `%LOCALAPPDATA%\Palmetto Launcher`: where projects go unless the player chose
 /// another folder (Settings: Install folder).
 pub(crate) fn default_workspace() -> PathBuf {
     brand::local_base().join(brand::FOLDER)

@@ -59,6 +59,8 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
     personal_fps: installed ? 37.2 : null,
     playtime: installed ? "1h 18m" : null,
     sessions: [],
+    reshade: null,
+    vicemods: null,
     favorite: false,
     watched: false,
     build_job: null,
@@ -102,7 +104,7 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
       fsr_script: true,
       fsr_present: 0,
       fsr_total: 2,
-      cache_dir: "C:\\Users\\you\\AppData\\Local\\LauncherVI\\sdk",
+      cache_dir: "C:\\Users\\you\\AppData\\Local\\Palmetto\\sdk",
     },
     installed,
     checking: false,
@@ -136,18 +138,18 @@ function snapshot(): Snapshot {
     locale: "en",
     notice_accepted: state.notice,
     mods: null,
-    brand: { name: "LauncherVI", team: "LauncherVI (fork of VILauncher)", site: "https://viportlive.com", site_label: "viportlive.com", source: "https://github.com/Froizz7/LauncherVI", platform: "windows" },
+    brand: { name: "Palmetto Launcher", team: "Palmetto Launcher (fork of VILauncher)", site: "https://viportlive.com", site_label: "viportlive.com", source: "https://github.com/Froizz7/Palmetto-Launcher", platform: "windows" },
     list: { status: "ready", error: null, items: SAMPLE.map(project) },
     custom: [],
     selected: state.selected,
     settings: {
       game_dir: state.gameDir,
-      workspace: "C:\\Users\\you\\AppData\\Local\\LauncherVI",
-      app_dir: "C:\\Program Files\\LauncherVI",
-      config_dir: "C:\\Users\\you\\AppData\\Roaming\\LauncherVI",
-      cache_dir: "C:\\Users\\you\\AppData\\Local\\LauncherVI\\cache",
+      workspace: "C:\\Users\\you\\AppData\\Local\\Palmetto Launcher",
+      app_dir: "C:\\Program Files\\Palmetto Launcher",
+      config_dir: "C:\\Users\\you\\AppData\\Roaming\\Palmetto Launcher",
+      cache_dir: "C:\\Users\\you\\AppData\\Local\\Palmetto\\cache",
       cache_dir_custom: false,
-      saves_dir: "C:\\Users\\you\\AppData\\Local\\LauncherVI\\data",
+      saves_dir: "C:\\Users\\you\\AppData\\Local\\Palmetto\\data",
       saves_shared: false,
       install_dir_custom: false,
       warm_before_play: state.warm,
@@ -158,7 +160,7 @@ function snapshot(): Snapshot {
       launch_args: "",
       extra_env: "",
       graphics: state.graphics,
-      nvidia: { busy: false, status: null, ready: false, got_mb: 0, total_mb: 0, dir: "C:\\Users\\you\\AppData\\Local\\LauncherVI\\streamline" },
+      nvidia: { busy: false, status: null, ready: false, got_mb: 0, total_mb: 0, dir: "C:\\Users\\you\\AppData\\Local\\Palmetto\\streamline" },
       fsr_dll: null,
       fsr_ok: true,
       mac_runner: { kind: "none", bottle: "", wine: "", proton: "", prefix: "", metalfx: false, streamline_dir: "", problem: null, crossover: false, bottles: [], found_wine: null, protons: [], streamline_ok: false },
@@ -171,7 +173,7 @@ function snapshot(): Snapshot {
       list_tier: state.listTier ?? 0,
       spec_ram_gb: state.specRam ?? null,
       spec_vram_gb: state.specVram ?? null,
-      backgrounds_dir: "C:\\Users\\you\\AppData\\Local\\LauncherVI\\backgrounds",
+      backgrounds_dir: "C:\\Users\\you\\AppData\\Local\\Palmetto\\backgrounds",
       skip_update_warning: state.skipUpdateWarning,
       auto_update: false,
       agent_access: state.agentAccess,
@@ -181,7 +183,7 @@ function snapshot(): Snapshot {
         verbose_builds: false,
         diagnostics_builds: false,
         review_before_build: false,
-        logs_dir: "C:\\Users\\you\\AppData\\Local\\LauncherVI\\logs",
+        logs_dir: "C:\\Users\\you\\AppData\\Local\\Palmetto\\logs",
         kit_dir: null,
         tools: [],
         agent_runner: null,
@@ -218,7 +220,7 @@ function snapshot(): Snapshot {
     },
     active_builds: 0,
     bulk: null,
-    updater: { state: "current", tag: null, error: null, restart_error: null, releases: "https://github.com/Froizz7/LauncherVI/releases", self_update: true, got: 0, total: 0, limited_until: null },
+    updater: { state: "current", tag: null, error: null, restart_error: null, releases: "https://github.com/Froizz7/Palmetto-Launcher/releases", self_update: true, got: 0, total: 0, limited_until: null },
     pending_move: null,
     presets: [],
     backgrounds: [],
@@ -258,7 +260,7 @@ async function act(a: Action): Promise<unknown> {
       return {
         title: `${a.repo}: mock report`,
         text: "## What happened\n\n## Log (mock)\n",
-        launcher_url: "https://github.com/Froizz7/LauncherVI/issues/new",
+        launcher_url: "https://github.com/Froizz7/Palmetto-Launcher/issues/new",
         build_url: a.repo.split("/").length === 2 ? `https://github.com/${a.repo}/issues/new` : null,
       }
     case "install_tools":
@@ -285,6 +287,65 @@ async function act(a: Action): Promise<unknown> {
         changed()
       }, 3200)
       break
+    case "mod_catalog":
+      return {
+        status: "ready",
+        fetching: false,
+        failed: false,
+        generated: null,
+        repo: "mock/catalog",
+        contribute: "https://github.com/Froizz7/Palmetto-Launcher",
+        runtimes: [
+          { id: "victory", name: "VIctory", repos: [] },
+          { id: "larp", name: "larp", repos: [] },
+        ],
+        mods: [
+          {
+            id: "smooth-camera",
+            name: "Smooth Camera",
+            version: "1.2.0",
+            summary: "Smooths the third-person camera with a configurable spring.",
+            authors: [{ name: "mock" }],
+            license: "MIT",
+            source: "https://github.com/Froizz7/Palmetto-Launcher",
+            tags: ["camera"],
+            kind: "script",
+            language: "lua",
+            runtimes: ["victory"],
+            requires: [],
+            delivery: "files",
+            size: 200_000,
+            icon: null,
+            translations: {},
+            installed: false,
+            catalog: "portwatch",
+            grade: "A",
+            thumbnail: null,
+          },
+          {
+            id: "no-shake",
+            name: "No Camera Shake",
+            version: "1.0.1",
+            summary: "Removes the camera shake while driving.",
+            authors: [{ name: "mock" }],
+            license: "MIT",
+            source: "https://github.com/Froizz7/Palmetto-Launcher",
+            tags: ["camera"],
+            kind: "script",
+            language: "lua",
+            runtimes: ["victory"],
+            requires: [],
+            delivery: "files",
+            size: 90_000,
+            icon: null,
+            translations: {},
+            installed: false,
+            catalog: "vil",
+            grade: "B",
+            thumbnail: null,
+          },
+        ],
+      }
     case "play":
       return { next: "saves" }
     case "fix":
@@ -320,6 +381,31 @@ async function act(a: Action): Promise<unknown> {
         slots: [
           { id: "SARC0015", name: "SARC0015~mock", kind: "autosave", path: "s15", size: 306560, modified: 1795866700, modified_text: "2026-11-28 12:53" },
           { id: "SARC0000", name: "SARC0000~mock", kind: "slot", path: "s0", size: 298832, modified: 1795820000, modified_text: "2026-11-28 00:22" },
+        ],
+      }
+    case "save_transfer_scan":
+      return {
+        sources: [
+          { path: "C:\\Users\\you\\AppData\\Local\\larp\\data\\7952987A", kind: "larp", name: "larp", saves: 2, newest: 1795800000, bytes: 610000, replaces: 1, storage: true },
+          { path: "C:\\Users\\you\\AppData\\Local\\Darner\\data\\7952987A", kind: "darner", name: "Darner", saves: 1, newest: 1795700000, bytes: 305000, replaces: 0, storage: false },
+        ],
+      }
+    case "save_transfer_import":
+      return { backup: null, imported: 2 }
+    case "save_slots":
+      return [
+        { id: "Campaign~1a2b", display: "Campaign", modified: 1795800000, bytes: 305000 },
+        { id: "Autosave~3c4d", display: "Autosave", modified: 1795866700, bytes: 306560 },
+      ]
+    case "save_rename":
+      return { backup: null }
+    case "save_picture":
+      return null
+    case "activity_builds":
+      return {
+        builds: [
+          { id: "kelvaroq", name: "Kelvaroq", rank: 1, score: 92.4, status: "Playable", os: "windows", url: "https://activity.wtf/builds/kelvaroq", repo: { url: "https://github.com/stellarr-studio/kelvaroq", stars: 128, eventsLast7d: 3 }, benchmark: { avgFps: 54 }, vendors: ["nvidia"], summary: "Runs well.", updatedAt: "2026-12-10T12:00:00Z" },
+          { id: "belobug", name: "Belobug", rank: 2, score: 81, status: "Playable", os: "windows", url: "https://activity.wtf/builds/belobug", repo: { url: "https://github.com/Belobug/VIctory-Belobug-AMD", stars: 64, eventsLast7d: 1 }, benchmark: { avgFps: 42 }, vendors: ["amd"], summary: "Runs.", updatedAt: "2026-12-09T08:00:00Z" },
         ],
       }
     case "set_default_graphics":
@@ -467,7 +553,7 @@ async function act(a: Action): Promise<unknown> {
         victory_home: "C:\\Users\\you\\AppData\\Local\\victory",
         logs_dir: "C:\\Users\\you\\AppData\\Local\\victory\\logs",
         crashes_path: "C:\\Users\\you\\AppData\\Local\\victory\\crashes.log",
-        sdk_dir: "C:\\Users\\you\\AppData\\Local\\LauncherVI\\sdk",
+        sdk_dir: "C:\\Users\\you\\AppData\\Local\\Palmetto\\sdk",
         dlss_ready: true,
         dlss_present: 8,
         dlss_total: 8,
@@ -489,6 +575,47 @@ async function act(a: Action): Promise<unknown> {
       return { monitors: [{ name: "\\\\.\\DISPLAY1", x: 0, y: 0, width: 2560, height: 1440, primary: true }], saved: null }
     case "move_game_to_monitor":
       return { moved: true, saved: true }
+    case "vice_mods": {
+      const preset = {
+        id: "smooth",
+        name: "Smooth",
+        count: 2,
+        mods: [
+          { ref: "smooth-camera", name: "Smooth Camera", version: "1.2.0", on: true, works: true },
+          { ref: "no-shake", name: "No Camera Shake", version: "1.0.1", on: true, works: true },
+          { ref: "old-map", name: "Old Map", version: "0.4", on: false, works: false },
+        ],
+      }
+      const build = (repo: string, name: string, chosen: string | null) => ({
+        repo,
+        name,
+        id: repo.split("/")[1].toLowerCase(),
+        runtime: "larp",
+        loader: true,
+        step: "ready" as const,
+        presets_known: true,
+        supports: ["profile", "profile/new", "play", "play?profile"],
+        install: "D:\\Games\\Scarlett",
+        preset: chosen,
+        preset_name: chosen ? "Smooth" : null,
+        count: chosen ? 2 : 0,
+        presets: [preset],
+        mods: chosen ? preset.mods : [],
+        own_saves: null,
+        problem: null,
+        folder: { path: "D:\\Games\\Scarlett\\mods", kind: "mods" as const },
+      })
+      return {
+        available: true,
+        installed: true,
+        version: "0.2.10",
+        offer: null,
+        install: { state: "idle" },
+        download_page: "https://vicemods6.com/download",
+        state: "ready",
+        builds: [build(SAMPLE[0].repo, SAMPLE[0].name, "smooth"), build(SAMPLE[1].repo, SAMPLE[1].name, null)],
+      }
+    }
   }
   changed()
   return null

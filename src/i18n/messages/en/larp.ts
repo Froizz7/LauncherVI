@@ -38,6 +38,8 @@ export default {
   resetKey: "Reset",
   monitor: "Game monitor",
   monitorHint: "The display the game window opens on; choosing one also moves the running game.",
+  monitorHdr: "HDR on · {peak} nits peak · {white} nits SDR white",
+  monitorSdr: "HDR off: the game draws in SDR on this display.",
   fgHudless: "HUD-less Frame Gen",
   fgHudlessHint: "Excludes HUD from generated frames (LARP_FG_HUDLESS).",
   heapNonUniform: "AMD RX 6000 Non-Uniform Heap",

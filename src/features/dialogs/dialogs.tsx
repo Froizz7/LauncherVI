@@ -1,5 +1,5 @@
 import { convertFileSrc } from "@tauri-apps/api/core"
-import { AlertTriangle, Check, CheckCircle2, Download, FileArchive, FolderOpen, FolderSearch, Image as ImageIcon, Link2, Plus, RefreshCw, Search, SlidersHorizontal, Star, Trash2, X } from "lucide-react"
+import { AlertTriangle, Check, CheckCircle2, Download, FileArchive, FolderOpen, FolderSearch, Image as ImageIcon, Link2, ListOrdered, Plus, RefreshCw, Search, SlidersHorizontal, Star, Trash2, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils"
 import { BulkDialog } from "./bulk-dialog"
 import { NoticeDialog } from "./notice-dialog"
 import { QuickSetupDialog } from "./quick-setup"
-import { chooseXboxFolder, SaveBackupsDialog, SaveImportDialog } from "./save-import"
+import { chooseXboxFolder, SaveBackupsDialog, SaveImportDialog, SaveSlotsDialog, SaveTransferDialog } from "./save-import"
 import { TrustDialog } from "./trust-dialog"
 
 // i18n-ignore: example link shown in the box.
@@ -30,7 +30,7 @@ const GIT_LINK_PLACEHOLDER = "https://github.com/owner/project"
 // i18n-ignore: example URL shown in the box.
 const REPO_URL_PLACEHOLDER = "https://github.com/owner/repo"
 // i18n-ignore: file name.
-const SAVE_EXPORT_FILE = "LauncherVI-Save.zip"
+const SAVE_EXPORT_FILE = "Palmetto-Save.zip"
 
 export function Dialogs() {
   const dialog = useStore((s) => s.dialog)
@@ -705,9 +705,8 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
   const [list, setList] = useState<SavesList | null>(null)
   const [tab, setTab] = useState<SaveTab>("this_build")
   const [index, setIndex] = useState(0)
-  const [naming, setNaming] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
-  const [sub, setSub] = useState<null | { folder: string } | "backups" | "chapters">(null)
+  const [sub, setSub] = useState<null | { folder: string } | "backups" | "transfer" | "slots" | "chapters">(null)
   const [bundledSaves, setBundledSaves] = useState<{ id: string; label: string; bytes: number }[]>([])
   const load = async (keep?: { tab: SaveTab; title?: string }) => {
     const l = await run<SavesList>({ type: "saves_list", repo })
@@ -731,7 +730,6 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
       const tabs: SaveTab[] = ["this_build", "other_builds", "favorites"]
       setTab((current) => tabs[(tabs.indexOf(current) + dir + tabs.length) % tabs.length])
       setIndex(0)
-      setNaming(null)
       setDeleting(false)
       event.preventDefault()
     }
@@ -748,6 +746,8 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
     void load({ tab: "this_build" })
   }
   if (sub === "backups") return <SaveBackupsDialog repo={repo} eyebrow={p ? alias(p).name : undefined} onBack={back} onClose={onClose} />
+  if (sub === "transfer") return <SaveTransferDialog repo={repo} hasSave={list?.has_current ?? false} eyebrow={p ? alias(p).name : undefined} onBack={back} onClose={onClose} />
+  if (sub === "slots") return <SaveSlotsDialog repo={repo} eyebrow={p ? alias(p).name : undefined} onBack={back} onClose={onClose} />
   if (sub === "chapters") {
     return (
       <Dialog
@@ -810,24 +810,6 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
             </Button>
             <Button variant="ghost" onClick={() => setDeleting(false)}>{t("common.cancel")}</Button>
           </>
-        ) : naming != null ? (
-          <>
-            <Button
-              variant="primary"
-              disabled={!naming.trim() || !option?.source}
-              onClick={async () => {
-                const ok = await run({ type: "checkpoint", name: naming, source: option!.source! })
-                if (ok !== undefined) {
-                  toast.success(t("dialogs.saves.saved"))
-                  setNaming(null)
-                  void load({ tab: "favorites", title: naming.trim() })
-                }
-              }}
-            >
-              <Star /> {t("common.save")}
-            </Button>
-            <Button variant="ghost" onClick={() => setNaming(null)}>{t("common.cancel")}</Button>
-          </>
         ) : (
           <>
             <Button
@@ -874,6 +856,7 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
                     >
                       {t221("saveImport.menu.folder")}
                     </MenuItem>
+                    <MenuItem onSelect={() => setSub("transfer")}>{t221("saveImport.menu.transfer")}</MenuItem>
                     <MenuItem
                       onSelect={async () => {
                         const list = await run<{ id: string; label: string; bytes: number }[]>({ type: "bundled_saves_list" })
@@ -907,7 +890,6 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
         onChange={(tb) => {
           setTab(tb)
           setIndex(0)
-          setNaming(null)
           setDeleting(false)
         }}
       />
@@ -920,7 +902,6 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
             selected={i === index}
             onSelect={() => {
               setIndex(i)
-              setNaming(null)
               setDeleting(false)
             }}
             title={screenshot && tab !== "this_build" ? t("dialogs.saves.example", { n: String(i + 1).padStart(2, "0") }) : o.title}
@@ -930,9 +911,16 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
         ))}
         {list && tab === "this_build" && list.slots.length > 0 && (
           <div className="mt-3 rounded-lg border border-line bg-fill-1 p-3">
-            <p className="text-caption font-medium text-fg-2">
-              {list.slots.filter((s) => s.kind === "slot" || s.kind === "autosave").length} {t("saves.slotsFound")}
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-caption font-medium text-fg-2">
+                {list.slots.filter((s) => s.kind === "slot" || s.kind === "autosave").length} {t("saves.slotsFound")}
+              </p>
+              {!screenshot && (
+                <Button size="sm" variant="ghost" onClick={() => setSub("slots")}>
+                  <ListOrdered /> {t221("saveImport.slotList.open")}
+                </Button>
+              )}
+            </div>
             <div className="mt-2 space-y-1">
               {list.slots.map((s) => (
                 <div key={s.name} className="flex items-center justify-between gap-2 text-caption text-fg-3">
@@ -946,16 +934,28 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
           </div>
         )}
       </div>
-      {naming != null ? (
-        <div className="mt-4 space-y-1.5">
-          <Input autoFocus value={naming} onChange={(e) => setNaming(e.target.value)} placeholder={t("dialogs.saves.checkpointExample")} aria-label={t("dialogs.saves.checkpointName")} />
-        </div>
-      ) : deleting ? (
+      {deleting ? (
         <p className="mt-4 text-secondary text-fg-2">{t("dialogs.saves.confirmDelete", { name: option?.title ?? "" })}</p>
       ) : (
         option && !screenshot && (
           <div className="mt-3 flex flex-wrap gap-1">
-            {option.source && <Button size="sm" variant="ghost" onClick={() => setNaming("")}><Star /> {t("shell.list.sections.favorites")}</Button>}
+            {option.source && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={async () => {
+                  // One click: the save is copied as a checkpoint under its own name.
+                  const name = (option.title ?? "").trim() || t("shell.list.sections.favorites")
+                  const ok = await run({ type: "checkpoint", name, source: option.source! })
+                  if (ok !== undefined) {
+                    toast.success(t("dialogs.saves.saved"))
+                    void load({ tab: "favorites", title: name })
+                  }
+                }}
+              >
+                <Star /> {t("shell.list.sections.favorites")}
+              </Button>
+            )}
             {exportable && (
               <Button
                 size="sm"

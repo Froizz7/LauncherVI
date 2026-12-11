@@ -37,8 +37,8 @@ export default {
   mfgReady: "dlssg_to_fsr3_amd_is_better.dll prêt",
   mfgOptional: "Optionnel pour la Frame Gen RTX 20/30.",
   diag: {
-    winget: "WinGet 0x8a15002b détecté : Rust bascule automatiquement sur rustup-init.exe ; pour Git/MSVC, lancez LauncherVI en administrateur ou installez manuellement.",
-    submodule: "Chemin de sous-module manquant détecté : LauncherVI synchronise les sous-modules automatiquement à l'installation, la mise à jour ou la réinstallation.",
+    winget: "WinGet 0x8a15002b détecté : Rust bascule automatiquement sur rustup-init.exe ; pour Git/MSVC, lancez Palmetto Launcher en administrateur ou installez manuellement.",
+    submodule: "Chemin de sous-module manquant détecté : Palmetto Launcher synchronise les sous-modules automatiquement à l'installation, la mise à jour ou la réinstallation.",
     cargo: "Incohérence d'espace de travail Cargo détectée : corrigée dans ce build via la détection rust_project::is_victory (réinstallez ou lancez Réparer et vérifier).",
   },
 } satisfies Translation<typeof en>

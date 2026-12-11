@@ -41,6 +41,8 @@ export default {
   resetKey: "リセット",
   monitor: "ゲームのモニター",
   monitorHint: "ゲームウィンドウを開くモニター。選ぶと実行中のゲームも移動します。",
+  monitorHdr: "HDR オン · ピーク {peak} ニト · SDR ホワイト {white} ニト",
+  monitorSdr: "HDR オフ: この画面では SDR で表示されます。",
   fgHudless: "HUD なしフレーム生成",
   fgHudlessHint: "生成フレームから HUD を除外します（LARP_FG_HUDLESS）。",
   heapNonUniform: "AMD RX 6000 非ユニフォームヒープ",

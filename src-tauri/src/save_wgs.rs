@@ -296,7 +296,7 @@ fn parse_index(bytes: &[u8]) -> io::Result<Vec<IndexEntry>> {
     let version = r.u32().ok_or_else(damaged)?;
     if version != INDEX_VERSION {
         return Err(invalid(msg_str!(
-            "This Xbox save folder uses a format LauncherVI can't read."
+            "This Xbox save folder uses a format Palmetto Launcher can't read."
         )));
     }
     (|| {

@@ -127,7 +127,7 @@ const { parseAst } = await import("vite")
 
 // Names, units and other words that are the same in every language.
 const KEEP = new Set(
-  "vilauncher viportlive victory portwatch mandyhub zettrox github gitlab nvidia amd intel apple microsoft windows winget git rust cargo fps ram vram gpu gpus cpu zip url readme sha json png jpg exe ps1 msvc d3d12 agility sdk nuget xbox scarlett radeon geforce rtx tauri ellion369 thegameonaddict marvisak victory_name".split(
+  "palmetto viportlive victory portwatch mandyhub zettrox github gitlab nvidia amd intel apple microsoft windows winget git rust cargo fps ram vram gpu gpus cpu zip url readme sha json png jpg exe ps1 msvc d3d12 agility sdk nuget xbox scarlett radeon geforce rtx tauri ellion369 thegameonaddict marvisak victory_name".split(
     " ",
   ),
 )

@@ -4,12 +4,13 @@ export default {
   menu: {
     zip: "Save ZIP…",
     folder: "Xbox save folder…",
+    transfer: "From another launcher…",
     backups: "Backups",
   },
   /** The folder picker's title. */
   pick: "Choose an Xbox save folder",
   title: "Import from an Xbox save folder",
-  description: "Choose the slots to copy into this build's save. LauncherVI only reads the folder you picked. It never downloads or unlocks anything.",
+  description: "Choose the slots to copy into this build's save. Palmetto Launcher only reads the folder you picked. It never downloads or unlocks anything.",
   reading: "Reading the folder",
   empty: "This folder has no slots that can be imported.",
   slots: "Slots",
@@ -22,7 +23,7 @@ export default {
     unsupported: "Its name can't be used in this build's save.",
   },
   choose: { one: "Import {count} slot", other: "Import {count} slots" },
-  confirm: "First, LauncherVI keeps this build's current save as the backup “{backup}”. You can put it back from Backups at any time.",
+  confirm: "First, Palmetto Launcher keeps this build's current save as the backup “{backup}”. You can put it back from Backups at any time.",
   confirmNone: "This build has no save yet, so there is nothing to back up.",
   replacing: { one: "{count} slot with the same name will be replaced.", other: "{count} slots with the same name will be replaced." },
   importNow: "Import",
@@ -33,11 +34,59 @@ export default {
   backupName: {
     import: "Before import, {time}",
     restore: "Before restore, {time}",
+    rename: "Before rename, {time}",
+  },
+  transfer: {
+    title: "Import from another launcher",
+    description: "Copies the saves another launcher keeps into this build's save. Palmetto Launcher only reads that launcher's folder and never changes it.",
+    sources: "Launchers with saves",
+    kinds: {
+      larp: "larp",
+      larp_env: "larp (LARP_DATA_DIR)",
+      darner: "Darner",
+      ignition: "Ignition"
+    },
+    count: {
+      one: "{count} save",
+      other: "{count} saves"
+    },
+    newest: "newest {time}",
+    empty: "No saves from other launchers were found in the usual places. Choose the other launcher's folder.",
+    hint: "Not listed? Choose its folder. For Ignition, that's the folder with Ignition.exe.",
+    pick: "Choose a folder…",
+    pickTitle: "Choose the other launcher's folder",
+    choose: {
+      one: "Import {count} save",
+      other: "Import {count} saves"
+    },
+    replacing: {
+      one: "{count} save with the same name will be replaced.",
+      other: "{count} saves with the same name will be replaced."
+    },
+    storage: "Its storage folder comes too. Its settings and temporary files stay behind, because they make the game crash.",
+    left: "Its settings and temporary files stay behind, because they make the game crash.",
+    imported: {
+      one: "Imported {count} save",
+      other: "Imported {count} saves"
+    }
+  },
+  slotList: {
+    open: "Slots",
+    title: "Slots in this save",
+    description: "The saves the game lists. Renaming one changes only the name the game shows. Palmetto Launcher backs up this build's save first.",
+    empty: "No slots yet. They show here once the game has saved.",
+    rename: "Rename",
+    name: "Slot name",
+    rule: "Up to 200 characters.",
+    save: "Save name",
+    renamed: "Slot renamed",
+    closeGame: "Close the game first: it may write the save while it runs.",
+    picture: "Picture kept in this slot"
   },
   backups: {
     title: "Save backups",
     description: "Copies of this build's save, kept before an import or a restore replaced it.",
-    empty: "No backups yet. LauncherVI makes one before anything replaces this build's save.",
+    empty: "No backups yet. Palmetto Launcher makes one before anything replaces this build's save.",
     confirm: "Put “{name}” back as this build's save? The save you have now is kept as a backup first.",
     restored: "Backup restored",
   },

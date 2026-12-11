@@ -80,7 +80,7 @@ fn activity_json(build_name: Option<&str>, show_build: bool, started_sec: u64) -
         .map_or(1, |d| d.as_millis());
     let mut activity = serde_json::json!({
         "details": details,
-        "state": "Via LauncherVI",
+        "state": "Via Palmetto Launcher",
         "timestamps": { "start": started_sec },
     });
     if !show_build {

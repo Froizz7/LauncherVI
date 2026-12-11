@@ -8,11 +8,12 @@ import { ActivityTab } from "./activity-tab"
 import { ChangesTab } from "./changes-tab"
 import { FilesTab } from "./files-tab"
 import { GraphicsTab } from "./graphics-tab"
+import { GameTab } from "./game-tab"
 import { LaunchTab } from "./launch-tab"
 import { NotesTab } from "./notes-tab"
 import { OverviewTab } from "./overview-tab"
 
-const TAB_ORDER: ProjectTab[] = ["overview", "files", "graphics", "launch", "notes", "changes", "activity"]
+const TAB_ORDER: ProjectTab[] = ["overview", "files", "graphics", "launch", "game", "notes", "changes", "activity"]
 
 const tabId = (id: ProjectTab) => `project-tab-${id}`
 const PANEL = "project-tabpanel"
@@ -29,6 +30,7 @@ export function ProjectTabs({ project }: { project: Project }) {
     { id: "files", label: t("library.tabs.files") },
     { id: "graphics", label: t("library.tabs.graphics") },
     { id: "launch", label: t("library.tabs.launch") },
+    { id: "game", label: t("library.tabs.game") },
     { id: "notes", label: t("library.tabs.notes") },
     { id: "changes", label: t("library.tabs.changes") },
     { id: "activity", label: t("library.tabs.activity") },
@@ -88,6 +90,8 @@ export function ProjectTabs({ project }: { project: Project }) {
           <GraphicsTab project={project} />
         ) : tab === "launch" ? (
           <LaunchTab project={project} />
+        ) : tab === "game" ? (
+          <GameTab repo={project.repo} />
         ) : tab === "notes" ? (
           <NotesTab project={project} />
         ) : tab === "changes" ? (

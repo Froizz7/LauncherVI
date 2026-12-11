@@ -317,17 +317,17 @@ pub(super) fn stop_program(pid: u32) {
     });
 }
 
-/// Whether a LauncherVI other than `me` runs, from tasklist's CSV output.
+/// Whether a Palmetto Launcher other than `me` runs, from tasklist's CSV output.
 pub(super) fn other_launcher_running(me: u32) -> Result<bool, String> {
     let mut command = Command::new("tasklist");
-    command.args(["/FI", "IMAGENAME eq LauncherVI.exe", "/FO", "CSV", "/NH"]);
+    command.args(["/FI", "IMAGENAME eq Palmetto.exe", "/FO", "CSV", "/NH"]);
     hide_window(&mut command);
     let output = command.output().map_err(|_| {
-        "could not check whether LauncherVI is running (tasklist failed), so Fix was not started"
+        "could not check whether Palmetto Launcher is running (tasklist failed), so Fix was not started"
             .to_string()
     })?;
     if !output.status.success() {
-        return Err("could not check whether LauncherVI is running (tasklist failed), so Fix was not started".into());
+        return Err("could not check whether Palmetto Launcher is running (tasklist failed), so Fix was not started".into());
     }
     let text = String::from_utf8_lossy(&output.stdout);
     Ok(text
@@ -1261,5 +1261,90 @@ mod game_search_tests {
         assert!(!searchable_drive(5)); // CD/DVD
         assert!(!searchable_drive(1)); // no root
         assert!(!searchable_drive(0)); // unknown
+    }
+}
+
+pub(super) fn registry_string(machine: bool, key: &str, value: Option<&str>) -> Option<String> {
+    use windows_sys::Win32::System::Registry::{
+        RegGetValueW, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_EXPAND_SZ, RRF_RT_REG_SZ,
+    };
+    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let hive = if machine {
+        HKEY_LOCAL_MACHINE
+    } else {
+        HKEY_CURRENT_USER
+    };
+    let subkey = wide(key);
+    let name = value.map(wide);
+    let name_ptr = name.as_ref().map_or(std::ptr::null(), |n| n.as_ptr());
+    let mut buffer = vec![0u16; 1024];
+    let mut bytes = (buffer.len() * 2) as u32;
+    // SAFETY: the key and value names are NUL-terminated and outlive the call; the buffer is
+    // `bytes` long and RegGetValueW writes no more than that.
+    let read = unsafe {
+        RegGetValueW(
+            hive,
+            subkey.as_ptr(),
+            name_ptr,
+            RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ,
+            std::ptr::null_mut(),
+            buffer.as_mut_ptr().cast(),
+            &mut bytes,
+        )
+    };
+    if read != 0 {
+        return None;
+    }
+    let units = &buffer[..(bytes as usize / 2).min(buffer.len())];
+    let end = units.iter().position(|&u| u == 0).unwrap_or(units.len());
+    Some(String::from_utf16_lossy(&units[..end]))
+}
+
+fn process_image(pid: u32) -> Option<std::path::PathBuf> {
+    use std::os::windows::ffi::OsStringExt;
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+    // SAFETY: the handle is checked and closed; the buffer's length is passed and updated.
+    unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if handle.is_null() {
+            return None;
+        }
+        let mut buffer = vec![0u16; 32_768];
+        let mut size = buffer.len() as u32;
+        let ok = QueryFullProcessImageNameW(handle, 0, buffer.as_mut_ptr(), &mut size) != 0;
+        CloseHandle(handle);
+        ok.then(|| std::ffi::OsString::from_wide(&buffer[..size as usize]).into())
+    }
+}
+
+pub(super) fn pid_of_program(exe: &Path) -> Option<u32> {
+    let want = exe.to_string_lossy().replace('/', "\\").to_lowercase();
+    process_parents()
+        .into_iter()
+        .map(|(pid, _)| pid)
+        .filter(|pid| *pid != 0)
+        .find(|pid| {
+            process_image(*pid).is_some_and(|image| image.to_string_lossy().to_lowercase() == want)
+        })
+}
+
+pub(super) fn process_alive(pid: u32) -> bool {
+    use windows_sys::Win32::Foundation::{CloseHandle, STILL_ACTIVE};
+    use windows_sys::Win32::System::Threading::{
+        GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+    // SAFETY: the handle is checked and closed.
+    unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if handle.is_null() {
+            return false;
+        }
+        let mut code = 0u32;
+        let read = GetExitCodeProcess(handle, &mut code) != 0;
+        CloseHandle(handle);
+        read && code == STILL_ACTIVE as u32
     }
 }

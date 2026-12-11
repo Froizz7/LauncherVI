@@ -8,7 +8,7 @@
 //! [`KEEP`] per project.
 //!
 //! Scenarios: the built-in `boot`, `smoke` and `soak`, then the project's own
-//! `.vilauncher/harness.json` in its clone, then `<workspace>/harness/*.json`. A later one with
+//! `.palmetto/harness.json` in its clone, then `<workspace>/harness/*.json`. A later one with
 //! the same name replaces an earlier one. A file holds one scenario, a list of them, or
 //! `{"scenarios": [...]}` (JSON: the launcher has no TOML parser).
 //!
@@ -253,7 +253,7 @@ impl Found {
     }
 }
 
-/// The built-in scenarios, the clone's `.vilauncher/harness.json` and `<workspace>/harness/*.json`.
+/// The built-in scenarios, the clone's `.palmetto/harness.json` and `<workspace>/harness/*.json`.
 pub(crate) fn scenarios(repo_dir: &Path, workspace: &Path) -> Found {
     let mut found = Found {
         scenarios: builtin(),
@@ -262,9 +262,7 @@ pub(crate) fn scenarios(repo_dir: &Path, workspace: &Path) -> Found {
     let file = repo_dir.join(".vilauncher").join("harness.json");
     match read_small(&file).map(|text| text.and_then(|t| parse_file(&t, "repo"))) {
         Some(Ok(list)) => found.add(list),
-        Some(Err(e)) => found
-            .problems
-            .push(format!(".vilauncher/harness.json: {e}")),
+        Some(Err(e)) => found.problems.push(format!(".palmetto/harness.json: {e}")),
         None => {}
     }
     let mut names: Vec<String> = std::fs::read_dir(workspace.join("harness"))

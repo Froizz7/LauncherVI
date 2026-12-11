@@ -41,6 +41,8 @@ export default {
   resetKey: "重置",
   monitor: "游戏显示器",
   monitorHint: "游戏窗口打开时使用的显示器；选择后也会移动正在运行的游戏。",
+  monitorHdr: "HDR 开启 · 峰值 {peak} 尼特 · SDR 白 {white} 尼特",
+  monitorSdr: "HDR 关闭：游戏在此显示器上以 SDR 显示。",
   fgHudless: "无 HUD 帧生成",
   fgHudlessHint: "从生成的帧中排除 HUD（LARP_FG_HUDLESS）。",
   heapNonUniform: "AMD RX 6000 非统一堆内存",

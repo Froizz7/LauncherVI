@@ -1,9 +1,11 @@
 import { Globe, RefreshCw } from "lucide-react"
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { Segmented } from "@/components/ui/segmented"
 import { Spinner } from "@/components/ui/spinner"
 import { useT, intlLocale } from "@/i18n"
 import { act, openUrl } from "@/lib/api"
+import { ACTIVITY_SITE, readActivityBuilds, type ActivityBuild } from "@/lib/activity"
 import { PORTWATCH_SITE, readPortStatus, type PortStatusReport, type RaceEntry } from "@/lib/portwatch"
 
 /** Gold, silver, bronze for the podium. */
@@ -52,6 +54,7 @@ function Details({ r }: { r: RaceEntry }) {
 
 export function PortwatchView() {
   const t = useT()
+  const [source, setSource] = useState<"portwatch" | "activity">("portwatch")
   const [report, setReport] = useState<PortStatusReport | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -83,8 +86,19 @@ export function PortwatchView() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <h1 className="font-display text-page font-semibold text-fg">{t("shell.portwatch.title")}</h1>
         <div className="flex items-center gap-2">
-          <Button size="sm" variant="ghost" onClick={() => void openUrl(PORTWATCH_SITE)}>
-            <Globe /> {t("shell.portwatch.openSite")}
+          <Segmented
+            label={t("shell.portwatch.source")}
+            size="sm"
+            value={source}
+            options={[
+              { value: "portwatch", label: "PortWatch VI" },
+              // i18n-ignore: site name.
+              { value: "activity", label: "actiVIty" },
+            ]}
+            onChange={(value) => setSource(value as "portwatch" | "activity")}
+          />
+          <Button size="sm" variant="ghost" onClick={() => void openUrl(source === "activity" ? ACTIVITY_SITE : PORTWATCH_SITE)}>
+            <Globe /> {source === "activity" ? t("shell.portwatch.activityOpenSite") : t("shell.portwatch.openSite")}
           </Button>
           <Button size="sm" variant="secondary" disabled={loading} onClick={() => setTick((n) => n + 1)}>
             {loading ? <Spinner /> : <RefreshCw />} {t("common.refresh")}
@@ -92,7 +106,9 @@ export function PortwatchView() {
         </div>
       </header>
 
-      {error ? (
+      {source === "activity" ? (
+        <ActivityPanel tick={tick} />
+      ) : error ? (
         <p className="rounded-lg border border-line bg-fill-1 p-4 text-body text-bad">{t("shell.portwatch.error")}</p>
       ) : !report ? (
         <div className="flex flex-1 items-center justify-center">
@@ -225,5 +241,92 @@ export function PortwatchView() {
         </>
       )}
     </div>
+  )
+}
+
+/** actiVIty's ranked builds, read from activity.wtf when its API key is set. */
+function ActivityPanel({ tick }: { tick: number }) {
+  const t = useT()
+  const [builds, setBuilds] = useState<ActivityBuild[] | null>(null)
+  const [error, setError] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    setError(false)
+    act<unknown>({ type: "activity_builds" })
+      .then((data) => {
+        if (!cancelled) setBuilds(readActivityBuilds(data))
+      })
+      .catch(() => {
+        if (!cancelled) setError(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [tick])
+
+  if (error) {
+    return (
+      <div className="rounded-lg border border-line bg-fill-1 p-4">
+        <p className="text-body text-bad">{t("shell.portwatch.activityError")}</p>
+        <p className="mt-1 text-caption text-fg-3">{t("shell.portwatch.activityHint")}</p>
+      </div>
+    )
+  }
+  if (!builds) {
+    return (
+      <div className="flex flex-1 items-center justify-center">
+        <Spinner />
+      </div>
+    )
+  }
+  if (builds.length === 0) return <p className="text-body text-fg-3">{t("shell.portwatch.empty")}</p>
+
+  return (
+    <ol className="overflow-hidden rounded-xl border border-line bg-fill-1">
+      {builds.map((b) => (
+        <li key={b.key} className="flex items-start gap-3 border-t border-line px-4 py-3 first:border-t-0">
+          <span className="w-6 shrink-0 pt-0.5 text-center font-mono text-caption text-fg-3">{b.rank}</span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              {b.url ? (
+                <button
+                  type="button"
+                  onClick={() => void openUrl(b.url!)}
+                  className="truncate text-left text-body font-medium text-fg hover:text-accent-fg"
+                >
+                  {b.name}
+                </button>
+              ) : (
+                <span className="truncate text-body font-medium text-fg">{b.name}</span>
+              )}
+              {b.score != null && (
+                <span className="ml-auto shrink-0 font-mono text-caption font-semibold" style={{ color: tone(b.score) }}>
+                  {b.score.toFixed(1)}%
+                </span>
+              )}
+            </div>
+            {b.score != null && <ScoreBar score={b.score} />}
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-caption text-fg-3">
+              {b.status && <span className="rounded bg-fill-2 px-1.5 py-0.5">{b.status}</span>}
+              {b.fps != null && <span className="rounded bg-fill-2 px-1.5 py-0.5 font-mono">{b.fps} FPS</span>}
+              {b.vendors.map((v) => (
+                <span key={v} className="rounded bg-fill-2 px-1.5 py-0.5">
+                  {v}
+                </span>
+              ))}
+              {b.stars != null && <span>{t("shell.portwatch.stars", { count: b.stars })}</span>}
+              {b.events7d != null && <span>{t("shell.portwatch.events", { count: b.events7d })}</span>}
+              {b.updatedAt && <span>{t("shell.portwatch.updated", { date: updatedText(b.updatedAt) })}</span>}
+            </div>
+          </div>
+          {b.repoUrl && (
+            <Button size="sm" variant="ghost" className="shrink-0" onClick={() => void openUrl(b.repoUrl!)}>
+              {t("shell.portwatch.repo")}
+            </Button>
+          )}
+        </li>
+      ))}
+    </ol>
   )
 }

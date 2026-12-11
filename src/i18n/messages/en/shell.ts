@@ -5,6 +5,7 @@ export default {
   /** The toasts' region, for screen readers. */
   notifications: "Notifications",
   nav: {
+    home: "Home",
     builds: "Builds",
     mods: "Mods",
     gallery: "Gallery",
@@ -120,9 +121,9 @@ export default {
     maximise: "Maximise",
     restore: "Restore",
   },
-  /** A new release of VILauncher itself. */
+  /** A new release of Palmetto Launcher itself. */
   update: {
-    out: "LauncherVI {tag} is out",
+    out: "Palmetto Launcher {tag} is out",
     outHint: "Update now, or later from the sidebar.",
     notes: "Notes",
     downloading: "Downloading {tag}",
@@ -161,6 +162,13 @@ export default {
     project: "Project",
   },
   portwatch: {
+    source: "Leaderboard source",
+    activityOpenSite: "activity.wtf",
+    activityError: "Couldn't load actiVIty.",
+    activityHint: "actiVIty needs its API key to read the list (VILAUNCHER_ACTIVITY_KEY).",
+    stars: { one: "{count} star", other: "{count} stars" },
+    events: { one: "{count} event this week", other: "{count} events this week" },
+    repo: "Repository",
     title: "Leaderboard Build",
     updated: "Updated {date}",
     topAverage: "Top 3 average: {score}%",
@@ -190,6 +198,7 @@ export default {
   },
   /** The Essentielle look (src/features/simple). */
   simple: {
+    quickPlay: "Quick Play",
     quickSetup: "Run quick setup",
     versions: "Versions",
     favorite: "Favourite",

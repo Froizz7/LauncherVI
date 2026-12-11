@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "LauncherVI",
-  "version": "2.9.4",
-  "identifier": "com.cyberleek.launchervi",
+  "productName": "Palmetto Launcher",
+  "version": "3.0.0",
+  "identifier": "com.palmetto.launcher",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "LauncherVI",
+        "title": "Palmetto Launcher",
         "width": 1380,
         "height": 880,
         "minWidth": 1024,
@@ -29,15 +29,17 @@
       "assetProtocol": {
         "enable": true,
         "scope": [
+          "$LOCALDATA/Palmetto/backgrounds/**",
+          "$LOCALDATA/Palmetto/pictures/**",
+          "$LOCALDATA/Palmetto/screenshots/**",
+          "$DATA/Palmetto/screenshots/**",
           "$LOCALDATA/LauncherVI/backgrounds/**",
           "$LOCALDATA/LauncherVI/pictures/**",
-          "$LOCALDATA/LauncherVI/screenshots/**",
-          "$DATA/LauncherVI/screenshots/**",
           "$LOCALDATA/VILauncher/backgrounds/**",
           "$LOCALDATA/VILauncher/pictures/**",
           "$LOCALDATA/Mandyhub/backgrounds/**",
           "$LOCALDATA/VI Launcher/backgrounds/**",
-          "$DATA/LauncherVI/backgrounds/**"
+          "$DATA/Palmetto/backgrounds/**"
         ]
       }
     }
@@ -54,7 +56,7 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "publisher": "VIPortLive team",
+    "publisher": "Palmetto Launcher contributors",
     "copyright": "GPL-3.0-or-later. Based on Mandyhub by Zettrox.",
     "shortDescription": "A community launcher for VIctory-based projects",
     "windows": {

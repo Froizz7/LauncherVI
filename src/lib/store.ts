@@ -8,14 +8,14 @@ import type { Action, BulkKind, PlayChoice, Project, Snapshot } from "./types"
 
 export type View = "dashboard" | "library" | "build" | "tools" | "storage" | "portwatch" | "gallery" | "settings"
 export type LibraryMode = "browse" | "detail"
-export type ProjectTab = "overview" | "files" | "graphics" | "launch" | "notes" | "changes" | "activity"
+export type ProjectTab = "overview" | "files" | "graphics" | "launch" | "game" | "notes" | "changes" | "activity"
 export type UiMode = "simple" | "advanced"
 
-const UI_MODE_KEY = "launchervi.uiMode"
-const UI_SCALE_KEY = "launchervi.uiScale"
-const WIDE_LAYOUT_KEY = "launchervi.wideLayout"
-const SIMPLE_BG_KEY = "launchervi.simpleBg"
-const SIMPLE_BG_SHUFFLE_KEY = "launchervi.simpleBgShuffle"
+const UI_MODE_KEY = "palmetto.uiMode"
+const UI_SCALE_KEY = "palmetto.uiScale"
+const WIDE_LAYOUT_KEY = "palmetto.wideLayout"
+const SIMPLE_BG_KEY = "palmetto.simpleBg"
+const SIMPLE_BG_SHUFFLE_KEY = "palmetto.simpleBgShuffle"
 
 export const SIMPLE_BACKGROUNDS = BACKDROPS.map((b) => ({ label: b.name, url: b.src }))
 
@@ -97,8 +97,8 @@ export type Dialog =
   | { kind: "notice" }
   | null
 
-const PINNED_KEY = "launchervi.pinned"
-const LANG_KEY = "launchervi.lang"
+const PINNED_KEY = "palmetto.pinned"
+const LANG_KEY = "palmetto.lang"
 const MAX_HISTORY = 50
 
 function loadPinned(): string[] {

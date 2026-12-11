@@ -1,5 +1,5 @@
 //! Detects NVIDIA DLSS (Streamline) and AMD FSR 3 (FidelityFX) SDK DLLs across
-//! project-local folders, %LOCALAPPDATA%\victory, and LauncherVI's shared cache.
+//! project-local folders, %LOCALAPPDATA%\victory, and Palmetto Launcher's shared cache.
 
 use serde::Serialize;
 use std::path::{Path, PathBuf};

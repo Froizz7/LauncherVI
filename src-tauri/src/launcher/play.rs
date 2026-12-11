@@ -297,7 +297,9 @@ pub(crate) fn play(
             job.lock().unwrap().pid == Some(pid)
         });
     };
-    let result = if profile.is_some() {
+    let result = if let Some(preset) = l.vicemods_preset.as_deref() {
+        play_through_vice_mods(job, p, &exe, &c, preset, spawned)
+    } else if profile.is_some() {
         run_with(job, ctx, &mut c, spawned)
     } else if native_start {
         let result = run_with(job, ctx, &mut c, spawned);
@@ -323,6 +325,85 @@ pub(crate) fn play(
         report_known_problems(job, p, l, error);
     }
     result
+}
+
+/// Play with a Vice Mods VI preset: the launcher profile beside the program (the save and cache
+/// folders and the player's larp options from `c`, the command a clean Play would run), then
+/// `vicemods://play` with the build and the preset. The app switches to the preset, puts its
+/// mods in place and starts the build through its loader. The launcher then finds the game by
+/// its program and follows it as its own: the in-game bar, the quit keys, Stop, the update lock.
+fn play_through_vice_mods(
+    job: &Arc<Mutex<Job>>,
+    p: &Project,
+    exe: &Path,
+    c: &Command,
+    preset: &str,
+    spawned: impl FnOnce(u32),
+) -> Result<(), String> {
+    use crate::vicemods_bridge as bridge;
+    let say = |line: String| job.lock().unwrap().log.push(line);
+    if let Some(profile) = bridge::profile_from(c) {
+        match bridge::write_profile(exe, &profile) {
+            Ok(bridge::Written::At(path)) => {
+                // Kept beside the build's state too, to put back after an update.
+                let _ = std::fs::create_dir_all(project_state(&p.repo));
+                let _ = std::fs::copy(&path, project_state(&p.repo).join(bridge::PROFILE_FILE));
+                say(format!("Wrote the launcher profile {}.", path.display()));
+            }
+            Ok(bridge::Written::Refused(why)) => {
+                // vm6's loader refuses a profile whose folders go through a reparse point.
+                let _ = std::fs::remove_file(project_state(&p.repo).join(bridge::PROFILE_FILE));
+                say(format!(
+                    "No launcher profile: the launcher's save or cache folder is {}, which vm6's loader does not accept. Modded play keeps its own saves.",
+                    match why {
+                        bridge::OwnSaves::OneDrive => "in OneDrive",
+                        bridge::OwnSaves::Link => "behind a junction or link",
+                    }
+                ));
+            }
+            Err(error) => say(format!("Could not write the launcher profile: {error}")),
+        }
+    }
+    let link = bridge::play_link(&vicemods_actions::vicemods_build_id(&p.repo), Some(preset))?;
+    say(format!(
+        "Asking Vice Mods VI to start the build with preset {preset}: {link}"
+    ));
+    bridge::send(&link).map_err(|error| msg!("Could not reach Vice Mods VI: {error}"))?;
+    // The app may ask the player first (the first time, or to sign in): up to five minutes.
+    let started = Instant::now();
+    let pid = loop {
+        if job.lock().unwrap().stopped {
+            return Err("stopped".into());
+        }
+        if let Some(pid) = crate::platform::pid_of_program(exe) {
+            break pid;
+        }
+        // A build the app has not taken from the launcher's list (by its id) opens its Game
+        // installs instead of the game: that is "not set up there yet", said at once.
+        let waited = started.elapsed();
+        if waited > std::time::Duration::from_secs(8) && waited.as_millis() % 4000 < 500 {
+            let id = vicemods_actions::vicemods_build_id(&p.repo);
+            let known = crate::vicemods_status::read().is_none_or(|s| s.linked(&id).is_some());
+            if !known {
+                return Err(msg!(
+                    "Vice Mods VI hasn't set up {build} yet. Set it up there, then press Play again.",
+                    build = p.name.clone()
+                ));
+            }
+        }
+        if started.elapsed() > std::time::Duration::from_secs(300) {
+            return Err(msg!(
+                "Vice Mods VI did not start the game. Open Vice Mods VI to see why, then press Play again."
+            ));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    };
+    say(format!("Vice Mods VI started the game (process {pid})."));
+    spawned(pid);
+    while crate::platform::process_alive(pid) && !job.lock().unwrap().stopped {
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
+    Ok(())
 }
 
 pub(crate) fn prepare_linux_runner(
@@ -393,6 +474,9 @@ pub(crate) fn follow_with_bar(
     pid: u32,
     started: u64,
 ) {
+    if !on {
+        return;
+    }
     let built = std::fs::read_to_string(built_file(&p.repo)).ok();
     let build = crate::ingame_bar::build_label(built.as_deref());
     let job = job.clone();
@@ -450,7 +534,7 @@ pub(crate) fn report_known_problems(job: &Arc<Mutex<Job>>, p: &Project, l: &Laun
     }
 }
 
-// --- LauncherVI Command Hub, Darner, Staging & Local Build Helpers ---
+// --- Palmetto Launcher Command Hub, Darner, Staging & Local Build Helpers ---
 
 pub(crate) fn safe_build_folder(name: &str, fallback: &str) -> String {
     let clean: String = name

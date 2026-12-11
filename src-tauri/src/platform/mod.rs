@@ -5,15 +5,13 @@
 //!
 //! Everything the rest of the launcher calls lives here, so no other module
 //! needs a `#[cfg]` for these jobs. Each system's own code is in its file:
-//! `windows.rs`, `macos.rs` and `linux.rs` (Linux and the other Unix desktops).
+//! `windows.rs` and `macos.rs`.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 #[cfg(windows)]
 mod d3d12;
-#[cfg(all(unix, not(target_os = "macos")))]
-mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(windows)]
@@ -173,11 +171,6 @@ pub(crate) fn init_environment() {
             std::env::set_var("PATH", path);
         }
     }
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        linux::keep_child_programs_out_of_the_appimage();
-        linux::avoid_blank_webview();
-    }
 }
 
 /// The command line (cli.rs): lets a run from a terminal print there. Windows' release build is
@@ -204,6 +197,46 @@ pub(crate) fn open_url(url: &str) -> Result<(), String> {
             .spawn()
             .map(|_| ())
             .map_err(|error| msg!("Could not open the link: {error}"))
+    }
+}
+
+/// One string from the registry: `key` under the user's hive (`machine`: the whole PC's),
+/// `value` None for the key's own. Windows only; None elsewhere.
+pub(crate) fn registry_string(machine: bool, key: &str, value: Option<&str>) -> Option<String> {
+    #[cfg(windows)]
+    {
+        windows::registry_string(machine, key, value)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (machine, key, value);
+        None
+    }
+}
+
+/// The id of a running process whose program is `exe` (case aside), if one runs. Windows only.
+pub(crate) fn pid_of_program(exe: &Path) -> Option<u32> {
+    #[cfg(windows)]
+    {
+        windows::pid_of_program(exe)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = exe;
+        None
+    }
+}
+
+/// Whether process `pid` still runs (Windows; elsewhere false).
+pub(crate) fn process_alive(pid: u32) -> bool {
+    #[cfg(windows)]
+    {
+        windows::process_alive(pid)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = pid;
+        false
     }
 }
 
@@ -363,8 +396,6 @@ impl ProcessPeak {
 pub(crate) struct ProcessProbe {
     #[cfg(windows)]
     inner: windows::ProcessProbe,
-    #[cfg(all(unix, not(target_os = "macos")))]
-    pid: u32,
     peak: ProcessPeak,
 }
 
@@ -375,8 +406,6 @@ impl ProcessProbe {
         Self {
             #[cfg(windows)]
             inner: windows::ProcessProbe::new(pid),
-            #[cfg(all(unix, not(target_os = "macos")))]
-            pid,
             peak: ProcessPeak::default(),
         }
     }
@@ -384,8 +413,6 @@ impl ProcessProbe {
     pub(crate) fn sample(&mut self) {
         #[cfg(windows)]
         let now = self.inner.sample();
-        #[cfg(all(unix, not(target_os = "macos")))]
-        let now = linux::sample_process(self.pid);
         #[cfg(target_os = "macos")]
         let now = ProcessPeak::default();
         self.peak.merge(now);
@@ -535,10 +562,6 @@ pub(crate) fn stop_programs_under(dir: &Path) {
     {
         macos::stop_programs_under(dir);
     }
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        linux::stop_programs_under(dir);
-    }
 }
 
 /// The git settings that make it check a server's certificate against the system's own store
@@ -600,10 +623,6 @@ pub(crate) fn programs_running_under(dir: &Path) -> bool {
     {
         macos::programs_running_under(dir)
     }
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        linux::programs_running_under(dir)
-    }
 }
 
 /// Ends one program: a polite close first so the game can save, a forced one
@@ -617,10 +636,6 @@ pub(crate) fn stop_program(pid: u32) {
     {
         macos::stop_program(pid);
     }
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        linux::stop_program(pid);
-    }
 }
 
 /// Whether another launcher window runs besides this process.
@@ -632,10 +647,6 @@ pub(crate) fn other_launcher_running(me: u32) -> Result<bool, String> {
     #[cfg(target_os = "macos")]
     {
         macos::other_launcher_running(me)
-    }
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        linux::other_launcher_running(me)
     }
 }
 
@@ -668,10 +679,6 @@ pub(crate) fn game_search_roots() -> Vec<PathBuf> {
     #[cfg(target_os = "macos")]
     {
         macos::game_search_roots()
-    }
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        linux::game_search_roots()
     }
 }
 
@@ -711,10 +718,6 @@ pub(crate) fn drive_connected(dir: &Path) -> bool {
     #[cfg(target_os = "macos")]
     {
         macos::drive_connected(dir)
-    }
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        linux::drive_connected(dir)
     }
 }
 
@@ -857,10 +860,6 @@ pub(crate) fn build_tools_installed() -> bool {
     #[cfg(target_os = "macos")]
     {
         macos::build_tools_installed()
-    }
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        linux::build_tools_installed()
     }
 }
 

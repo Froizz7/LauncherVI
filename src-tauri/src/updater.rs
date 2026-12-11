@@ -14,14 +14,14 @@ use std::time::Duration;
 
 use crate::brand::{RELEASE_ASSET as ASSET, REPOSITORY};
 
-pub const RELEASES: &str = "https://github.com/Froizz7/LauncherVI/releases";
+pub const RELEASES: &str = "https://github.com/Froizz7/Palmetto-Launcher/releases";
 /// The small file each release carries beside its downloads (`.github/workflows/build.yml`):
 /// its tag, and each download's name, size and SHA-256. The update check reads it from
 /// `github.com/<repo>/releases/latest/download/`, which is not GitHub's API and does not count
 /// against the API's 60 requests an hour per network; the API is asked only when the latest
 /// release has no such file (releases made before it).
 const MANIFEST: &str = "latest.json";
-/// Whether this system's launcher updates itself: VILauncher.exe on Windows, the `.app` on
+/// Whether this system's launcher updates itself: Palmetto.exe on Windows, the `.app` on
 /// macOS. Linux (AppImage or .deb) is told of a new release the same way, and its Update opens
 /// the release's page instead of downloading.
 pub const SELF_UPDATE: bool = cfg!(any(windows, target_os = "macos"));
@@ -434,7 +434,7 @@ pub fn restart_with(update: &DownloadedUpdate) -> Result<(), String> {
         .write(true)
         .create_new(true)
         .open(&staged)
-        .map_err(|error| msg!("Could not stage the update beside VILauncher: {error}"))?;
+        .map_err(|error| msg!("Could not stage the update beside Palmetto Launcher: {error}"))?;
     let write_result = file.write_all(&bytes);
     drop(file);
     let result = (|| -> Result<(), String> {
@@ -626,7 +626,7 @@ pub fn restart_with(update: &DownloadedUpdate) -> Result<(), String> {
     match started {
         Ok(_) => Ok(()),
         Err(error) => Err(format!(
-            "The update is in place but could not be started: {error}. Open VILauncher from Applications."
+            "The update is in place but could not be started: {error}. Open Palmetto Launcher from Applications."
         )),
     }
 }
@@ -722,13 +722,13 @@ fn the_system_s_asset_is_picked_from_a_release() {
                 digest: None,
             },
             Asset {
-                name: "VILauncher-macos.app.tar.gz".into(),
+                name: "Palmetto-macos.app.tar.gz".into(),
                 size: 2,
                 digest: None,
             },
         ],
     };
-    // Windows updates with VILauncher.exe, macOS with its archive; Linux updates from the
+    // Windows updates with Palmetto.exe, macOS with its archive; Linux updates from the
     // Releases page, so no asset is picked there.
     let picked = pick_asset(&release, ASSET);
     if cfg!(windows) {
@@ -738,7 +738,7 @@ fn the_system_s_asset_is_picked_from_a_release() {
     } else {
         assert!(picked.is_err());
     }
-    assert!(pick_asset(&release, "VILauncher-linux").is_err());
+    assert!(pick_asset(&release, "Palmetto-linux").is_err());
 }
 
 #[cfg(test)]
@@ -793,12 +793,12 @@ fn the_manifest_describes_the_release_as_the_api_does() {
     let digest = "ab".repeat(32);
     let manifest = format!(
         r#"{{"version":"9.1.0","tag_name":"v9.1.0","assets":[
-            {{"name":"VILauncher.exe","size":12,"sha256":"{digest}","url":"{RELEASES}/download/v9.1.0/VILauncher.exe"}},
-            {{"name":"VILauncher-macos.app.tar.gz","size":34,"sha256":"not hex"}}]}}"#
+            {{"name":"Palmetto.exe","size":12,"sha256":"{digest}","url":"{RELEASES}/download/v9.1.0/Palmetto.exe"}},
+            {{"name":"Palmetto-macos.app.tar.gz","size":34,"sha256":"not hex"}}]}}"#
     );
     let release = parse_manifest(manifest.as_bytes()).unwrap();
     assert_eq!(release.tag_name, "v9.1.0");
-    assert_eq!(release.assets[0].name, "VILauncher.exe");
+    assert_eq!(release.assets[0].name, "Palmetto.exe");
     assert_eq!(release.assets[0].size, 12);
     assert_eq!(release.assets[0].digest, Some(format!("sha256:{digest}")));
     // A checksum that is not one is dropped, so that download is refused.
@@ -811,7 +811,7 @@ fn the_manifest_describes_the_release_as_the_api_does() {
 #[cfg(test)]
 #[test]
 fn release_files_the_size_of_2_1_are_accepted() {
-    // 2.1.0's VILauncher.exe and macOS tarball (#223: the exe was refused at 64 MB).
+    // 2.1.0's Palmetto.exe and macOS tarball (#223: the exe was refused at 64 MB).
     assert!(size_accepted(87_407_104));
     assert!(size_accepted(148_879_395));
     // Room for the files to grow several times over.

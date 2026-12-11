@@ -38,8 +38,8 @@ export const ALL_BACKDROPS: Backdrop[] = [...BACKDROPS, ...SHOTS]
 
 export type BackdropChoice = string | "shuffle"
 
-const KEY = "vilauncher.backdrop"
-const ROTATE_KEY = "launchervi.backdropRotateSec"
+const KEY = "palmetto.backdrop"
+const ROTATE_KEY = "palmetto.backdropRotateSec"
 const listeners = new Set<() => void>()
 
 let choice: BackdropChoice = localStorage.getItem(KEY) ?? "vice-aurora"

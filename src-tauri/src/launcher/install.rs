@@ -1385,7 +1385,7 @@ pub(crate) fn pad_bridge_roots(repo: &str) -> Vec<PathBuf> {
 
 pub(crate) fn uninstall(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project) -> Result<(), String> {
     if p.local_exe.is_some() {
-        return Err("this build was not installed by VILauncher".into());
+        return Err("this build was not installed by Palmetto Launcher".into());
     }
     stage(job, ctx, msg_str!("Uninstalling"));
     crate::pad_bridge::remove_placed(&workspace(), &pad_bridge_roots(&p.repo));

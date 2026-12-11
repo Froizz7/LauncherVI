@@ -1,7 +1,7 @@
 //! PS4 and PS5 pads as Xbox pads, for every project, with no Steam Input or DS4Windows.
 //!
 //! The launcher carries an `xinput1_4.dll` of its own (built from `pad-bridge/`, inside
-//! VILauncher.exe). Windows looks for a program's DLLs in the program's own folder first,
+//! Palmetto.exe). Windows looks for a program's DLLs in the program's own folder first,
 //! so with this file beside a project's program the game's XInput calls come here: Xbox
 //! pads go on to the system's XInput, and DualShock 4, DualSense and DualSense Edge pads,
 //! read from HID over USB or Bluetooth, fill the free slots with their sticks, triggers and

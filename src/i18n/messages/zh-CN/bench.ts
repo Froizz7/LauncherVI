@@ -123,7 +123,7 @@ export default {
   },
   settings: {
     neverAsk: "从不询问是否分享游玩",
-    neverAskHint: "游玩结束时，VILauncher 可以询问你是否要分享。分享必须由你在游玩报告上点击；不会自动发送任何内容。",
+    neverAskHint: "游玩结束时，Palmetto Launcher 可以询问你是否要分享。分享必须由你在游玩报告上点击；不会自动发送任何内容。",
   },
   community: {
     title: "使用类似显卡的玩家",

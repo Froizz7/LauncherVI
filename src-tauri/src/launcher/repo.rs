@@ -367,7 +367,7 @@ pub(crate) fn own_launcher_of(p: &Project) -> Option<OwnLauncher> {
 }
 
 /// Opens the project's own launcher, fetching it from the latest release when it is not on
-/// this PC or a newer one is out. It runs beside VILauncher; the job ends once it starts.
+/// this PC or a newer one is out. It runs beside Palmetto Launcher; the job ends once it starts.
 pub(crate) fn open_own_launcher(
     job: &Arc<Mutex<Job>>,
     ctx: &Ctx,
@@ -525,7 +525,7 @@ pub(crate) fn darner_tool(
 }
 
 /// Starts `command`'s program as administrator, after Windows asks the player, and returns
-/// once it started (it runs on beside VILauncher). Err with a plain message when the player
+/// once it started (it runs on beside Palmetto Launcher). Err with a plain message when the player
 /// answered No, or Windows could not start it.
 pub(crate) fn start_elevated_detached(command: Command, name: String) -> Result<(), String> {
     let (sender, answer) = std::sync::mpsc::channel();

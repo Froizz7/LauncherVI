@@ -10,11 +10,11 @@ import { phaseOf, shareOf, shouldDownload, shouldRestart, troubleOf, type Phase 
 /** How long "Installing update…" shows on the full bar before the launcher swaps itself and restarts. */
 const FULL_BEAT_MS = 900
 // i18n-ignore: product name.
-const APP_NAME = "LauncherVI"
+const APP_NAME = "Palmetto Launcher"
 
 /**
  * The update screen, in its own small borderless window while the launcher's is hidden (src-tauri/
- * src/update_screen.rs): the VILauncher mark and name, one line saying what happens, and a thin bar
+ * src/update_screen.rs): the Palmetto Launcher mark and name, one line saying what happens, and a thin bar
  * with the download's real bytes, kept together in the middle over a faint Vice City texture. When the download is in, it installs and restarts on its own.
  * A failure says why, with Try again and Not now; Not now (or the small close button while it
  * downloads) brings the launcher back, and the download goes on there.
@@ -106,7 +106,7 @@ export function UpdateScreen() {
         <span dir="ltr" className="mt-3 flex h-7 items-baseline leading-none" aria-label={APP_NAME}>
           {/* i18n-ignore: product name */}
           <span className="font-display text-[21px] font-extrabold tracking-[-0.02em] text-[#f1f5f9]">Launcher</span>
-          {/* i18n-ignore: the name "LauncherVI", in two styles */}
+          {/* i18n-ignore: the name "Palmetto Launcher", in two styles */}
           <span className="ml-px font-script text-[26px] text-[#38bdf8]">VI</span>
         </span>
 

@@ -4,8 +4,8 @@
 
 use serde::Serialize;
 
-/// Where LauncherVI's own problems are reported.
-pub(crate) const LAUNCHER_REPO: &str = "Froizz7/LauncherVI";
+/// Where Palmetto Launcher's own problems are reported.
+pub(crate) const LAUNCHER_REPO: &str = "Froizz7/Palmetto-Launcher";
 /// The longest issue link, encoded. Windows does not take a much longer link as
 /// a web address and opens the Documents folder instead (issue #104), so the
 /// link holds the end of the log and the full report goes on the clipboard.
@@ -450,9 +450,9 @@ pub(crate) fn make(f: &Facts) -> Report {
     let system = system_name(std::env::consts::OS);
     let head = format!(
         "## What happened\n<!-- What did you do, and what did you expect? -->\n\n\
-         ## Launcher\n- VILauncher {}\n- System: {system}\n- CPU: {cpu}\n- GPU: {gpus}\n- Memory: {ram}\n\n\
+         ## Launcher\n- Palmetto Launcher {}\n- System: {system}\n- CPU: {cpu}\n- GPU: {gpus}\n- Memory: {ram}\n\n\
          ## Project\n- {} (`{}`)\n- Last stage: {stage}\n\n",
-        env!("CARGO_PKG_VERSION"),
+        crate::brand::VERSION,
         scrub(f.project, &f.private),
         scrub(f.repo, &f.private),
     );
@@ -582,8 +582,8 @@ fn switch_lines(extra: &str) -> Vec<String> {
 /// The plain-text summary for a bug report, in a fixed order, English throughout.
 pub(crate) fn diagnostic_summary(f: &SummaryFacts) -> String {
     let mut lines: Vec<String> = vec![
-        "VILauncher diagnostic summary".to_string(),
-        format!("Launcher: VILauncher {}", f.launcher_version),
+        "Palmetto Launcher diagnostic summary".to_string(),
+        format!("Launcher: Palmetto Launcher {}", f.launcher_version),
         format!("Project: {}", f.project),
         format!("Project folder: {}", f.slug),
         format!("Commit: {}", f.commit.as_deref().unwrap_or("not recorded")),
@@ -667,7 +667,7 @@ mod tests {
         let report = make(&facts(&log, "owner/victory"));
         assert!(report
             .launcher_url
-            .starts_with("https://github.com/Froizz7/LauncherVI/issues/new?"));
+            .starts_with("https://github.com/Froizz7/Palmetto-Launcher/issues/new?"));
         assert!(report
             .build_url
             .as_deref()
@@ -758,7 +758,7 @@ mod tests {
             "esperance".to_string(),
             "Esperances-MacBook-Pro".to_string(),
         ];
-        let text = "warning in /Users/esperance/Library/Application Support/VILauncher (Esperances-MacBook-Pro)";
+        let text = "warning in /Users/esperance/Library/Application Support/Palmetto Launcher (Esperances-MacBook-Pro)";
         let scrubbed = scrub(text, &private);
         assert!(!scrubbed.contains("esperance"), "{scrubbed}");
         assert!(!scrubbed.contains("/Volumes/Backup"));
@@ -784,7 +784,7 @@ mod tests {
         let text = [
             r"Reading C:\Users\alice\OneDrive - Fabrikam Widgets\Documents\GTA V\settings.xml",
             r"Built in C:\Users\alice\Fabrikam Projects\vil",
-            r"Cache in C:\Users\alice\AppData\Local\VILauncher and C:\Users\alice\.cargo\bin",
+            r"Cache in C:\Users\alice\AppData\Local\Palmetto Launcher and C:\Users\alice\.cargo\bin",
             "synced by Fabrikam Widgets",
         ]
         .join("\n");
@@ -794,7 +794,8 @@ mod tests {
         assert!(scrubbed.contains(r"Reading <private>\Documents\GTA V\settings.xml"));
         assert!(scrubbed.contains(r"Built in <private>\vil"));
         // Standard folders stay, so a path can still be read.
-        assert!(scrubbed.contains(r"<private>\AppData\Local\VILauncher and <private>\.cargo\bin"));
+        assert!(scrubbed
+            .contains(r"<private>\AppData\Local\Palmetto Launcher and <private>\.cargo\bin"));
     }
 
     #[test]
@@ -838,8 +839,8 @@ mod tests {
         let private = vec![r"C:\Users\LQ".to_string(), "LQ".to_string()];
         let cases = [
             (
-                r#"ERROR: "C:\\Users\\LQ\\AppData\\Local\\VILauncher\\target\\victory.exe""#,
-                r#"ERROR: "<private>\\AppData\\Local\\VILauncher\\target\\victory.exe""#,
+                r#"ERROR: "C:\\Users\\LQ\\AppData\\Local\\Palmetto\\target\\victory.exe""#,
+                r#"ERROR: "<private>\\AppData\\Local\\Palmetto\\target\\victory.exe""#,
             ),
             (r"open C:\\Users\\LQ", r"open <private>"),
             (r"C:\Users\LQ\AppData", r"<private>\AppData"),
@@ -878,9 +879,9 @@ mod tests {
         // Issue #386: the line above was scrubbed, the final `ERROR:` line (a debug print of
         // the program's path, backslashes doubled) kept `Mirko`. Windows makes the profile
         // folder from the first letters of a Microsoft account, so USERNAME may not match it.
-        let line = r#"ERROR: "C:\\Users\\Mirko\\AppData\\Local\\VILauncher\\target\\git-c53380173b060f151679f84280c4a5fe\\release\\larp.exe" ended with exit code: 1"#;
+        let line = r#"ERROR: "C:\\Users\\Mirko\\AppData\\Local\\Palmetto\\target\\git-c53380173b060f151679f84280c4a5fe\\release\\larp.exe" ended with exit code: 1"#;
         let workspace = vec![
-            r"C:\Users\Mirko\AppData\Local\VILauncher".to_string(),
+            r"C:\Users\Mirko\AppData\Local\Palmetto".to_string(),
             "Mirkos".to_string(),
         ];
         assert_eq!(
@@ -896,7 +897,7 @@ mod tests {
         );
         // Through the whole report too.
         let log = vec![
-            r"Error: no replacement shaders: C:\Users\Mirko\AppData\Local\VILauncher\target\shader-replace".to_string(),
+            r"Error: no replacement shaders: C:\Users\Mirko\AppData\Local\Palmetto\target\shader-replace".to_string(),
             line.to_string(),
         ];
         let mut f = facts(&log, "owner/larp");
@@ -971,8 +972,8 @@ mod tests {
             private: vec![],
         });
         let order = [
-            "VILauncher diagnostic summary",
-            "Launcher: VILauncher 1.1.0",
+            "Palmetto Launcher diagnostic summary",
+            "Launcher: Palmetto Launcher 1.1.0",
             "Project: Victory",
             "Project folder: owner_victory",
             "Commit: abc1234",

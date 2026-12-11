@@ -21,7 +21,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: { componentStack?: string | null }) {
     // i18n-ignore: developer console text.
-    console.error("LauncherVI render error", error, info.componentStack)
+    console.error("Palmetto Launcher render error", error, info.componentStack)
   }
 
   render() {

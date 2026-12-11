@@ -120,9 +120,7 @@ pub(crate) fn run_cache(repo: &str, game_dir: &Path) -> PathBuf {
         game_dir,
         &[
             default_workspace().join("cache").join(slug(repo)),
-            std::env::temp_dir()
-                .join("VILauncher-cache")
-                .join(slug(repo)),
+            std::env::temp_dir().join("Palmetto-cache").join(slug(repo)),
         ],
     )
 }

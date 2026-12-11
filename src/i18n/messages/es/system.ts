@@ -5,7 +5,7 @@ export default {
   pcCompatTitle: "Compatibilidad con PC y DirectX 12",
   pcCompatSubtitle: "Requisitos de hardware y SO comprobados con VIctory / DirectX 12 Ultimate.",
   runtimeToolsTitle: "Runtimes, SDK y registros del juego compartidos",
-  runtimeToolsSubtitle: "DLL compartidas y registros en vivo guardados en %LOCALAPPDATA%\\victory y LauncherVI\\sdk.",
+  runtimeToolsSubtitle: "DLL compartidas y registros en vivo guardados en %LOCALAPPDATA%\\victory y Palmetto\\sdk.",
   osBuildLabel: "Windows / SO",
   hagsLabel: "Planificación de GPU por hardware (HAGS)",
   avx2Label: "AVX2 de la CPU",
@@ -37,8 +37,8 @@ export default {
   mfgReady: "dlssg_to_fsr3_amd_is_better.dll listo",
   mfgOptional: "Opcional para Frame Gen en RTX 20/30.",
   diag: {
-    winget: "WinGet 0x8a15002b detectado: Rust recurre automáticamente a rustup-init.exe; para Git/MSVC, ejecuta LauncherVI como administrador o instala manualmente.",
-    submodule: "Falta una ruta de submódulo: LauncherVI sincroniza los submódulos automáticamente al instalar, actualizar o reinstalar.",
+    winget: "WinGet 0x8a15002b detectado: Rust recurre automáticamente a rustup-init.exe; para Git/MSVC, ejecuta Palmetto Launcher como administrador o instala manualmente.",
+    submodule: "Falta una ruta de submódulo: Palmetto Launcher sincroniza los submódulos automáticamente al instalar, actualizar o reinstalar.",
     cargo: "Se detectó un desajuste del espacio de trabajo de Cargo: corregido en este build mediante la autodetección rust_project::is_victory (reinstala o usa Reparar y verificar).",
   },
 } satisfies Translation<typeof en>

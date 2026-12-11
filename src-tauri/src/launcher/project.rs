@@ -82,23 +82,23 @@ pub(crate) fn is_larp_source(dir: &Path) -> bool {
     dir.join(".larp-root").is_file() || dir.join("apps").join("larp").is_dir()
 }
 
+/// A larp runtime's program: LarpCity's own, or a fork's renamed binary (VODKA).
+fn is_larp_program(name: &std::ffi::OsStr) -> bool {
+    ["larp.exe", "vodka.exe"]
+        .iter()
+        .any(|exe| name.eq_ignore_ascii_case(exe))
+}
+
 pub(crate) fn is_larp_project(p: &Project, exe: Option<&Path>) -> bool {
     is_larp_source(&p.source_dir())
         || p.repo.to_ascii_lowercase().contains("larp-amd")
-        || exe.is_some_and(|e| {
-            e.file_name()
-                .is_some_and(|n| n.eq_ignore_ascii_case("larp.exe"))
-        })
-        || p.local_exe.as_deref().is_some_and(|e| {
-            Path::new(e)
-                .file_name()
-                .is_some_and(|n| n.eq_ignore_ascii_case("larp.exe"))
-        })
-        || p.archive_exe.as_deref().is_some_and(|e| {
-            Path::new(e)
-                .file_name()
-                .is_some_and(|n| n.eq_ignore_ascii_case("larp.exe"))
-        })
+        || exe.is_some_and(|e| e.file_name().is_some_and(is_larp_program))
+        || p.local_exe
+            .as_deref()
+            .is_some_and(|e| Path::new(e).file_name().is_some_and(is_larp_program))
+        || p.archive_exe
+            .as_deref()
+            .is_some_and(|e| Path::new(e).file_name().is_some_and(is_larp_program))
 }
 
 impl Project {

@@ -264,6 +264,10 @@ pub(crate) struct ProjectView {
     /// The installed program's launch profile (launch_profile.rs), e.g. `larp`: its options
     /// show on the Graphics tab.
     launch_profile: Option<&'static str>,
+    /// ReShade for a build started through a launch profile, on Windows (reshade.rs).
+    reshade: Option<ReshadeView>,
+    /// The build's preset in Vice Mods VI (vicemods_bridge.rs), on Windows.
+    vicemods: Option<crate::vicemods_bridge::BuildView>,
     activity: Option<ActivityView>,
     launch: LaunchView,
 }
@@ -654,6 +658,7 @@ impl App {
     /// Finished work taken in, then everything the window shows.
     pub(crate) fn snapshot(&mut self) -> Snapshot {
         self.tick();
+        self.sync_vicemods_list_now_and_then();
         let projects = self.projects.lock().unwrap().clone();
         if let Some(Ok(list)) = &projects {
             if !self.kept_synced {
@@ -701,7 +706,7 @@ impl App {
         }
         let searching = matches!(&*self.finding.lock().unwrap(), Some(None));
         Snapshot {
-            version: env!("CARGO_PKG_VERSION"),
+            version: crate::brand::VERSION,
             locale: crate::i18n::current().tag(),
             notice_accepted: self.saved.notice_accepted >= NOTICE_VERSION,
             brand: BrandView {
@@ -1113,6 +1118,8 @@ impl App {
                 .flatten()
                 .and_then(|exe| crate::launch_profile::for_program(&exe))
                 .map(|profile| profile.id),
+            reshade: self.reshade_view(p, installed),
+            vicemods: self.vicemods_build_view(p, crate::vicemods_status::cached().as_deref()),
             activity: state.activity.as_ref().map(|a| ActivityView {
                 updated_ago: localize(&a.updated_ago()),
                 updated_when: localize(&a.ago()),
@@ -1314,4 +1321,80 @@ fn screenshots() -> Vec<String> {
     files.sort_by(|a, b| b.file_name().cmp(&a.file_name()));
     files.truncate(500);
     files.iter().map(|p| p.display().to_string()).collect()
+}
+
+/// ReShade beside a build's program (reshade.rs), for its Graphics tab.
+#[derive(Serialize)]
+struct ReshadeView {
+    #[serde(flatten)]
+    state: crate::reshade::State,
+    /// reshade.me's newest version, once looked up.
+    latest: Option<String>,
+    /// `latest` is newer than the version installed.
+    update: bool,
+    /// The newest version and the package list were looked up (or tried).
+    checked: bool,
+    /// A download runs for this build: what it says.
+    busy: Option<String>,
+    /// A download runs for another build: this one waits.
+    waiting: bool,
+    /// Why the last change failed.
+    error: Option<String>,
+    /// ReShade's list of effect packages, with which are installed here.
+    package_list: Vec<ReshadePackageView>,
+}
+
+#[derive(Serialize)]
+struct ReshadePackageView {
+    name: String,
+    description: String,
+    repository: Option<String>,
+    required: bool,
+    recommended: bool,
+    installed: bool,
+}
+
+impl App {
+    fn reshade_view(&self, p: &Project, installed: bool) -> Option<ReshadeView> {
+        if !installed {
+            return None;
+        }
+        let dir = reshade_dir(p)?;
+        let state = crate::reshade::state(&dir, &reshade_store(&p.repo));
+        let work = crate::reshade::lock(&self.reshade).clone();
+        let busy = work
+            .busy
+            .as_ref()
+            .filter(|(repo, _)| repo == &p.repo)
+            .map(|(_, said)| localize(said));
+        let package_list = work
+            .packages
+            .iter()
+            .map(|package| ReshadePackageView {
+                installed: state.packages.contains(&package.name),
+                name: package.name.clone(),
+                description: package.description.clone(),
+                repository: package.repository.clone(),
+                required: package.required,
+                recommended: package.recommended,
+            })
+            .collect();
+        let latest = work.latest.map(|(version, _)| version);
+        Some(ReshadeView {
+            update: match (&latest, &state.version) {
+                (Some(latest), Some(installed)) => crate::reshade::is_newer(latest, installed),
+                _ => false,
+            },
+            latest,
+            checked: work.checked,
+            waiting: work.busy.is_some() && busy.is_none(),
+            busy,
+            error: work
+                .said
+                .filter(|(repo, _)| repo == &p.repo)
+                .map(|(_, error)| localize(&error)),
+            package_list,
+            state,
+        })
+    }
 }

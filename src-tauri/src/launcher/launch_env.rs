@@ -972,7 +972,7 @@ pub(crate) fn profile_command(
         &l.extra,
         &l.args,
     );
-    // Keep LauncherVI's shared SDK & OutputResolution fallbacks if not set beside the exe or in switches.
+    // Keep Palmetto Launcher's shared SDK & OutputResolution fallbacks if not set beside the exe or in switches.
     let has_switch = |key: &str| {
         l.extra
             .lines()

@@ -123,7 +123,7 @@ export default {
   },
   settings: {
     neverAsk: "No preguntar nunca si compartir sesiones",
-    neverAskHint: "Al terminar una sesión, VILauncher puede preguntarte si quieres compartirla. Compartir siempre requiere tu clic en el informe de la sesión; nunca se envía nada por sí solo.",
+    neverAskHint: "Al terminar una sesión, Palmetto Launcher puede preguntarte si quieres compartirla. Compartir siempre requiere tu clic en el informe de la sesión; nunca se envía nada por sí solo.",
   },
   community: {
     title: "Jugadores con una tarjeta como la tuya",

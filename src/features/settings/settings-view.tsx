@@ -1,20 +1,15 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react"
-import { CheckCircle2, Download, ExternalLink, FolderOpen, RefreshCw, Search, Sparkles, Star, Trash2, Upload, X } from "lucide-react"
+import { Download, ExternalLink, FolderOpen, RefreshCw, Search, Sparkles, Star, Trash2, Upload } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
-import { Segmented } from "@/components/ui/segmented"
 import { Group, Row } from "@/components/ui/group"
 import { Input, Textarea } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { GraphicsGroups, RuntimeGroup } from "@/features/library/graphics-tab"
-import { NeverAskShareRow } from "@/features/bench/never-ask-row"
-import { IngameBarRow } from "@/features/overlay/settings-row"
-import { DiscordRpcRow } from "@/features/overlay/settings-row"
 import { BackdropPicker } from "@/features/settings/backdrop-picker"
 import { DeveloperGroups } from "@/features/settings/developer"
-import { LinuxRunnerGroup, MacRunnerGroup } from "@/features/settings/mac-runner"
-import { ModsGroups } from "@/features/settings/mods"
+import { MacRunnerGroup } from "@/features/settings/mac-runner"
 import { useSettingsSection } from "@/features/settings/sections"
 
 // i18n-ignore: example launch arguments and switches.
@@ -22,27 +17,23 @@ const ARGS_EXAMPLE = "--strict -- -title-argument"
 const ENV_EXAMPLE = "VICTORY_NAME=value"
 import { LanguageSelect } from "@/features/shared/language-select"
 import { useT as useT221 } from "@/i18n"
-import { openUrl, pickFile, pickFolder } from "@/lib/api"
+import { openUrl, pickFolder } from "@/lib/api"
 import { exportFullProfile, importFullProfile, useProfileExportProps } from "@/lib/profile"
 import { useDraft } from "@/lib/hooks"
 import { useT, useLocale } from "@/i18n"
 import { setTheme, THEMES, type Theme, useTheme } from "@/lib/theme"
-import { run, type UiMode, useStore } from "@/lib/store"
+import { run, useStore } from "@/lib/store"
 import type { StorageView } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-type Section = "general" | "appearance" | "game" | "graphics" | "launch" | "mods" | "storage" | "developer" | "about"
+type Section = "general" | "appearance" | "game" | "graphics" | "launch" | "storage" | "developer" | "about"
 
 export function SettingsView() {
   const snap = useStore((s) => s.snap)!
   const screenshot = useStore((s) => s.screenshot)
   const setScreenshot = useStore((s) => s.setScreenshot)
-  const uiMode = useStore((s) => s.uiMode)
-  const setUiMode = useStore((s) => s.setUiMode)
   const uiScale = useStore((s) => s.uiScale)
   const setUiScale = useStore((s) => s.setUiScale)
-  const wideLayout = useStore((s) => s.wideLayout)
-  const setWideLayout = useStore((s) => s.setWideLayout)
   const lang = useLocale() === "fr" ? "fr" : "en"; const t = useT()
   const t221 = useT221()
   const activeSection = useSettingsSection((x) => x.active)
@@ -53,7 +44,6 @@ export function SettingsView() {
     activeSection === "game" ||
     activeSection === "graphics" ||
     activeSection === "launch" ||
-    activeSection === "mods" ||
     activeSection === "storage" ||
     activeSection === "developer" ||
     activeSection === "about"
@@ -79,8 +69,7 @@ export function SettingsView() {
     { id: "appearance", label: t("legacy.appearance") },
     { id: "game", label: t("settings.gameFiles.title") },
     { id: "graphics", label: t("settings.graphics.title") },
-    { id: "launch", label: t("settings.shaders.title") },
-    ...(s.mods ? [{ id: "mods" as const, label: t("settings.nav.mods") }] : []),
+    { id: "launch", label: t("legacy.launchGroup") },
     { id: "storage", label: t("settings.storage.title") },
     { id: "developer", label: t221("settings.developer.title") },
     { id: "about", label: t("settings.about.title") },
@@ -120,10 +109,6 @@ export function SettingsView() {
                 </Row>
               </Group>
 
-              <Group title={t("legacy.discordGroup")} description={t("legacy.discordGroupDesc")}>
-                <DiscordRpcRow />
-              </Group>
-
               <Group title={t("legacy.listsGroup")} description={t("legacy.listsGroupDesc")}>
                 <Row label={t("shell.filter.showTakenDown")} hint={t("legacy.showNukedHint")}>
                   <Switch
@@ -152,7 +137,6 @@ export function SettingsView() {
                 <Row label={t("settings.privacy.screenshot")} hint={t("settings.privacy.screenshotHint")}>
                   <Switch checked={screenshot} onCheckedChange={setScreenshot} aria-label={t("settings.privacy.screenshot")} />
                 </Row>
-                <NeverAskShareRow />
               </Group>
 
               <Group title={t("legacy.profileGroup")}>
@@ -222,18 +206,6 @@ export function SettingsView() {
           {section === "appearance" && (
             <>
               <Group title={t("legacy.appearance")} description={t("legacy.appearanceDesc")}>
-                <Row label={t("legacy.uiModeLabel")} hint={t("legacy.uiModeHint")}>
-                  <Segmented
-                    label={t("legacy.uiModeLabel")}
-                    size="sm"
-                    value={uiMode}
-                    options={[
-                      { value: "simple", label: t("legacy.uiModeSimple") },
-                      { value: "advanced", label: t("legacy.uiModeAdvanced") },
-                    ]}
-                    onChange={(v) => setUiMode(v as UiMode)}
-                  />
-                </Row>
                 <Row stacked label={t("legacy.look")} hint={t("settings.appearance.lookHint")}>
                   <div className="flex flex-wrap gap-1.5">
                     {looks.map((look) => {
@@ -280,13 +252,6 @@ export function SettingsView() {
                       { value: "1.25", label: "125%" },
                     ]}
                     className="h-8 w-40"
-                  />
-                </Row>
-                <Row label={t("legacy.settingsWideMode")} hint={t("legacy.settingsWideModeHint")}>
-                  <Switch
-                    checked={wideLayout}
-                    onCheckedChange={setWideLayout}
-                    aria-label={t("legacy.settingsWideModeAria")}
                   />
                 </Row>
               </Group>
@@ -379,86 +344,10 @@ export function SettingsView() {
           {section === "launch" && (
             screenshot ? <p className="text-body text-fg-3">{t("legacy.hiddenInScreenshot")}</p> : (
               <>
-                <Group title={t("legacy.shadersGroup")} description={t("legacy.shadersLaunchDesc")}>
-                  <Row label={t("settings.shaders.warm")} hint={t("legacy.warmBeforePlayHint")}>
-                    <Switch checked={s.warm_before_play} onCheckedChange={(v) => void run({ type: "set_settings", patch: { warm_before_play: v } })} aria-label={t("settings.shaders.warm")} />
-                  </Row>
-                  <Row label={t("settings.shaders.pipelines")} hint={t("legacy.warmPipelinesHint")}>
-                    <Switch checked={s.warm_pipelines} onCheckedChange={(v) => void run({ type: "set_settings", patch: { warm_pipelines: v } })} aria-label={t("settings.shaders.pipelines")} />
-                  </Row>
-                </Group>
-
-                <Group title={t("legacy.graphicsEnhancements")}>
-                    <Row label={t221("settings.nvidia.title")} hint={s.nvidia.status ?? (s.nvidia.ready ? t221("settings.nvidia.ready") : s.nvidia.dir)}>
-                    {s.nvidia.ready ? (
-                      <div className="flex items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-ok/15 px-2.5 py-1 text-caption font-medium text-ok">
-                          <CheckCircle2 className="size-3.5" /> {t("legacy.settingsInstalled")}
-                        </span>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={s.nvidia.busy}
-                          title={t("legacy.settingsNvidiaRedownload")}
-                          aria-label={t("legacy.settingsNvidiaRedownload")}
-                          onClick={() => void run({ type: "get_nvidia_files" })}
-                        >
-                          {s.nvidia.busy ? <Spinner /> : <RefreshCw />}
-                        </Button>
-                      </div>
-                    ) : (
-                      <Button size="sm" variant="secondary" disabled={s.nvidia.busy} onClick={() => void run({ type: "get_nvidia_files" })}>
-                        {s.nvidia.busy ? <Spinner /> : null} {t221("settings.nvidia.get")}
-                      </Button>
-                    )}
-                  </Row>
-                <Row label={t221("settings.fsr.title")} hint={s.fsr_dll ?? t221("settings.fsr.none")}>
-                  {s.fsr_dll ? (
-                    <div className="flex items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-ok/15 px-2.5 py-1 text-caption font-medium text-ok">
-                        <CheckCircle2 className="size-3.5" /> {t("legacy.settingsInstalled")}
-                      </span>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        title={t("legacy.settingsFsrChange")}
-                        aria-label={t("legacy.settingsFsrChange")}
-                        onClick={async () => {
-                          const path = await pickFile(t221("settings.fsr.pickTitle"), [{ name: "DLL", extensions: ["dll"] }])
-                          if (path) void run({ type: "set_fsr_dll", path })
-                        }}
-                      >
-                        <RefreshCw />
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        title={t221("settings.fsr.clear")}
-                        aria-label={t221("settings.fsr.clear")}
-                        onClick={() => void run({ type: "set_fsr_dll", path: null })}
-                      >
-                        <X />
-                      </Button>
-                    </div>
-                  ) : (
-                    <Button
-                      size="sm"
-                      onClick={async () => {
-                        const path = await pickFile(t221("settings.fsr.pickTitle"), [{ name: "DLL", extensions: ["dll"] }])
-                        if (path) void run({ type: "set_fsr_dll", path })
-                      }}
-                    >
-                      {t221("settings.fsr.choose")}
-                    </Button>
-                  )}
-                </Row>
-                </Group>
-
                 <Group title={t("legacy.launchGroup")}>
                   <Row label={t("legacy.autoPlayLabel")} hint={t("legacy.autoPlayHint")}>
                     <Switch checked={s.play_on_open || s.auto_play} onCheckedChange={(v) => void run({ type: "set_settings", patch: { play_on_open: v } })} aria-label={t("legacy.autoPlayLabel")} />
                   </Row>
-                  <IngameBarRow />
                   <Row stacked label={t("settings.shaders.args")} hint={t("legacy.defaultArgsHint")}>
                   <Input value={args} onChange={(e) => setArgs(e.target.value)} placeholder={ARGS_EXAMPLE} className="font-mono text-secondary" aria-label={t("settings.shaders.args")} />
                 </Row>
@@ -471,11 +360,6 @@ export function SettingsView() {
           )}
 
           {section === "launch" && snap.brand.platform === "macos" && <MacRunnerGroup runner={s.mac_runner} />}
-          {section === "launch" && snap.brand.platform === "linux" && <LinuxRunnerGroup runner={s.mac_runner} />}
-
-          {section === "mods" && (
-            screenshot ? <p className="text-body text-fg-3">{t("legacy.hiddenInScreenshot")}</p> : <ModsGroups />
-          )}
 
           {section === "storage" && (
             screenshot ? <p className="text-body text-fg-3">{t("legacy.hiddenInScreenshot")}</p> : (

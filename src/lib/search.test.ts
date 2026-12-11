@@ -9,7 +9,7 @@ describe("matches", () => {
 
   it("matches any field, ignoring case", () => {
     expect(matches("lib", "Library")).toBe(true)
-    expect(matches("FROIZZ", "Scarlett", "Froizz7/LauncherVI")).toBe(true)
+    expect(matches("FROIZZ", "Scarlett", "Froizz7/Palmetto-Launcher")).toBe(true)
     expect(matches("zzz", "Library", "owner/repo")).toBe(false)
   })
 

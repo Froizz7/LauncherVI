@@ -123,7 +123,7 @@ export default {
   },
   settings: {
     neverAsk: "Ne jamais proposer de partager les sessions",
-    neverAskHint: "À la fin d’une session, VILauncher peut vous demander si vous voulez la partager. Le partage passe toujours par votre clic sur le rapport d’une session ; rien n’est envoyé tout seul.",
+    neverAskHint: "À la fin d’une session, Palmetto Launcher peut vous demander si vous voulez la partager. Le partage passe toujours par votre clic sur le rapport d’une session ; rien n’est envoyé tout seul.",
   },
   community: {
     title: "Joueurs avec une carte comme la vôtre",

@@ -303,7 +303,7 @@ pub fn capture() -> Result<String, String> {
     let folder = crate::launcher::workspace().join("screenshots");
     std::fs::create_dir_all(&folder)
         .map_err(|error| format!("Could not make the screenshots folder: {error}"))?;
-    let path = folder.join(format!("LauncherVI-{}.png", now_ms()));
+    let path = folder.join(format!("Palmetto-{}.png", now_ms()));
     std::fs::write(&path, png)
         .map_err(|error| format!("Could not save the screenshot: {error}"))?;
     Ok(path.display().to_string())

@@ -5,7 +5,7 @@ export default {
   pcCompatTitle: "PC と DirectX 12 の互換性",
   pcCompatSubtitle: "VIctory / DirectX 12 Ultimate に対するハードウェアと OS の要件を確認します。",
   runtimeToolsTitle: "共有ランタイム、SDK、ゲームログ",
-  runtimeToolsSubtitle: "%LOCALAPPDATA%\\victory と LauncherVI\\sdk に保存される共有 DLL とライブ日誌。",
+  runtimeToolsSubtitle: "%LOCALAPPDATA%\\victory と Palmetto\\sdk に保存される共有 DLL とライブ日誌。",
   osBuildLabel: "Windows / OS",
   hagsLabel: "ハードウェア GPU スケジューリング（HAGS）",
   avx2Label: "CPU AVX2",
@@ -37,8 +37,8 @@ export default {
   mfgReady: "dlssg_to_fsr3_amd_is_better.dll 準備完了",
   mfgOptional: "RTX 20/30 のフレーム生成では任意です。",
   diag: {
-    winget: "WinGet 0x8a15002b を検出: Rust は自動的に rustup-init.exe にフォールバックします。Git/MSVC は LauncherVI を管理者として実行するか、手動でインストールしてください。",
-    submodule: "サブモジュールのパスが見つかりません: LauncherVI はインストール・更新・再インストール時にサブモジュールを自動同期します。",
+    winget: "WinGet 0x8a15002b を検出: Rust は自動的に rustup-init.exe にフォールバックします。Git/MSVC は Palmetto Launcher を管理者として実行するか、手動でインストールしてください。",
+    submodule: "サブモジュールのパスが見つかりません: Palmetto Launcher はインストール・更新・再インストール時にサブモジュールを自動同期します。",
     cargo: "Cargo ワークスペースの不一致を検出: このビルドでは rust_project::is_victory の自動判定で修正済みです（再インストールまたは「修復と確認」を実行してください）。",
   },
 } satisfies Translation<typeof en>

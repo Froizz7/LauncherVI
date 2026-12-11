@@ -126,7 +126,7 @@ export default {
   /** Settings › Privacy (never-ask-row.tsx). */
   settings: {
     neverAsk: "セッションの共有を確認しない",
-    neverAskHint: "セッションの終了時に、VILauncher が共有するかどうかを確認できます。共有は常にセッションのレポート上でのクリックによって行われ、自動で送信されることはありません。",
+    neverAskHint: "セッションの終了時に、Palmetto Launcher が共有するかどうかを確認できます。共有は常にセッションのレポート上でのクリックによって行われ、自動で送信されることはありません。",
   },
   /** "Players with a card like yours" on the Overview tab (community-panel.tsx). */
   community: {

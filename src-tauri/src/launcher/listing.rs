@@ -552,9 +552,9 @@ pub(crate) fn repo_info(link: &str) -> Option<RepoInfo> {
 #[test]
 fn each_repository_host_gets_its_own_api_link() {
     assert_eq!(
-        info_api("https://github.com/Froizz7/LauncherVI"),
+        info_api("https://github.com/Froizz7/Palmetto-Launcher"),
         Some((
-            "https://api.github.com/repos/Froizz7/LauncherVI".into(),
+            "https://api.github.com/repos/Froizz7/Palmetto-Launcher".into(),
             true
         ))
     );

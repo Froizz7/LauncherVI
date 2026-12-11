@@ -8,7 +8,7 @@ import type { Graphics, LocalImportItem, Project, Snapshot } from "@/lib/types"
 type Lang = "en" | "fr"
 
 // i18n-ignore: exported profile file name.
-const PROFILE_FILE = "launchervi-profile.json"
+const PROFILE_FILE = "palmetto-profile.json"
 
 interface LocalBuildExport {
   name: string

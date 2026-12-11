@@ -5,6 +5,7 @@ export default {
   unlocked: "已解锁新主题，可以在“设置”的“外观”中找到。",
   notifications: "通知",
   nav: {
+    home: "主页",
     builds: "构建版本",
     mods: "模组",
     gallery: "画廊",
@@ -117,7 +118,7 @@ export default {
     restore: "向下还原",
   },
   update: {
-    out: "LauncherVI {tag} 已发布",
+    out: "Palmetto Launcher {tag} 已发布",
     outHint: "可以立即更新，或稍后从侧边栏更新。",
     notes: "更新说明",
     downloading: "正在下载 {tag}",
@@ -154,6 +155,13 @@ export default {
     project: "项目",
   },
   portwatch: {
+    source: "排行榜来源",
+    activityOpenSite: "activity.wtf",
+    activityError: "无法加载 actiVIty。",
+    activityHint: "actiVIty 需要其 API 密钥才能读取列表（VILAUNCHER_ACTIVITY_KEY）。",
+    stars: { one: "{count} 个星标", other: "{count} 个星标" },
+    events: { one: "本周 {count} 个事件", other: "本周 {count} 个事件" },
+    repo: "仓库",
     title: "构建排行榜",
     updated: "更新于 {date}",
     topAverage: "前三名平均：{score}%",
@@ -182,6 +190,7 @@ export default {
     tabs: "标签页",
   },
   simple: {
+    quickPlay: "快速游玩",
     quickSetup: "运行快速设置",
     versions: "版本",
     favorite: "收藏",

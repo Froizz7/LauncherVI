@@ -6,22 +6,29 @@ import { cn } from "@/lib/utils"
 
 /** The GitHub account picture at `px` pixels. Big uses share one size, so the hero's cover and its wash load one file. */
 export function avatarUrl(owner: string, px: number) {
-  return `https://github.com/${owner}.png?size=${px}`
+  return `https://avatars.githubusercontent.com/${encodeURIComponent(owner)}?size=${px}`
 }
 
-function AvatarImage({ src, fallbackSrc }: { src: string; fallbackSrc: string }) {
-  const [activeSrc, setActiveSrc] = useState(src)
+/** The old `github.com/<owner>.png` redirect, tried when the avatars host has no picture. */
+export function githubAvatarUrl(owner: string, px: number) {
+  return `https://github.com/${encodeURIComponent(owner)}.png?size=${px}`
+}
+
+function AvatarImage({ src, altSrc, fallbackSrc }: { src: string; altSrc?: string; fallbackSrc: string }) {
+  const sources = altSrc ? [src, altSrc, fallbackSrc] : [src, fallbackSrc]
+  const [index, setIndex] = useState(0)
   const [status, setStatus] = useState<"loading" | "ok" | "err">("loading")
   if (status === "err") return null
   return (
     <img
-      src={activeSrc}
+      key={sources[index]}
+      src={sources[index]}
       alt=""
       draggable={false}
       onLoad={() => setStatus("ok")}
       onError={() => {
-        if (activeSrc !== fallbackSrc) {
-          setActiveSrc(fallbackSrc)
+        if (index < sources.length - 1) {
+          setIndex(index + 1)
           setStatus("loading")
         } else {
           setStatus("err")
@@ -42,11 +49,13 @@ export function ProjectAvatar({ project, owner, size = 28, className }: { projec
   const Icon = project.kind === "zip" ? Package : project.kind === "local" ? HardDrive : FolderGit2
   const fallbackSrc = isLocal ? "/avatars/local-build.png" : "/avatars/catalog-build.png"
   const customSrc = project.image ? convertFileSrc(project.image) : null
-  const src = customSrc ?? (owner ? avatarUrl(owner, size > 48 ? 256 : size * 3) : fallbackSrc)
+  const px = size > 48 ? 256 : size * 3
+  const src = customSrc ?? (owner ? avatarUrl(owner, px) : fallbackSrc)
+  const altSrc = !customSrc && owner ? githubAvatarUrl(owner, px) : undefined
   return (
     <span style={style} className={cn("relative grid shrink-0 place-items-center overflow-hidden bg-fill-3 text-fg-2 ring-1 ring-line ring-inset", className)}>
       <Icon style={{ width: size * 0.5, height: size * 0.5 }} strokeWidth={1.75} />
-      <AvatarImage key={src} src={src} fallbackSrc={fallbackSrc} />
+      <AvatarImage key={`${src}|${altSrc ?? ""}`} src={src} altSrc={altSrc} fallbackSrc={fallbackSrc} />
     </span>
   )
 }

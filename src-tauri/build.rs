@@ -8,7 +8,7 @@ fn main() {
 
 /// Builds `pad-bridge` (the xinput1_4.dll for PS4 and PS5 pads, pad_bridge.rs) for a Windows
 /// launcher and hands its path to `include_bytes!` as `PAD_BRIDGE_DLL`: it ships inside
-/// VILauncher.exe, so the in-app update, which replaces only the exe, brings it too. Other
+/// Palmetto.exe, so the in-app update, which replaces only the exe, brings it too. Other
 /// systems get an empty file and no bridge.
 fn pad_bridge() {
     let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));

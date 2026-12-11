@@ -25,7 +25,8 @@ import sdk from "./sdk"
 import larp from "./larp"
 import darner from "./darner"
 import legacy from "./legacy"
+import vice from "./vice"
 
-export const en = { common, shell, dialogs, legal, library, settings, format, bench, progress, versions, hardware, overlay, saveImport, larp, darner, legacy, sdk, storage , imports, update, mods, modsConfig, system, build, saves} as const
+export const en = { common, shell, dialogs, legal, library, settings, format, bench, progress, versions, hardware, overlay, saveImport, larp, darner, legacy, sdk, storage , imports, update, mods, modsConfig, system, build, saves, vice} as const
 
 export type Messages = typeof en

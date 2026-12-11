@@ -138,7 +138,7 @@ pub(crate) fn existing_settings_default_to_unprotected_saves() {
 #[test]
 pub(crate) fn build_changes_only_read_the_active_save_when_enabled() {
     // Install and shared save folders are process-wide settings.
-    const CHILD: &str = "VILAUNCHER_TEST_SAVE_PROTECTION";
+    const CHILD: &str = "PALMETTO_TEST_SAVE_PROTECTION";
     if std::env::var_os(CHILD).is_none() {
         let root =
             std::env::temp_dir().join(format!("vilauncher-save-opt-in-{}", std::process::id()));
@@ -211,6 +211,7 @@ pub(crate) fn test_launch(dir: PathBuf) -> Launch {
         bar_scale: 0,
         bar_offset: None,
         safe_launch: false,
+        vicemods_preset: None,
         args: Vec::new(),
         program_args: Vec::new(),
         graphics: GraphicsSettings {

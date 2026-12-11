@@ -1,16 +1,16 @@
 [package]
-name = "launchervi"
-version = "2.9.4"
+name = "palmetto"
+version = "3.0.0"
 edition = "2021"
 rust-version = "1.82"
-description = "LauncherVI: enhanced community launcher for VIctory-based projects with Command Hub dashboard, submodule sync, and resilient tool setup. Forked from VILauncher and Mandyhub."
+description = "Palmetto Launcher: enhanced community launcher for VIctory-based projects with Command Hub dashboard, submodule sync, and resilient tool setup. Forked from VILauncher and Mandyhub."
 license = "GPL-3.0-or-later"
-repository = "https://github.com/Froizz7/LauncherVI"
+repository = "https://github.com/Froizz7/Palmetto-Launcher"
 homepage = "https://viportlive.com"
-authors = ["LauncherVI contributors", "VIPortLive team", "Zettrox and the Mandyhub contributors"]
+authors = ["Palmetto Launcher contributors", "VIPortLive team", "Zettrox and the Mandyhub contributors"]
 
 [[bin]]
-name = "LauncherVI"
+name = "Palmetto"
 path = "src/main.rs"
 
 [build-dependencies]

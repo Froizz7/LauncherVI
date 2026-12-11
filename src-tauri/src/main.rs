@@ -1,4 +1,4 @@
-//! VILauncher by the VIPortLive team: a community launcher for VIctory-based
+//! Palmetto Launcher by the VIPortLive team: a community launcher for VIctory-based
 //! projects that run an Xbox Series game on PC. Forked from Mandyhub by
 //! Zettrox. This is the window: a Tauri shell around the web UI in ../src,
 //! with the launcher (src/launcher.rs) behind three commands.
@@ -50,9 +50,11 @@ mod proton;
 mod proxy;
 mod release;
 mod report;
+mod reshade;
 mod runner;
 mod runtime_deps;
 mod rust_project;
+mod save_transfer;
 mod save_wgs;
 mod save_zip;
 mod saves;
@@ -71,6 +73,9 @@ mod update_notes;
 mod update_screen;
 mod updater;
 mod versions;
+mod vice_mods;
+mod vicemods_bridge;
+mod vicemods_status;
 
 pub(crate) use launcher::{default_workspace, hide_window};
 use launcher::{Action, App};
@@ -441,7 +446,7 @@ fn main() {
             ingame_bar_layout
         ])
         .build(tauri::generate_context!())
-        .expect("LauncherVI could not start")
+        .expect("Palmetto Launcher could not start")
         .run(|_, event| {
             // A git still working for a job would go on alone and could leave its lock files.
             if let tauri::RunEvent::Exit = event {

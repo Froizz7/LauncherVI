@@ -177,6 +177,10 @@ export interface Project {
   settings_path?: string | null
   runnable: boolean
   launch_profile?: string | null
+  /** ReShade beside the program of a build with a launch profile, on Windows (src-tauri/src/reshade.rs). */
+  reshade: ReshadeView | null
+  /** The build's preset in Vice Mods VI (src-tauri/src/vicemods_bridge.rs), on Windows. */
+  vicemods?: ViceModsBuild | null
   activity: {
     updated_ago: string
     updated_when?: string
@@ -273,6 +277,83 @@ export interface CatalogView {
   contribute: string
   runtimes: CatalogRuntime[]
   mods: CatalogMod[]
+}
+
+/** Where a build stands with Vice Mods VI: the one next step the window shows. */
+export type ViceModsStep = "missing" | "signed_out" | "not_linked" | "ready" | "unknown"
+
+export type ViceModsInstall =
+  | { state: "idle" }
+  | { state: "downloading"; got: number; total: number }
+  | { state: "started" }
+  | { state: "failed"; error: string }
+
+export interface ViceModsOfferView {
+  version: string
+  size: number
+}
+
+export type ViceModsProblem =
+  | { kind: "folder_missing"; folder: string }
+  | { kind: "no_loader" }
+  | { kind: "moved" }
+  | { kind: "preset_gone" }
+
+export interface ViceModsPresetMod {
+  ref: string
+  name: string
+  version: string
+  on: boolean
+  /** Its loaders include this build's runtime (or the app did not say). */
+  works: boolean
+}
+
+export interface ViceModsPreset {
+  id: string
+  name: string
+  count: number
+  mods: ViceModsPresetMod[]
+}
+
+export interface ViceModsFolder {
+  path: string
+  kind: "loader" | "mods" | "game"
+}
+
+export interface ViceModsBuild {
+  repo: string
+  name: string
+  id: string
+  runtime: string
+  loader: boolean
+  step: ViceModsStep
+  presets_known: boolean
+  supports: string[]
+  install: string | null
+  preset: string | null
+  preset_name: string | null
+  count: number
+  presets: ViceModsPreset[]
+  mods: ViceModsPresetMod[]
+  own_saves: "one_drive" | "link" | null
+  problem: ViceModsProblem | null
+  folder: ViceModsFolder | null
+}
+
+export type ViceModsLink =
+  | { kind: "detect" }
+  | { kind: "profile"; profile: string }
+  | { kind: "profile_new"; install: string; name: string }
+
+export interface ViceModsView {
+  available: boolean
+  installed: boolean
+  version: string | null
+  offer: ViceModsOfferView | null
+  install: ViceModsInstall
+  download_page: string
+  state: ViceModsStep
+  builds: ViceModsBuild[]
 }
 
 export interface UpdateNotes {
@@ -597,7 +678,33 @@ export interface WgsScan {
 export interface SaveBackup {
   id: string
   at: number
-  reason: "import" | "restore"
+  reason: "import" | "restore" | "rename"
+  bytes: number
+}
+
+/** The saves another launcher keeps, or the ones in a folder the player picked. */
+export interface SaveTransferSource {
+  /** Its title folder (`…952987A`), sent back to import from it. */
+  path: string
+  kind: "larp" | "larp_env" | "darner" | "ignition" | "fork" | "folder"
+  /** The folder's own name, for a larp fork or a picked folder. */
+  name: string
+  saves: number
+  newest: number | null
+  bytes: number
+  /** How many of its slots replace one of this build's. */
+  replaces: number
+  /** It has a `storage` folder, copied with the saves. */
+  storage: boolean
+}
+
+/** A slot of this build's active save, as the game lists it. */
+export interface SaveTransferSlot {
+  /** Its folder below `saves`, sent back to rename it or read its picture. */
+  id: string
+  /** The name the game shows. */
+  display: string
+  modified: number | null
   bytes: number
 }
 
@@ -975,6 +1082,7 @@ export type Action =
       repo?: string
     }
   | { type: "export_log"; path: string; repo?: string }
+  | { type: "export_text"; path: string; text: string }
   | { type: "check_update" }
   | { type: "download_update" }
   | { type: "restart_to_update" }
@@ -987,6 +1095,12 @@ export type Action =
   | { type: "save_wgs_import"; repo: string; folder: string; names: string[]; at?: number }
   | { type: "save_backups"; repo: string }
   | { type: "save_restore"; repo: string; id: string; at?: number }
+  | { type: "save_transfer_scan"; repo: string; folder?: string }
+  | { type: "save_transfer_import"; repo: string; path: string; at?: number }
+  | { type: "save_slots"; repo: string }
+  | { type: "save_rename"; repo: string; slot: string; name: string; at?: number }
+  | { type: "save_picture"; repo: string; slot: string }
+  | { type: "activity_builds" }
   | { type: "export_save"; source: string; path: string }
   | { type: "delete_save"; path: string }
   | { type: "accept_notice" }
@@ -1004,12 +1118,24 @@ export type Action =
   | { type: "set_discord_rpc"; enabled: boolean; show_build: boolean }
   | { type: "get_mod_config"; mod_id: string; runtime?: string }
   | { type: "set_mod_config"; mod_id: string; values: Record<string, string>; runtime?: string }
+  | { type: "reshade_check"; again?: boolean }
+  | { type: "reshade_install"; repo: string }
+  | { type: "reshade_set_on"; repo: string; on: boolean }
+  | { type: "reshade_remove"; repo: string }
+  | { type: "reshade_package"; repo: string; name: string; on: boolean }
+  | { type: "reshade_look"; repo: string; look: ReshadeLook }
   | { type: "install_mod_framework"; framework: "viper" | "scripthook-vi"; repo?: string }
   | { type: "install_runner_tool"; tool: "mfg-unlocker" | "worldsmith-trainer" | "scripthook-vi"; runtime?: string }
   | { type: "darner_tool"; repo: string; command: "get-dlss" | "get-fsr" }
-  | { type: "install_launchervi_mod"; file?: string; runtime?: string }
+  | { type: "install_palmetto_mod"; file?: string; runtime?: string }
   | { type: "send_job_input"; text: string }
   | { type: "mod_catalog"; refresh?: boolean }
+  | { type: "vice_mods"; refresh?: boolean }
+  | { type: "vice_mods_install" }
+  | { type: "vice_mods_open" }
+  | { type: "vice_mods_send"; link: ViceModsLink }
+  | { type: "vice_mods_preset"; repo: string; preset: string | null }
+  | { type: "vice_mods_folder"; repo: string }
   | { type: "get_nvidia_files" }
   | { type: "set_fsr_dll"; path: string | null }
   | { type: "set_mac_runner"; runner: MacRunnerChoice }
@@ -1122,4 +1248,47 @@ export interface VictoryHomeView {
   folders: VictoryFolderEntry[]
   save_slots: SaveSlot[]
   logs: VictoryLogEntry[]
+}
+
+/** A look: a ReShade preset the launcher writes (Ignition's values), or ReShade's own preset file. */
+export type ReshadeLook = "none" | "sharp" | "vivid" | "cinematic" | "own"
+
+/** One effect package from ReShade's own list (EffectPackages.ini). */
+export interface ReshadePackage {
+  name: string
+  description: string
+  /** Its GitHub page. */
+  repository: string | null
+  /** ReShade's setup always installs it. */
+  required: boolean
+  /** ReShade's setup ticks it to start with. */
+  recommended: boolean
+  installed: boolean
+}
+
+/** ReShade beside a build's program (src-tauri/src/reshade.rs). */
+export interface ReshadeView {
+  installed: boolean
+  on: boolean
+  version: string | null
+  /** A dxgi.dll the launcher did not put there: left alone, so ReShade can't go in. */
+  foreign: boolean
+  /** Installed, but gone from the build's folder (an update replaced it): put back at the next Play. */
+  missing: boolean
+  look: ReshadeLook
+  /** The effect packages installed, by name. */
+  packages: string[]
+  /** reshade.me's newest version, once looked up. */
+  latest: string | null
+  /** `latest` is newer than the version installed. */
+  update: boolean
+  checked: boolean
+  /** A download runs for this build: what it says. */
+  busy: string | null
+  /** A download runs for another build. */
+  waiting: boolean
+  /** Why the last change failed. */
+  error: string | null
+  /** ReShade's list of effect packages (with which are installed here). */
+  package_list: ReshadePackage[]
 }

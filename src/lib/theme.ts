@@ -9,8 +9,8 @@ export const THEMES = [
 
 export type Theme = (typeof THEMES)[number]["id"] | "paws"
 
-const THEME_KEY = "vilauncher.theme"
-const PAWS_KEY = "vilauncher.paws"
+const THEME_KEY = "palmetto.theme"
+const PAWS_KEY = "palmetto.paws"
 
 const readTheme = (): Theme => {
   const saved = localStorage.getItem(THEME_KEY)

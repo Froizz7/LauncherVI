@@ -1,3 +1,5 @@
+import { useState } from "react"
+import { Button } from "@/components/ui/button"
 import { Group, Row } from "@/components/ui/group"
 import { Segmented } from "@/components/ui/segmented"
 import { Select } from "@/components/ui/select"
@@ -7,6 +9,7 @@ import { graphicsMode, MODES, OUTPUTS, modeDetail, modeLabel, outputLabel, withM
 import { useT } from "@/i18n"
 import { run } from "@/lib/store"
 import type { Graphics, Project } from "@/lib/types"
+import { ReshadeGroup, ReshadePackages } from "@/features/library/reshade-group"
 
 const CONSOLES = [
   // i18n-ignore: console name.
@@ -18,8 +21,17 @@ const CONSOLES = [
 const FRAME_RATES = [30, 40, 60] as const
 const DEFAULT_FRAME_RATE = 60
 
+/** One click for a VRAM budget: the memory saver and streaming together. */
+const MEMORY_PRESETS = [
+  { id: "low", memory: "VeryLight", stream_budget: true },
+  { id: "balanced", memory: "Light", stream_budget: true },
+  { id: "high", memory: "Normal", stream_budget: true },
+] as const
+
 export function GraphicsTab({ project: p }: { project: Project }) {
   const t = useT()
+  const [packages, setPackages] = useState(false)
+  if (packages && p.reshade) return <ReshadePackages project={p} back={() => setPackages(false)} />
   if (p.standalone && !p.launch_profile) {
     return <p className="text-body text-fg-3">{t("library.graphics.standalone")}</p>
   }
@@ -38,6 +50,7 @@ export function GraphicsTab({ project: p }: { project: Project }) {
           </Row>
         </Group>
         <RuntimeGroup graphics={g} onChange={set} console />
+        {p.reshade && <ReshadeGroup project={p} openPackages={() => setPackages(true)} />}
       </div>
     )
   }
@@ -137,6 +150,26 @@ export function GraphicsGroups({ graphics: g, onChange }: { graphics: Graphics; 
             ]}
             onChange={(memory) => onChange({ ...g, memory })}
           />
+        </Row>
+        <Row label={t("library.graphics.memoryPreset")} hint={t("library.graphics.memoryPresetHint")}>
+          <div className="flex flex-wrap gap-1.5">
+            {MEMORY_PRESETS.map((preset) => (
+              <Button
+                key={preset.id}
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  onChange({
+                    ...g,
+                    memory: preset.memory,
+                    runtime: { ...(g.runtime ?? { frame_rate: null, skip_intro: true, stream_budget: true }), stream_budget: preset.stream_budget },
+                  })
+                }
+              >
+                {t(`library.graphics.memoryPresets.${preset.id}`)}
+              </Button>
+            ))}
+          </div>
         </Row>
       </Group>
       <Group title={t("library.graphics.fixes")}>

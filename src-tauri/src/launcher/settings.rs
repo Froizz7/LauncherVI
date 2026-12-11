@@ -184,6 +184,10 @@ pub(crate) struct Saved {
     /// Priority order for mods (earliest wins on conflicting files).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) mod_load_order: Vec<String>,
+    /// The Vice Mods VI profile ("preset") each build plays with, by `project_key`; absent plays
+    /// clean (vicemods_bridge.rs).
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub(crate) vicemods_presets: std::collections::BTreeMap<String, String>,
 }
 
 pub(crate) fn default_overlay_hotkey() -> String {

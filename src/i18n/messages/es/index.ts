@@ -24,6 +24,7 @@ import storage from "./storage"
 import sdk from "./sdk"
 import larp from "./larp"
 import darner from "./darner"
-import legacy from "../en/legacy"
+import legacy from "./legacy"
+import vice from "./vice"
 
-export const es = { common, shell, dialogs, legal, library, settings, format, bench, progress, versions, hardware, overlay, saveImport, larp, darner, legacy, sdk, storage , imports, update, mods, modsConfig, system, build, saves} satisfies Translation<Messages>
+export const es = { common, shell, dialogs, legal, library, settings, format, bench, progress, versions, hardware, overlay, saveImport, larp, darner, legacy, sdk, storage , imports, update, mods, modsConfig, system, build, saves, vice} satisfies Translation<Messages>

@@ -44,7 +44,7 @@ export function mockBarDo(what: BarAction): void {
 }
 
 export function mockBarCapture(): string {
-  return "C:\\Users\\you\\AppData\\Roaming\\LauncherVI\\screenshots\\LauncherVI-mock.png"
+  return "C:\\Users\\you\\AppData\\Roaming\\Palmetto\\screenshots\\Palmetto-mock.png"
 }
 
 export function mockBarCheckpoint(): string {
