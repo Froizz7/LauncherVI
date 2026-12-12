@@ -1,9 +1,8 @@
 //! The in-game bar: a thin strip at the top of the game's screen while it plays, with the
 //! build's name, how long it has run, Show launcher and Stop. It shows only while the game
 //! has the keyboard (so it goes with the game behind another window), never takes the
-//! keyboard itself, and Ctrl+Shift+H hides it or brings it back. The player turns it on in
-//! Settings › Shaders and launch; it is off by default, as an always-on-top window over a fullscreen game
-//! is something to ask for.
+//! keyboard itself, and Ctrl+Shift+H hides it or brings it back. It starts hidden and the
+//! hotkey shows it, so a bare launch does not put anything over the game.
 //!
 //! The page is the launcher's own (`src/features/overlay`), told apart by this window's
 //! label; it asks `info` once a second and sends the two buttons back (main.rs).
@@ -50,18 +49,12 @@ pub struct Info {
     hotkey_label: String,
     /// Game audio is currently muted.
     muted: bool,
-    /// Discord Rich Presence enabled.
-    rpc_enabled: bool,
-    /// Discord Rich Presence shows build name.
-    rpc_show_build: bool,
     /// The game's volume on its audio session (0..=1).
     volume: f32,
     /// The audio outputs to choose from.
     devices: Vec<Device>,
     /// The bar's size step (0: 100 %, 1: 125 %, 2: 150 %).
     scale: usize,
-    /// Where the player dragged it from its first place.
-    offset: (i32, i32),
 }
 
 /// One audio output.
@@ -78,32 +71,21 @@ pub const SCALES: [f64; 3] = [1.0, 1.25, 1.5];
 #[derive(Clone, Copy)]
 struct Layout {
     scale: usize,
-    offset: (i32, i32),
 }
 
-static LAYOUT: Mutex<Layout> = Mutex::new(Layout {
-    scale: 0,
-    offset: (0, 0),
-});
+static LAYOUT: Mutex<Layout> = Mutex::new(Layout { scale: 0 });
 
-/// Sets the bar's place and size from the saved settings when a Play follows a game.
-pub fn set_layout(scale: usize, offset: Option<(i32, i32)>) {
-    let mut layout = LAYOUT.lock().unwrap();
-    layout.scale = scale.min(SCALES.len() - 1);
-    layout.offset = offset.unwrap_or((0, 0));
+/// Sets the bar's size from the saved settings when a Play follows a game.
+pub fn set_layout(scale: usize) {
+    LAYOUT.lock().unwrap().scale = scale.min(SCALES.len() - 1);
 }
 
 pub fn set_scale(step: usize) {
     LAYOUT.lock().unwrap().scale = step.min(SCALES.len() - 1);
 }
 
-pub fn set_offset(offset: (i32, i32)) {
-    LAYOUT.lock().unwrap().offset = offset;
-}
-
-fn layout() -> (usize, (i32, i32)) {
-    let layout = *LAYOUT.lock().unwrap();
-    (layout.scale.min(SCALES.len() - 1), layout.offset)
+fn layout() -> usize {
+    LAYOUT.lock().unwrap().scale.min(SCALES.len() - 1)
 }
 
 struct Showing {
@@ -197,13 +179,6 @@ pub fn toggle_mute() -> bool {
     next_mute
 }
 
-pub fn sync_rpc_flags(enabled: bool, show_build: bool) {
-    if let Some(info) = SHOWN.lock().unwrap().info.as_mut() {
-        info.rpc_enabled = enabled;
-        info.rpc_show_build = show_build;
-    }
-}
-
 /// Called once the launcher's window exists, so Play can open the bar.
 pub fn init(app: AppHandle) {
     let _ = APP.set(app);
@@ -246,9 +221,7 @@ pub fn info() -> Option<Info> {
             .map(|(id, name, default)| Device { id, name, default })
             .collect();
     }
-    let (scale, offset) = layout();
-    info.scale = scale;
-    info.offset = offset;
+    info.scale = layout();
     Some(info)
 }
 
@@ -342,7 +315,6 @@ pub fn follow(
     let Some(app) = APP.get().cloned() else {
         return;
     };
-    let (rpc_enabled, rpc_show_build) = crate::discord_rpc::status();
     let showing = SHOWN.lock().unwrap().begin(
         pid,
         Info {
@@ -354,12 +326,9 @@ pub fn follow(
             hotkey: false,
             hotkey_label: current_hotkey_spec(),
             muted: false,
-            rpc_enabled,
-            rpc_show_build,
             volume: 1.0,
             devices: Vec::new(),
-            scale: layout().0,
-            offset: (0, 0),
+            scale: layout(),
         },
         !start_visible,
     );
@@ -429,8 +398,7 @@ fn watch(app: &AppHandle, pid: u32, showing: u64, running: &impl Fn() -> bool) {
             continue;
         };
         let monitors = monitors(app);
-        let (step, offset) = layout();
-        let Some(target) = place(game, &monitors, SCALES[step], offset) else {
+        let Some(target) = place(game, &monitors, SCALES[layout()]) else {
             continue;
         };
         if !visible || placed != Some(target) {
@@ -517,7 +485,7 @@ fn monitors(app: &AppHandle) -> Vec<(Rect, f64)> {
 
 /// Where the bar goes for a game window at `game`: centred at the top of the screen that
 /// holds the middle of the game (else the one it overlaps most), in that screen's scale.
-fn place(game: Rect, monitors: &[(Rect, f64)], bar_scale: f64, offset: (i32, i32)) -> Option<Rect> {
+fn place(game: Rect, monitors: &[(Rect, f64)], bar_scale: f64) -> Option<Rect> {
     let (cx, cy) = (game.0 + game.2 / 2, game.1 + game.3 / 2);
     let contains = |r: &Rect| cx >= r.0 && cx < r.0 + r.2 && cy >= r.1 && cy < r.1 + r.3;
     let overlap = |r: &Rect| {
@@ -531,13 +499,8 @@ fn place(game: Rect, monitors: &[(Rect, f64)], bar_scale: f64, offset: (i32, i32
         .or_else(|| monitors.iter().max_by_key(|(r, _)| overlap(r)))?;
     let px = |logical: f64| (logical * bar_scale * factor).round() as i32;
     let (width, height) = (px(WIDTH).min(screen.2), px(HEIGHT));
-    // The player's drag moves it from the first place, kept inside the screen.
-    let x = (screen.0
-        + (screen.2 - width) / 2
-        + (f64::from(offset.0) * bar_scale * factor).round() as i32)
-        .clamp(screen.0, screen.0 + screen.2 - width);
-    let y = (screen.1 + px(TOP_GAP) + (f64::from(offset.1) * bar_scale * factor).round() as i32)
-        .clamp(screen.1, screen.1 + screen.3 - height);
+    let x = screen.0 + (screen.2 - width) / 2;
+    let y = (screen.1 + px(TOP_GAP)).clamp(screen.1, screen.1 + screen.3 - height);
     Some((x, y, width, height))
 }
 
@@ -547,43 +510,28 @@ fn the_bar_sits_at_the_top_middle_of_the_games_screen() {
     let right = ((1920, -200, 2560, 1440), 1.5);
     // A fullscreen game on the second screen, scaled 150 %.
     assert_eq!(
-        place((1920, -200, 2560, 1440), &[left, right], 1.0, (0, 0)),
+        place((1920, -200, 2560, 1440), &[left, right], 1.0),
         Some((1920 + (2560 - 810) / 2, -200 + 18, 810, 390))
     );
     // A window whose middle is on the first screen.
     assert_eq!(
-        place((100, 100, 1280, 720), &[left, right], 1.0, (0, 0)),
+        place((100, 100, 1280, 720), &[left, right], 1.0),
         Some(((1920 - 540) / 2, 12, 540, 260))
     );
     // Its middle off every screen: the one it overlaps most.
     assert_eq!(
-        place((1800, 1000, 400, 400), &[left, right], 1.0, (0, 0)).map(|r| r.0),
+        place((1800, 1000, 400, 400), &[left, right], 1.0).map(|r| r.0),
         Some(1920 + (2560 - 810) / 2)
     );
-    assert_eq!(place((0, 0, 10, 10), &[], 1.0, (0, 0)), None);
+    assert_eq!(place((0, 0, 10, 10), &[], 1.0), None);
 }
 
 #[test]
-fn the_bar_keeps_the_size_and_place_the_player_chose() {
-    let target = place(
-        (0, 0, 1920, 1080),
-        &[((0, 0, 1920, 1080), 1.0)],
-        SCALES[1],
-        (100, 40),
-    )
-    .unwrap();
+fn the_bar_scales_with_the_size_step_the_player_chose() {
+    let target = place((0, 0, 1920, 1080), &[((0, 0, 1920, 1080), 1.0)], SCALES[1]).unwrap();
     assert_eq!(target.2, (WIDTH * SCALES[1]) as i32);
-    assert_eq!(target.0, (1920 - target.2) / 2 + (100.0 * SCALES[1]) as i32);
-    assert_eq!(target.1, ((TOP_GAP + 40.0) * SCALES[1]) as i32);
-    // A drag past the screen's edge stops at it.
-    let target = place(
-        (0, 0, 1920, 1080),
-        &[((0, 0, 1920, 1080), 1.0)],
-        SCALES[1],
-        (-5000, -5000),
-    )
-    .unwrap();
-    assert_eq!((target.0, target.1), (0, 0));
+    assert_eq!(target.0, (1920 - target.2) / 2);
+    assert_eq!(target.1, (TOP_GAP * SCALES[1]) as i32);
 }
 
 #[test]
@@ -609,12 +557,9 @@ fn a_restart_keeps_the_bar_and_its_choice() {
         hotkey: false,
         hotkey_label: "F8".into(),
         muted: false,
-        rpc_enabled: true,
-        rpc_show_build: true,
         volume: 1.0,
         devices: Vec::new(),
         scale: 0,
-        offset: (0, 0),
     };
     let mut shown = Showing::new();
     let first = shown.begin(1, info("a"), false);

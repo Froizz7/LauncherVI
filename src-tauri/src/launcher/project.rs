@@ -89,6 +89,27 @@ fn is_larp_program(name: &std::ffi::OsStr) -> bool {
         .any(|exe| name.eq_ignore_ascii_case(exe))
 }
 
+/// A Vodka build: LarpCity's fork, so it also matches `is_larp_project`. Its own program name,
+/// its own launcher config or the repo it is cloned from say which fork it is.
+pub(crate) fn is_vodka_project(p: &Project, exe: Option<&Path>) -> bool {
+    fn is_vodka_program(name: &std::ffi::OsStr) -> bool {
+        name.eq_ignore_ascii_case("vodka.exe")
+    }
+    let exe_is_vodka = exe.is_some_and(|e| e.file_name().is_some_and(is_vodka_program));
+    let local_is_vodka = p
+        .local_exe
+        .as_deref()
+        .is_some_and(|e| Path::new(e).file_name().is_some_and(is_vodka_program));
+    exe_is_vodka
+        || local_is_vodka
+        || p.archive_exe
+            .as_deref()
+            .is_some_and(|e| Path::new(e).file_name().is_some_and(is_vodka_program))
+        || p.repo.eq_ignore_ascii_case("skuza-oss/vodka")
+        // Vodka keeps its own settings beside its program; LarpCity does not.
+        || p.source_dir().join("launcher-config.json").is_file()
+}
+
 pub(crate) fn is_larp_project(p: &Project, exe: Option<&Path>) -> bool {
     is_larp_source(&p.source_dir())
         || p.repo.to_ascii_lowercase().contains("larp-amd")
@@ -203,6 +224,21 @@ pub(crate) fn repo_link_parts(repo: &str) -> (&str, Option<&str>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_vodka_fork_is_told_apart_from_larpcity() {
+        let mut p = fixtures::test_project();
+        // A plain LarpCity build stays Larp.
+        p.repo = "owner/larp".into();
+        assert!(!is_vodka_project(&p, None));
+        assert!(!is_vodka_project(&p, Some(Path::new("x/release/larp.exe"))));
+        // Its own program name, repo, or launcher-config.json say Vodka.
+        assert!(is_vodka_project(&p, Some(Path::new("x/release/vodka.exe"))));
+        p.repo = "skuza-oss/vodka".into();
+        assert!(is_vodka_project(&p, None));
+        // A Vodka build is still a Larp one: it runs the same command with LARP_ variables.
+        assert!(is_larp_project(&p, None));
+    }
 
     #[test]
     fn an_update_source_replaces_the_clone_url() {

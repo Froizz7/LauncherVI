@@ -174,8 +174,8 @@ pub(crate) fn build_changes_only_read_the_active_save_when_enabled() {
     let mut launch = test_launch(root.join("no-game"));
     for enabled in [false, true] {
         launch.save_protection = enabled;
-        let update = install(&job, &ctx, &project, true, &mut launch).unwrap_err();
-        let revert = rollback(&job, &ctx, &project, enabled).unwrap_err();
+        let update = install(&job, &ctx, &project, true, &mut launch, 0).unwrap_err();
+        let revert = rollback(&job, &ctx, &project, enabled, 0).unwrap_err();
         if enabled {
             assert!(update.contains("Invalid active save profile"), "{update}");
             assert_eq!(update, revert);
@@ -209,7 +209,6 @@ pub(crate) fn test_launch(dir: PathBuf) -> Launch {
         ingame_bar: false,
         review_before_build: false,
         bar_scale: 0,
-        bar_offset: None,
         safe_launch: false,
         vicemods_preset: None,
         args: Vec::new(),

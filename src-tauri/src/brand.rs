@@ -4,7 +4,7 @@
 /// The launcher's name, in the title bar, the folders and the updater.
 pub const NAME: &str = "Palmetto Launcher";
 /// The version players see. The updater still compares the full semver.
-pub const VERSION: &str = "3.0";
+pub const VERSION: &str = "3.0.3";
 /// Who makes it.
 pub const TEAM: &str = "Palmetto Launcher (fork of VILauncher)";
 /// The site the catalog comes from.
@@ -25,22 +25,6 @@ pub const PROJECT_SOURCES: &[(&str, &str)] = &[
     ("VIPortLive", "https://viportlive.com/api/launcher"),
     ("PortWatch", "https://portwatch-vi.xyz/data/tracker.json"),
 ];
-
-/// actiVIty (activity.wtf): its ranked list of community builds, shown beside PortWatch's on
-/// the leaderboard page. The key goes in a header, never in a link.
-pub const ACTIVITY_BUILDS: &str = "https://activity.wtf/api/v1/builds";
-pub const ACTIVITY_NAME: &str = "actiVIty";
-
-/// The actiVIty API key, from the environment when the launcher runs, else when it was built.
-pub fn activity_key() -> Option<String> {
-    std::env::var("PALMETTO_ACTIVITY_KEY")
-        .ok()
-        .or_else(|| option_env!("PALMETTO_ACTIVITY_KEY").map(str::to_owned))
-        .or_else(|| std::env::var("VILAUNCHER_ACTIVITY_KEY").ok())
-        .or_else(|| option_env!("VILAUNCHER_ACTIVITY_KEY").map(str::to_owned))
-        .map(|key| key.trim().to_owned())
-        .filter(|key| !key.is_empty())
-}
 
 /// The mod catalog the Mods page lists (mod_catalog.rs): the index the catalog's CI builds
 /// from `main` of github.com/dazacode/ViL-mods and publishes on GitHub Pages.

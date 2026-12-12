@@ -134,9 +134,9 @@ pub(crate) struct ModsView {
     conflicts: crate::mods::ModConflictReport,
 }
 
-fn mods_view(order: &[String]) -> Option<ModsView> {
+fn mods_view(order: &[String], folder: Option<PathBuf>) -> Option<ModsView> {
     let home = crate::mods::victory_home()?;
-    let folder = home.join("mods");
+    let folder = folder.unwrap_or_else(|| home.join("mods"));
     let runtimes = crate::mods::runtime_mods_list()
         .into_iter()
         .map(|mut rt| {
@@ -353,6 +353,10 @@ struct SettingsView {
     skip_update_warning: bool,
     auto_update: bool,
     save_protection: bool,
+    /// Checkpoint the active save before each Play.
+    auto_checkpoint: bool,
+    /// How many automatic checkpoints to keep: 0 keeps them all.
+    checkpoint_keep: usize,
     agent_access: bool,
     developer: DeveloperView,
     /// No question when a session ends whether to share it.
@@ -773,11 +777,13 @@ impl App {
                 skip_update_warning: self.saved.skip_update_warning,
                 auto_update: self.saved.auto_update,
                 save_protection: self.saved.save_protection,
+                auto_checkpoint: self.saved.auto_checkpoint,
+                checkpoint_keep: self.saved.checkpoint_keep,
                 agent_access: self.saved.agent_access,
                 developer: self.developer_view(),
                 never_ask_share: self.saved.never_ask_share,
                 controller_keys: controller_keys_view(&self.saved),
-                mods: mods_view(&self.saved.mod_load_order),
+                mods: mods_view(&self.saved.mod_load_order, self.selected_mods_folder()),
                 ps_pads: PsPadsView {
                     on: self.saved.ps_pads_on,
                     available: crate::pad_bridge::available(),
@@ -1049,14 +1055,30 @@ impl App {
         let engine = meta.and_then(|m| m.engine.clone());
         let is_darner = match engine.as_deref() {
             Some("darner") => true,
-            Some("leonida") | Some("victory") | Some("larp") => false,
+            Some("leonida") | Some("victory") | Some("larp") | Some("larpcity") | Some("vodka")
+            | Some("cnf") => false,
             _ => is_darner_project(p, None),
         };
         let is_larp = match engine.as_deref() {
-            Some("larp") => true,
+            Some("larp") | Some("larpcity") | Some("cnf") | Some("vodka") => true,
             Some("darner") | Some("leonida") | Some("victory") => false,
             _ => is_larp_project(p, None),
         };
+        // "Automatique" should say which build it found, not leave the picker blank: a Vodka
+        // fork used to read as a plain LarpCity one, so its settings tab never appeared.
+        let detected_engine = engine.clone().or_else(|| {
+            if is_vodka_project(p, None) {
+                Some("vodka".to_owned())
+            } else if is_darner {
+                Some("darner".to_owned())
+            } else if is_leonida_source(&p.source_dir()) {
+                Some("leonida".to_owned())
+            } else if is_larp {
+                Some("larp".to_owned())
+            } else {
+                None
+            }
+        });
         ProjectView {
             name: p.name.clone(),
             repo: p.repo.clone(),
@@ -1110,7 +1132,7 @@ impl App {
                 .and_then(|m| m.image.as_deref())
                 .filter(|p| Path::new(p).is_file())
                 .map(str::to_owned),
-            engine,
+            engine: detected_engine,
             settings_path: meta.and_then(|m| m.settings_path.clone()),
             runnable,
             launch_profile: installed

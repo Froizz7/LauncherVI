@@ -6,7 +6,6 @@ import { Group, Row } from "@/components/ui/group"
 import { Input, Textarea } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
-import { GraphicsGroups, RuntimeGroup } from "@/features/library/graphics-tab"
 import { BackdropPicker } from "@/features/settings/backdrop-picker"
 import { DeveloperGroups } from "@/features/settings/developer"
 import { MacRunnerGroup } from "@/features/settings/mac-runner"
@@ -15,6 +14,8 @@ import { useSettingsSection } from "@/features/settings/sections"
 // i18n-ignore: example launch arguments and switches.
 const ARGS_EXAMPLE = "--strict -- -title-argument"
 const ENV_EXAMPLE = "VICTORY_NAME=value"
+// i18n-ignore: key names
+const HOTKEYS = ["F8", "F9", "F10", "F11", "Insert", "Home", "Ctrl+Shift+H"]
 import { LanguageSelect } from "@/features/shared/language-select"
 import { useT as useT221 } from "@/i18n"
 import { openUrl, pickFolder } from "@/lib/api"
@@ -26,7 +27,7 @@ import { run, useStore } from "@/lib/store"
 import type { StorageView } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-type Section = "general" | "appearance" | "game" | "graphics" | "launch" | "storage" | "developer" | "about"
+type Section = "general" | "appearance" | "game" | "storage" | "developer" | "about"
 
 export function SettingsView() {
   const snap = useStore((s) => s.snap)!
@@ -42,8 +43,6 @@ export function SettingsView() {
     activeSection === "general" ||
     activeSection === "appearance" ||
     activeSection === "game" ||
-    activeSection === "graphics" ||
-    activeSection === "launch" ||
     activeSection === "storage" ||
     activeSection === "developer" ||
     activeSection === "about"
@@ -58,8 +57,6 @@ export function SettingsView() {
   const [gameDir, setGameDir] = useDraft(s.game_dir, (v) => void run({ type: "set_game_dir", path: v }), 600)
   const [args, setArgs] = useDraft(s.launch_args, (v) => void run({ type: "set_settings", patch: { launch_args: v } }))
   const [env, setEnv] = useDraft(s.extra_env, (v) => void run({ type: "set_settings", patch: { extra_env: v } }))
-  const [ramSpec, setRamSpec] = useState(s.spec_ram_gb != null ? String(s.spec_ram_gb) : "")
-  const [vramSpec, setVramSpec] = useState(s.spec_vram_gb != null ? String(s.spec_vram_gb) : "")
   const profileFileRef = useRef<HTMLInputElement | null>(null)
   const profileExportProps = useProfileExportProps(lang === "fr")
   const busy = snap.job.running
@@ -68,8 +65,6 @@ export function SettingsView() {
     { id: "general", label: t("settings.nav.general") },
     { id: "appearance", label: t("legacy.appearance") },
     { id: "game", label: t("settings.gameFiles.title") },
-    { id: "graphics", label: t("settings.graphics.title") },
-    { id: "launch", label: t("legacy.launchGroup") },
     { id: "storage", label: t("settings.storage.title") },
     { id: "developer", label: t221("settings.developer.title") },
     { id: "about", label: t("settings.about.title") },
@@ -163,43 +158,6 @@ export function SettingsView() {
                 </Row>
               </Group>
 
-              <Group title={t("legacy.pcSpecTitle")} description={t("legacy.pcSpecHint")}>
-                <Row label={t("legacy.specRamLabel")}>
-                  <Input
-                    value={ramSpec}
-                    onChange={(e) => setRamSpec(e.target.value)}
-                    placeholder={snap.system?.ram_gb != null ? String(Math.round(snap.system.ram_gb)) : "32"}
-                    className="w-24 font-mono text-caption"
-                    aria-label={t("legacy.specRamLabel")}
-                  />
-                </Row>
-                <Row label={t("legacy.specVramLabel")}>
-                  <div className="flex items-center gap-2">
-                    <Input
-                      value={vramSpec}
-                      onChange={(e) => setVramSpec(e.target.value)}
-                      placeholder={snap.system?.gpus[0]?.vram_gb != null ? String(snap.system.gpus[0].vram_gb) : "16"}
-                      className="w-24 font-mono text-caption"
-                      aria-label={t("legacy.specVramLabel")}
-                    />
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => {
-                        const r = ramSpec.trim() ? Number(ramSpec.trim()) : null
-                        const v = vramSpec.trim() ? Number(vramSpec.trim()) : null
-                        void run({
-                          type: "set_spec",
-                          ram_gb: r != null && Number.isFinite(r) && r > 0 ? r : null,
-                          vram_gb: v != null && Number.isFinite(v) && v > 0 ? v : null,
-                        })
-                      }}
-                    >
-                      {t("library.advice.apply")}
-                    </Button>
-                  </div>
-                </Row>
-              </Group>
             </>
           )}
 
@@ -294,6 +252,28 @@ export function SettingsView() {
                   </Row>
                 </Group>
 
+                <Group title={t("legacy.launchGroup")}>
+                  {snap.brand.platform === "windows" && (
+                    <Row label={t("overlay.hotkey.label")} hint={t("overlay.hotkey.hint")}>
+                      <Select
+                        label={t("overlay.hotkey.label")}
+                        value={s.overlay_hotkey ?? "F8"}
+                        options={HOTKEYS.map((k) => ({ value: k, label: k }))}
+                        onChange={(v) => void run({ type: "set_overlay_hotkey", hotkey: v })}
+                        className="w-[150px]"
+                      />
+                    </Row>
+                  )}
+                  <Row stacked label={t("settings.shaders.args")} hint={t("legacy.defaultArgsHint")}>
+                    <Input value={args} onChange={(e) => setArgs(e.target.value)} placeholder={ARGS_EXAMPLE} className="font-mono text-secondary" aria-label={t("settings.shaders.args")} />
+                  </Row>
+                  <Row stacked label={t("settings.shaders.switches")} hint={t("settings.shaders.switchesHint")}>
+                    <Textarea value={env} onChange={(e) => setEnv(e.target.value)} placeholder={ENV_EXAMPLE} rows={3} className="font-mono text-secondary" aria-label={t("settings.shaders.switches")} />
+                  </Row>
+                </Group>
+
+                {snap.brand.platform === "macos" && <MacRunnerGroup runner={s.mac_runner} />}
+
                 <Group title={t("settings.tools.title")} description={t("settings.tools.description")}>
                   <Row
                     label={!snap.tools ? t("common.checking") : snap.tools.ready ? t("legacy.allReady") : `${t("hardware.value.missing")} ${snap.tools.missing.join(", ")}`}
@@ -327,39 +307,6 @@ export function SettingsView() {
               </>
             )
           )}
-
-          {section === "graphics" && (
-            <div className="space-y-6">
-              <div className="px-1">
-                <h2 className="font-display text-section font-semibold text-fg">{t("settings.graphics.title")}</h2>
-                <p className="mt-0.5 text-secondary text-fg-3">{t("settings.graphics.description")}</p>
-              </div>
-              <GraphicsGroups graphics={s.graphics} onChange={(graphics) => void run({ type: "set_default_graphics", graphics })} />
-              {[...snap.custom, ...snap.list.items].some((p) => p.launch_profile) && (
-                <RuntimeGroup graphics={s.graphics} onChange={(graphics) => void run({ type: "set_default_graphics", graphics })} />
-              )}
-            </div>
-          )}
-
-          {section === "launch" && (
-            screenshot ? <p className="text-body text-fg-3">{t("legacy.hiddenInScreenshot")}</p> : (
-              <>
-                <Group title={t("legacy.launchGroup")}>
-                  <Row label={t("legacy.autoPlayLabel")} hint={t("legacy.autoPlayHint")}>
-                    <Switch checked={s.play_on_open || s.auto_play} onCheckedChange={(v) => void run({ type: "set_settings", patch: { play_on_open: v } })} aria-label={t("legacy.autoPlayLabel")} />
-                  </Row>
-                  <Row stacked label={t("settings.shaders.args")} hint={t("legacy.defaultArgsHint")}>
-                  <Input value={args} onChange={(e) => setArgs(e.target.value)} placeholder={ARGS_EXAMPLE} className="font-mono text-secondary" aria-label={t("settings.shaders.args")} />
-                </Row>
-                <Row stacked label={t("settings.shaders.switches")} hint={t("settings.shaders.switchesHint")}>
-                  <Textarea value={env} onChange={(e) => setEnv(e.target.value)} placeholder={ENV_EXAMPLE} rows={3} className="font-mono text-secondary" aria-label={t("settings.shaders.switches")} />
-                </Row>
-                </Group>
-              </>
-            )
-          )}
-
-          {section === "launch" && snap.brand.platform === "macos" && <MacRunnerGroup runner={s.mac_runner} />}
 
           {section === "storage" && (
             screenshot ? <p className="text-body text-fg-3">{t("legacy.hiddenInScreenshot")}</p> : (
@@ -492,11 +439,16 @@ function formatBytes(bytes: number): string {
 }
 
 function DiskSpace() {
-  const busy = useStore((s) => s.snap!.job.running)
+  const snap = useStore((s) => s.snap!)
+  const busy = snap.job.running
   const t = useT()
   const [view, setView] = useState<StorageView | null>(null)
   const [scanning, setScanning] = useState(false)
   const [armed, setArmed] = useState<string | null>(null)
+  const [clearing, setClearing] = useState<string | null>(null)
+  const [resetStep, setResetStep] = useState(0)
+  const [resetLeft, setResetLeft] = useState(3)
+  const [resetting, setResetting] = useState(false)
 
   const scan = useCallback(async () => {
     setScanning(true)
@@ -509,90 +461,188 @@ function DiskSpace() {
     void scan()
   }, [scan])
 
+  // The reset waits three seconds before its last click works, so a stray click never wipes a PC.
+  useEffect(() => {
+    if (resetStep !== 1) return
+    setResetLeft(3)
+    const tick = window.setInterval(() => setResetLeft((left) => Math.max(0, left - 1)), 1000)
+    const id = window.setTimeout(() => setResetStep(2), 3000)
+    return () => {
+      window.clearInterval(tick)
+      window.clearTimeout(id)
+    }
+  }, [resetStep])
+
   const clear = async (kind: "cache" | "previous", repo: string, key: string) => {
     if (armed !== key) {
       setArmed(key)
       return
     }
+    // The first click arms the button; the second deletes, and says so while it does, since a
+    // shader cache can hold hundreds of thousands of files on a slow drive.
     setArmed(null)
-    await run(kind === "cache" ? { type: "clear_cache", repo } : { type: "clear_previous", repo })
-    await scan()
+    setClearing(key)
+    const done = await run(kind === "cache" ? { type: "clear_cache", repo } : { type: "clear_previous", repo })
+    setClearing(null)
+    if (done !== undefined) await scan()
   }
+
+  const prune = async () => {
+    const done = await run({ type: "prune_checkpoints", keep: snap.settings.checkpoint_keep })
+    if (done !== undefined) await scan()
+  }
+
+  const reset = async () => {
+    setResetting(true)
+    const done = await run({ type: "reset_everything" })
+    setResetting(false)
+    setResetStep(0)
+    // A fresh window is the closest to a new install: every list is read again from disk.
+    if (done !== undefined) window.location.reload()
+  }
+
+  const resetLabel = resetStep === 2
+    ? t("settings.disk.resetConfirm")
+    : resetStep === 1
+      ? t("settings.disk.resetWait", { seconds: resetLeft })
+      : t("settings.disk.resetButton")
 
   const activeProjects = (view?.projects ?? []).filter(
     (row) => row.sources + row.builds + row.previous + row.cache + row.saves > 0,
   )
 
   return (
-    <Group title={t("settings.disk.title")} description={t("legacy.diskSpaceDesc")}>
-      <Row
-        label={view ? `${formatBytes(view.total_bytes)}` : t("legacy.scanning")}
-        hint={view && view.free_bytes != null ? `${formatBytes(view.free_bytes)} ${t("legacy.freeOnDrive")}` : undefined}
-      >
-        <Button size="sm" variant="ghost" disabled={scanning} onClick={() => void scan()}>
-          {scanning ? <Spinner /> : <RefreshCw />} {t("common.refresh")}
-        </Button>
-      </Row>
-      {view && (
-        activeProjects.length === 0 ? (
-          <Row label={<span className="text-fg-3">{t("legacy.noStorageProjects")}</span>} />
-        ) : (
-        <div className="overflow-x-auto px-4 py-3">
-          <table className="w-full min-w-[560px] text-secondary">
-            <thead>
-              <tr className="text-left text-fg-3">
-                <th className="pb-2 font-normal">{t("shell.nav.builds")}</th>
-                <th className="pb-2 text-right font-normal">{t("legacy.sourcesCol")}</th>
-                <th className="pb-2 text-right font-normal">{t("shell.nav.builds")}</th>
-                <th className="pb-2 text-right font-normal">{t("library.changes.previous")}</th>
-                <th className="pb-2 text-right font-normal">{t("legacy.shadersCol")}</th>
-                <th className="pb-2 text-right font-normal">{t("legacy.savesCol")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {activeProjects.map((row) => {
-                const cacheKey = `cache:${row.slug}`
-                const previousKey = `previous:${row.slug}`
-                return (
-                  <Fragment key={row.slug}>
-                    <tr className="text-fg-2">
-                      <td className="py-1.5 text-body text-fg">{row.label}</td>
-                      <td className="py-1.5 text-right tabular-nums">{formatBytes(row.sources)}</td>
-                      <td className="py-1.5 text-right tabular-nums">{formatBytes(row.builds)}</td>
-                      <td className="py-1.5 text-right tabular-nums">{formatBytes(row.previous)}</td>
-                      <td className="py-1.5 text-right tabular-nums">{formatBytes(row.cache)}</td>
-                      <td className="py-1.5 text-right tabular-nums">{formatBytes(row.saves)}</td>
-                    </tr>
-                    <tr>
-                      <td colSpan={6} className="pb-3">
-                        <div className="flex flex-wrap justify-end gap-2">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            title={t("common.openFolder")}
-                            aria-label={t("common.openFolder")}
-                            onClick={() => void run({ type: "open", what: "project_folder", repo: row.repo })}
-                          >
-                            <FolderOpen /> {t("common.openFolder")}
-                          </Button>
-                          <Button size="sm" variant="ghost" disabled={busy || scanning || row.previous === 0} onClick={() => void clear("previous", row.repo, previousKey)}>
-                            <Trash2 /> {armed === previousKey ? t("legacy.confirmClearRollback") : t("legacy.clearRollback")}
-                          </Button>
-                          <Button size="sm" variant="ghost" disabled={busy || scanning || row.cache === 0} onClick={() => void clear("cache", row.repo, cacheKey)}>
-                            <Trash2 /> {armed === cacheKey ? t("legacy.confirmClearCache") : t("library.activity.clearCache")}
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  </Fragment>
-                )
+    <>
+      <Group title={t("settings.disk.title")} description={t("settings.disk.description")}>
+        <Row
+          label={view ? `${formatBytes(view.total_bytes)}` : t("settings.disk.measuring")}
+          hint={view && view.free_bytes != null ? t("settings.disk.free", { free: formatBytes(view.free_bytes) }) : undefined}
+        >
+          <Button size="sm" variant="ghost" disabled={scanning} onClick={() => void scan()}>
+            {scanning ? <Spinner /> : <RefreshCw />} {t("common.refresh")}
+          </Button>
+        </Row>
+        {view && (
+          <>
+            <Row
+              label={t("settings.disk.checkpoints")}
+              hint={t("settings.disk.checkpointsHint", {
+                count: view.checkpoints.count,
+                automatic: view.checkpoints.automatic,
+                size: formatBytes(view.checkpoints.bytes),
               })}
-            </tbody>
-          </table>
-        </div>
-        )
-      )}
-    </Group>
+            >
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={busy || scanning || view.checkpoints.automatic === 0}
+                onClick={() => void prune()}
+              >
+                <Trash2 /> {t("settings.disk.prune")}
+              </Button>
+            </Row>
+            <Row label={t("settings.disk.autoCheckpoint")} hint={t("settings.disk.autoCheckpointHint")}>
+              <Switch
+                checked={snap.settings.auto_checkpoint}
+                onCheckedChange={(v) => void run({ type: "set_settings", patch: { auto_checkpoint: v } })}
+                aria-label={t("settings.disk.autoCheckpoint")}
+              />
+            </Row>
+            <Row label={t("settings.disk.keepLabel")} hint={t("settings.disk.keepHint")}>
+              <Select
+                label={t("settings.disk.keepLabel")}
+                value={String(snap.settings.checkpoint_keep)}
+                onChange={(v) => void run({ type: "set_settings", patch: { checkpoint_keep: Number(v) } })}
+                options={[
+                  { value: "0", label: t("settings.disk.keepAll") },
+                  { value: "5", label: "5" },
+                  { value: "10", label: "10" },
+                  { value: "25", label: "25" },
+                  { value: "50", label: "50" },
+                ]}
+                className="w-[110px]"
+              />
+            </Row>
+            <Row label={t("settings.disk.updates")} hint={formatBytes(view.updates)} />
+            <Row label={t("settings.disk.settings")} hint={formatBytes(view.settings)} />
+          </>
+        )}
+        {view && (
+          activeProjects.length === 0 ? (
+            <Row label={<span className="text-fg-3">{t("settings.disk.empty")}</span>} />
+          ) : (
+          <div className="overflow-x-auto px-4 py-3">
+            <table className="w-full min-w-[560px] text-secondary">
+              <thead>
+                <tr className="text-left text-fg-3">
+                  <th className="pb-2 font-normal">{t("shell.nav.builds")}</th>
+                  <th className="pb-2 text-right font-normal">{t("legacy.sourcesCol")}</th>
+                  <th className="pb-2 text-right font-normal">{t("shell.nav.builds")}</th>
+                  <th className="pb-2 text-right font-normal">{t("library.changes.previous")}</th>
+                  <th className="pb-2 text-right font-normal">{t("legacy.shadersCol")}</th>
+                  <th className="pb-2 text-right font-normal">{t("legacy.savesCol")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {activeProjects.map((row) => {
+                  const cacheKey = `cache:${row.slug}`
+                  const previousKey = `previous:${row.slug}`
+                  return (
+                    <Fragment key={row.slug}>
+                      <tr className="text-fg-2">
+                        <td className="py-1.5 text-body text-fg">{row.label}</td>
+                        <td className="py-1.5 text-right tabular-nums">{formatBytes(row.sources)}</td>
+                        <td className="py-1.5 text-right tabular-nums">{formatBytes(row.builds)}</td>
+                        <td className="py-1.5 text-right tabular-nums">{formatBytes(row.previous)}</td>
+                        <td className="py-1.5 text-right tabular-nums">{formatBytes(row.cache)}</td>
+                        <td className="py-1.5 text-right tabular-nums">{formatBytes(row.saves)}</td>
+                      </tr>
+                      <tr>
+                        <td colSpan={6} className="pb-3">
+                          <div className="flex flex-wrap justify-end gap-2">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              title={t("common.openFolder")}
+                              aria-label={t("common.openFolder")}
+                              onClick={() => void run({ type: "open", what: "project_folder", repo: row.repo })}
+                            >
+                              <FolderOpen /> {t("common.openFolder")}
+                            </Button>
+                            <Button size="sm" variant="ghost" disabled={busy || scanning || clearing !== null || row.previous === 0} onClick={() => void clear("previous", row.repo, previousKey)}>
+                              {clearing === previousKey ? <Spinner /> : <Trash2 />} {armed === previousKey ? t("legacy.confirmClearRollback") : clearing === previousKey ? t("settings.disk.resetting") : t("legacy.clearRollback")}
+                            </Button>
+                            <Button size="sm" variant="ghost" disabled={busy || scanning || clearing !== null || row.cache === 0} onClick={() => void clear("cache", row.repo, cacheKey)}>
+                              {clearing === cacheKey ? <Spinner /> : <Trash2 />} {armed === cacheKey ? t("legacy.confirmClearCache") : clearing === cacheKey ? t("settings.disk.resetting") : t("library.activity.clearCache")}
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    </Fragment>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+          )
+        )}
+      </Group>
+      <Group title={t("settings.disk.resetTitle")} description={t("settings.disk.resetHint")}>
+        <Row label={<span className="text-bad">{t("settings.disk.resetLabel")}</span>}>
+          <Button
+            size="sm"
+            variant={resetStep === 2 ? "danger-solid" : "danger"}
+            disabled={busy || resetting || resetStep === 1}
+            onClick={() => {
+              if (resetStep === 0) setResetStep(1)
+              else if (resetStep === 2) void reset()
+            }}
+          >
+            <Trash2 /> {resetting ? t("settings.disk.resetting") : resetLabel}
+          </Button>
+        </Row>
+      </Group>
+    </>
   )
 }
 

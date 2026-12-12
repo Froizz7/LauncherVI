@@ -43,13 +43,27 @@ const state = {
   graphics,
   overrides: new Map<string, Graphics>(),
   notes: new Map<string, string>(),
+  presets: new Map<string, string>(),
   warm: false,
+  bar: true,
+  hotkey: "F8",
   notice: params.get("notice") !== "0",
   skipUpdateWarning: false,
+  checkpointKeep: 0,
+  autoCheckpoint: false,
   agentAccess: false,
   controllerKeysOn: false,
   controllerBindings: {} as Record<string, number>,
   acknowledged: [] as ResponsibilityId[],
+}
+
+// The runtimes Vodka's own launcher installs beside `vodka.exe`, as the mock shows them.
+function mockVodkaRuntimes() {
+  return [
+    { id: "agility", name: "Direct3D 12 Agility SDK", detail: "Microsoft's Direct3D 12 runtime.", folder: "D3D12", status: "verified" as const, missing: [], mismatched: [] },
+    { id: "dlss", name: "NVIDIA DLSS", detail: "DLSS upscaling for GeForce RTX.", folder: "dlss", status: "installed" as const, missing: [], mismatched: ["nvngx_dlss.dll"] },
+    { id: "fsr", name: "AMD FidelityFX", detail: "FSR upscaling and frame generation.", folder: "fsr", status: "missing" as const, missing: ["amd_fidelityfx_dx12.dll"], mismatched: [] },
+  ]
 }
 
 function project(s: (typeof SAMPLE)[number], index: number): Project {
@@ -114,6 +128,8 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
     previous_build: installed && index === 4 ? "9a8b7c6d5e4f" : null,
     standalone: false,
     is_darner: false,
+    is_larp: index === 1,
+    engine: index === 1 ? "larp" : null,
     runnable: true,
     activity: installed ? { updated_ago: "Updated 2 days ago", pending: null, new_install: false, last_run: "Yesterday, 21:14" } : null,
     addons: [],
@@ -122,7 +138,7 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
       switches: null,
       script_options: null,
       script_state: { ray_tracing: false, probe_rays: false, hooks: false },
-      selected_preset: null,
+      selected_preset: state.presets.get(s.repo) ?? null,
       graphics: state.overrides.get(s.repo) ?? state.graphics,
       graphics_override: state.overrides.has(s.repo),
       external_console: null,
@@ -134,7 +150,7 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
 
 function snapshot(): Snapshot {
   return {
-    version: "2.5.1",
+    version: "3.0.3",
     locale: "en",
     notice_accepted: state.notice,
     mods: null,
@@ -156,7 +172,8 @@ function snapshot(): Snapshot {
       warm_pipelines: false,
       play_on_open: false,
       auto_play: false,
-      ingame_bar: true,
+      ingame_bar: state.bar,
+      overlay_hotkey: state.hotkey,
       launch_args: "",
       extra_env: "",
       graphics: state.graphics,
@@ -176,6 +193,8 @@ function snapshot(): Snapshot {
       backgrounds_dir: "C:\\Users\\you\\AppData\\Local\\Palmetto\\backgrounds",
       skip_update_warning: state.skipUpdateWarning,
       auto_update: false,
+      auto_checkpoint: state.autoCheckpoint,
+      checkpoint_keep: state.checkpointKeep,
       agent_access: state.agentAccess,
       developer: {
         on: false,
@@ -241,6 +260,11 @@ async function act(a: Action): Promise<unknown> {
     case "select":
       state.selected = a.repo
       break
+    case "apply_preset": {
+      const label = a.name === "__builtin_larp" ? "LarpCity" : a.name === "__builtin_victory_nvidia" ? "Vodka" : "Default"
+      state.presets.set(a.repo, label)
+      return label
+    }
     case "set_gpu_filter":
       state.gpu = a.value
       break
@@ -295,6 +319,8 @@ async function act(a: Action): Promise<unknown> {
         generated: null,
         repo: "mock/catalog",
         contribute: "https://github.com/Froizz7/Palmetto-Launcher",
+        portwatch: true,
+        categories: ["menus", "graphics", "fun"],
         runtimes: [
           { id: "victory", name: "VIctory", repos: [] },
           { id: "larp", name: "larp", repos: [] },
@@ -401,13 +427,6 @@ async function act(a: Action): Promise<unknown> {
       return { backup: null }
     case "save_picture":
       return null
-    case "activity_builds":
-      return {
-        builds: [
-          { id: "kelvaroq", name: "Kelvaroq", rank: 1, score: 92.4, status: "Playable", os: "windows", url: "https://activity.wtf/builds/kelvaroq", repo: { url: "https://github.com/stellarr-studio/kelvaroq", stars: 128, eventsLast7d: 3 }, benchmark: { avgFps: 54 }, vendors: ["nvidia"], summary: "Runs well.", updatedAt: "2026-12-10T12:00:00Z" },
-          { id: "belobug", name: "Belobug", rank: 2, score: 81, status: "Playable", os: "windows", url: "https://activity.wtf/builds/belobug", repo: { url: "https://github.com/Belobug/VIctory-Belobug-AMD", stars: 64, eventsLast7d: 1 }, benchmark: { avgFps: 42 }, vendors: ["amd"], summary: "Runs.", updatedAt: "2026-12-09T08:00:00Z" },
-        ],
-      }
     case "set_default_graphics":
       state.graphics = a.graphics
       break
@@ -420,6 +439,12 @@ async function act(a: Action): Promise<unknown> {
       break
     case "set_settings":
       if (a.patch.warm_before_play != null) state.warm = a.patch.warm_before_play
+      if (a.patch.ingame_bar != null) state.bar = a.patch.ingame_bar
+      if (a.patch.checkpoint_keep != null) state.checkpointKeep = a.patch.checkpoint_keep
+      if (a.patch.auto_checkpoint != null) state.autoCheckpoint = a.patch.auto_checkpoint
+      break
+    case "set_overlay_hotkey":
+      state.hotkey = a.hotkey
       break
     case "accept_notice":
       state.notice = true
@@ -471,6 +496,7 @@ async function act(a: Action): Promise<unknown> {
     case "update_custom":
     case "set_hidden":
     case "set_show_hidden":
+    case "set_build_engine":
       break
     case "replace_local_exe":
       return { path: "C:\\mock\\replaced.exe" }
@@ -490,6 +516,39 @@ async function act(a: Action): Promise<unknown> {
       }
     case "import_standalone_saves":
       return { path: "C:\\mock\\saves" }
+    case "read_vodka_config":
+      return {
+        path: "C:\\mock\\launcher-config.json",
+        exists: false,
+        settingsPath: "C:\\mock\\data\\profiles\\1\\7952987A\\settings.ini",
+        settingsExists: false,
+        config: { paths: {}, launch: {} },
+        rows: [
+          { key: "paths.gameDir", value: "" },
+          { key: "paths.larpExe", value: "" },
+          { key: "launch.console", value: "series-s" },
+          { key: "launch.perfOverlay", value: false },
+          { key: "launch.useMfgUnlocker", value: true },
+        ],
+        components: [
+          { id: "agility", name: "Direct3D 12 Agility SDK", detail: "Microsoft's Direct3D 12 runtime.", folder: "D3D12", found: true, directx: true },
+          { id: "dlss", name: "NVIDIA DLSS", detail: "DLSS upscaling for GeForce RTX.", folder: "dlss", found: true, directx: false },
+          { id: "fsr", name: "AMD FidelityFX", detail: "FSR upscaling and frame generation.", folder: "fsr", found: false, directx: false },
+        ],
+        runtimes: mockVodkaRuntimes(),
+      }
+    case "vodka_runtimes":
+      return mockVodkaRuntimes()
+    case "install_vodka_runtime":
+      return mockVodkaRuntimes().map((r) =>
+        !a.id || r.id === a.id ? { ...r, status: "verified" as const, missing: [], mismatched: [] } : r,
+      )
+    case "write_vodka_config":
+      return {
+        path: "C:\\mock\\launcher-config.json",
+        config: { paths: {}, launch: {} },
+        rows: [{ key: a.key, value: a.value }],
+      }
     case "project_files":
       return {
         root: `C:\\Games\\Builds\\${a.repo}`,
@@ -513,6 +572,9 @@ async function act(a: Action): Promise<unknown> {
         total_bytes: 9.4 * 1024 * MB,
         other_bytes: 0.2 * 1024 * MB,
         free_bytes: 212 * 1024 * MB,
+        checkpoints: { count: 6, automatic: 4, bytes: 0.3 * 1024 * MB },
+        updates: 0.1 * 1024 * MB,
+        settings: 24 * 1024,
         projects: [
           { slug: "Kelvaroq", repo: "stellarr-studio/kelvaroq", label: "Kelvaroq", sources: 0.6 * 1024 * MB, builds: 2.1 * 1024 * MB, previous: 1.9 * 1024 * MB, cache: 3.2 * 1024 * MB, saves: 14 * MB },
           { slug: "Belobug", repo: "Belobug/VIctory-Belobug-AMD", label: "Belobug", sources: 0.4 * 1024 * MB, builds: 0.9 * 1024 * MB, previous: 0, cache: 0, saves: 3 * MB },
@@ -522,6 +584,8 @@ async function act(a: Action): Promise<unknown> {
     }
     case "clear_cache":
     case "clear_previous":
+    case "prune_checkpoints":
+    case "reset_everything":
     case "set_external_console":
     case "reset_victory_settings":
     case "save_victory_settings":
@@ -529,6 +593,38 @@ async function act(a: Action): Promise<unknown> {
     case "clear_victory_cache":
     case "deploy_to_game_dir":
       break
+    case "bench_community":
+      return {
+        status: "ready",
+        fetching: false,
+        generated: "2026-12-01T10:00:00Z",
+        threshold: { early: 3, accounts: 40, pcs: 40 },
+        your_class: "NVIDIA GeForce RTX 4070",
+        matched: "model",
+        yours: 1,
+        classes: [
+          {
+            gpu: "NVIDIA GeForce RTX 4070",
+            rows: [
+              {
+                build: "dev",
+                yours: true,
+                cfg: { rt: true, up: "dlss", fg: true, run: "windows", os: "Windows 11" },
+                gpu: "NVIDIA GeForce RTX 4070",
+                n: 128,
+                pcs: 96,
+                level: "full",
+                fps: { med: 74.2, iqr: [66.1, 82.4], p1: 51.3, n: 128 },
+                hours: 12.4,
+                crashes_per_hour: 0.08,
+                mem: null,
+                tel: null,
+                kp: null,
+              },
+            ],
+          },
+        ],
+      }
     case "inspect_victory_home":
       return {
         root: "C:\\Users\\you\\AppData\\Local\\victory",
@@ -572,9 +668,26 @@ async function act(a: Action): Promise<unknown> {
     case "read_victory_log":
       return "Mock victory log content\nEverything looks clean."
     case "game_monitors":
-      return { monitors: [{ name: "\\\\.\\DISPLAY1", x: 0, y: 0, width: 2560, height: 1440, primary: true }], saved: null }
+      return {
+        monitors: [
+          { name: "\\\\.\\DISPLAY1", x: 0, y: 0, width: 2560, height: 1440, primary: true, hdr: true, peak_nits: 1000, sdr_nits: 200 },
+          { name: "\\\\.\\DISPLAY2", x: 2560, y: 0, width: 1920, height: 1080, primary: false, hdr: false, peak_nits: null, sdr_nits: null },
+        ],
+        saved: null,
+      }
     case "move_game_to_monitor":
       return { moved: true, saved: true }
+    case "read_larp_file":
+      return {
+        path: `C:\\Games\\larp\\${a.name}`,
+        text:
+          a.name === "menu_style.ini"
+            ? "style=classic\nsee=20\ncontrols=auto\nperf_overlay=0\npanel_scale=100\ncard_budget=8192\n"
+            : "frame_rate=60\nstream_budget=4000\n",
+        exists: true,
+      }
+    case "write_larp_file":
+      return { written: true }
     case "vice_mods": {
       const preset = {
         id: "smooth",

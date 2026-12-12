@@ -568,17 +568,17 @@ impl App {
         if matches!(kind, Kind::Play(_)) && self.saved.auto_checkpoint {
             // Best effort: a failed checkpoint is noted in the job, never stopping the game.
             if let Some(source) = crate::saves::save_folder(&project_data(&p.repo)) {
+                let root = workspace().join("checkpoints");
                 let stamp = crate::job_log::history_stamp(std::time::SystemTime::now());
-                let outcome = crate::saves::checkpoint(
-                    &workspace().join("checkpoints"),
-                    &format!("Auto {stamp}"),
-                    &source,
-                );
+                let outcome = crate::saves::checkpoint(&root, &format!("Auto {stamp}"), &source);
                 let line = match outcome {
                     Ok(path) => format!("Checkpoint saved to {}", path.display()),
                     Err(error) => format!("Could not save a checkpoint: {error}"),
                 };
                 job.lock().unwrap().log.push(line);
+                if self.saved.checkpoint_keep > 0 {
+                    let _ = crate::saves::prune_automatic(&root, self.saved.checkpoint_keep);
+                }
             }
         }
         let settings = self.saved.project_launch.get(&project_key(&p.repo));
@@ -609,7 +609,6 @@ impl App {
             pipelines: self.saved.warm_pipelines,
             ingame_bar: false,
             bar_scale: self.saved.bar_scale,
-            bar_offset: self.saved.bar_offset,
             safe_launch: matches!(kind, Kind::Play(_))
                 && std::mem::take(&mut self.pending_safe_launch),
             vicemods_preset: matches!(kind, Kind::Play(_))
@@ -653,6 +652,7 @@ impl App {
         let (ctx, repos) = (ctx.clone(), self.repos.clone());
         let installed_cache = self.installed_cache.clone();
         let system = self.system.lock().unwrap().clone();
+        let checkpoint_keep = self.saved.checkpoint_keep;
         let preset = settings
             .and_then(|settings| settings.selected_preset.as_deref())
             .map(|name| recorded_preset(&self.saved.launch_presets, name));
@@ -667,7 +667,7 @@ impl App {
         std::thread::spawn(move || {
             let r = match &kind {
                 Kind::Install => {
-                    let r = install(&job, &ctx, &p, updating, &mut launch);
+                    let r = install(&job, &ctx, &p, updating, &mut launch, checkpoint_keep);
                     follow_reshade(&job, &p);
                     r
                 }
@@ -682,7 +682,7 @@ impl App {
                 Kind::Fix => fix_known_problems(&job, &ctx, &p, &mut launch),
                 Kind::ClearCache => clear_shader_cache_job(&job, &ctx, &p, &mut launch),
                 Kind::Rollback => {
-                    let r = rollback(&job, &ctx, &p, launch.save_protection);
+                    let r = rollback(&job, &ctx, &p, launch.save_protection, checkpoint_keep);
                     follow_reshade(&job, &p);
                     r
                 }

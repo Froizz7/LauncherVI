@@ -72,7 +72,7 @@
   "Moved: projects are in the new folder": "Movidos: los proyectos están en la nueva carpeta",
   "That is not a branch name.": "Ese no es un nombre de rama válido.",
   "Wait for the current job to finish.": "Espera a que termine la tarea actual.",
-  "Wait for the current job to finish first.": "Espera primero a que termine la tarea actual.",
+  "Close the game and wait for the current job to finish before updating Palmetto Launcher. Nothing was changed.": "Cierra el juego y espera a que termine la tarea actual antes de actualizar Palmetto Launcher. No se cambió nada.",
   "Wait until the current job finishes.": "Espera hasta que termine la tarea actual.",
   "Could not apply the launch preset: {error}": "No se pudo aplicar el preajuste de inicio: {error}",
   "The drive with your game files is not connected. Plug it in and press Play again.": "La unidad con los archivos de tu juego no está conectada. Conéctala y pulsa Jugar de nuevo.",
@@ -379,5 +379,9 @@
   "No saves were found in that folder.": "No se encontraron partidas en esa carpeta.",
   "Could not copy the saves: {error}": "No se pudieron copiar las partidas: {error}",
   "Could not rename the slot: {error}": "No se pudo renombrar la ranura: {error}",
-  "This slot is damaged.": "Esta ranura está dañada."
+  "This slot is damaged.": "Esta ranura está dañada.",
+  "Wait for the current job to finish first.": "Espera primero a que termine la tarea actual.",
+  "Close the game and wait for the current job to finish first.": "Cierra el juego y espera primero a que termine la tarea actual.",
+  "Could not remove the old checkpoints: {error}": "No se pudieron eliminar los puntos de control antiguos: {error}",
+  "Some folders could not be removed: {list}": "No se pudieron eliminar algunas carpetas: {list}"
 }

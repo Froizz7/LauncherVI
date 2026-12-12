@@ -1,6 +1,6 @@
 import { convertFileSrc } from "@tauri-apps/api/core"
-import { Check, CheckCircle2, Eye, FolderOpen, Gamepad2, PanelLeftClose, PanelLeftOpen, Play, Plus, Radiation, RefreshCw, Search, SlidersHorizontal, Sparkles, Star, Trash2 } from "lucide-react"
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react"
+import { Check, FolderOpen, Gamepad2, PanelLeftClose, PanelLeftOpen, Play, Plus, RefreshCw, Search, ShieldCheck, Trash2, X } from "lucide-react"
+import { Suspense, Fragment, lazy, useCallback, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import { avatarUrl, githubAvatarUrl, ProjectAvatar } from "@/components/art/project-avatar"
 import { GitHubIcon, SmoothBackdrop } from "@/components/art/smooth-backdrop"
@@ -8,33 +8,42 @@ import { JobCard } from "@/components/shell/job-card"
 import { WindowControls } from "@/components/shell/window-controls"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu"
+import {
+  RightClickMenu,
+  RightClickMenuContent,
+  RightClickMenuItem,
+  RightClickMenuSeparator,
+  RightClickMenuTrigger,
+} from "@/components/ui/menu"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
-import { MoreMenu } from "@/features/library/hero"
 import { GalleryView } from "@/features/gallery/gallery-view"
 import { PortwatchView } from "@/features/portwatch/portwatch-view"
-import { PrimaryAction, startPlay } from "@/features/library/primary-action"
-import { UpdateButton } from "@/features/library/update-button"
-import { ProjectTabs } from "@/features/library/project-tabs"
-import { hasVersions } from "@/features/library/versions-list"
+import { startPlay } from "@/features/library/primary-action"
+import { RunnerLaunch } from "./runner-launch"
 import { LauncherUpdate } from "@/features/shared/launcher-update"
 import { act, openUrl, pickFile } from "@/lib/api"
 import { useBackdrop } from "@/lib/backdrops"
-import { assess, hardwareFitScore, sortProjects, withSpec } from "@/lib/compat"
-import { formatBytes, fps } from "@/lib/format"
+import { formatBytes } from "@/lib/format"
 import { useGamepadNavigation } from "@/lib/gamepad"
-import { useT } from "@/i18n"
-import { sortLabel, stageLabel } from "@/lib/labels"
+import { type Key, useT } from "@/i18n"
 import { allProjects, run, useAlias, useSelected, useStore } from "@/lib/store"
 import type { CatalogView, Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-type SimplePage = "home" | "builds" | "mods" | "ports" | "gallery" | "settings"
-type SimpleFilter = "all" | "installed" | "fit" | "custom"
+type SimplePage = "builds" | "mods" | "ports" | "gallery" | "settings"
+
+type BuildFilter = "all" | "installed"
+
+const matchesBuildQuery = (name: string, summary: string, query: string) => {
+  const q = query.trim().toLowerCase()
+  if (!q) return true
+  return name.toLowerCase().includes(q) || summary.toLowerCase().includes(q)
+}
+
+const matchesBuildFilter = (p: Project, filter: BuildFilter) => filter === "all" || p.installed
 
 const SettingsView = lazy(() => import("@/features/settings/settings-view").then((m) => ({ default: m.SettingsView })))
-type SimpleGpu = "all" | "nvidia" | "amd" | "intel"
 
 export function SimpleShell() {
   const snap = useStore((s) => s.snap)!
@@ -44,16 +53,11 @@ export function SimpleShell() {
   const alias = useAlias()
   const customBgUrls = useMemo(() => snap.backgrounds.map((p) => convertFileSrc(p)), [snap.backgrounds])
   const backdrop = useBackdrop(customBgUrls)
-  const [page, setPage] = useState<SimplePage>("home")
-  const [query, setQuery] = useState("")
-  const [filterMode, setFilterMode] = useState<SimpleFilter>("all")
-  const [gpuFilter, setGpuFilter] = useState<SimpleGpu>("all")
+  const [page, setPage] = useState<SimplePage>("builds")
   const [folded, setFolded] = useState(false)
+  const [buildQuery, setBuildQuery] = useState("")
+  const [buildFilter, setBuildFilter] = useState<BuildFilter>("all")
   const selected = useSelected()
-  const sortIdx = snap.settings.list_sort ?? 0
-  const system = useMemo(() => withSpec(snap.system, snap.settings), [snap.system, snap.settings])
-  const setSortIdx = (sort: number) =>
-    void run({ type: "set_list_options", show_nuked: snap.settings.show_nuked, sort, tier: snap.settings.list_tier ?? 0 })
 
   const all = useMemo(
     () =>
@@ -63,61 +67,33 @@ export function SimpleShell() {
     [snap],
   )
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    const items = all.filter((p) => {
-      if (filterMode === "installed" && !p.installed) return false
-      if (filterMode === "custom" && !p.custom) return false
-      if (filterMode === "fit") {
-        const lvl = assess(p, system).level
-        if (lvl !== "good" && lvl !== "close") return false
-      }
-      if (gpuFilter !== "all" && !p.gpu.some((g) => g.toLowerCase().includes(gpuFilter))) return false
-      if (!q) return true
-      return alias(p).name.toLowerCase().includes(q) || p.repo.toLowerCase().includes(q)
-    })
-    const ordered = sortIdx === 0
-      ? items
-      : sortProjects(items, sortIdx)
-    return [...ordered].sort((a, b) => {
-      const favDiff = Number(b.favorite) - Number(a.favorite)
-      if (favDiff !== 0) return favDiff
-      const watchDiff = Number(b.watched) - Number(a.watched)
-      if (watchDiff !== 0) return watchDiff
-      return sortIdx === 0 ? Number(b.installed) - Number(a.installed) : 0
-    })
-  }, [all, alias, filterMode, gpuFilter, query, sortIdx, system])
+  const active = selected ?? all[0] ?? null
 
-  const active = selected ?? filtered[0] ?? null
-  const activeFit = active ? assess(active, system) : null
-  const activeScore = activeFit ? hardwareFitScore(activeFit) : null
-  const fitVerdict = (fit: ReturnType<typeof assess>) =>
-    fit.gpu.level === "concern"
-      ? t("library.badges.mismatch")
-      : fit.level === "close" || fit.level === "concern"
-        ? t("library.badges.limits")
-        : t("library.badges.match")
-  const scoreTip = (fit: ReturnType<typeof assess>, score: number) =>
-    `${t("library.badges.fit")} ${score} · ${fitVerdict(fit)}\n${t("library.badges.scoreGuide")}`
+  const filtered = useMemo(() => {
+    const rows = all.filter(
+      (p) => matchesBuildFilter(p, buildFilter) && matchesBuildQuery(alias(p).name, p.summary ?? "", buildQuery),
+    )
+    // Installed builds sit on top so the one you play is never buried; the rest keep the list's order.
+    return [...rows].sort((a, b) => Number(b.installed) - Number(a.installed))
+  }, [all, alias, buildFilter, buildQuery])
+
   const bgSrc = backdrop.src
   const bgPos = customBgUrls.length > 0 ? "50% 50%" : `${backdrop.anchor * 100}% ${backdrop.ty * 100}%`
   const hasUpdateNotice = snap.updater.state === "available" || snap.updater.state === "downloaded"
-  const filterActive = filterMode !== "all" || gpuFilter !== "all" || sortIdx !== 0
-  const stage = active ? stageLabel(active.listing.stage, t) : null
 
   const padName = useGamepadNavigation({
     onBack: () => {
       const store = useStore.getState()
       if (store.dialog) {
         store.open(null)
-      } else if (page !== "home") {
-        setPage("home")
+      } else if (page !== "builds") {
+        setPage("builds")
       }
     },
     onShoulder: (dir) => {
       // An open dialog keeps LB/RB for itself (its tabs), not the page behind it.
       if (useStore.getState().dialog) return
-      const pages: SimplePage[] = ["home", "builds", "mods", "ports", ...(snap.screenshots.length > 0 ? (["gallery"] as const) : []), "settings"]
+      const pages: SimplePage[] = ["builds", "mods", "ports", ...(snap.screenshots.length > 0 ? (["gallery"] as const) : []), "settings"]
       const idx = pages.indexOf(page)
       setPage(pages[(idx + dir + pages.length) % pages.length])
     },
@@ -135,7 +111,7 @@ export function SimpleShell() {
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[#0e0e11] text-fg select-none">
-      {page !== "settings" && (
+      {page !== "settings" ? (
         <aside className={cn("flex shrink-0 flex-col border-r border-white/8 bg-[#121215] transition-[width] duration-150", folded ? "w-[74px]" : "w-[268px]")}>
           <div className="flex h-14 items-center justify-between px-4" data-tauri-drag-region>
             {!folded ? (
@@ -152,134 +128,126 @@ export function SimpleShell() {
             )}
           </div>
 
-          {!folded && (
-            <div className="px-3 pb-2">
-              <div className="flex items-center gap-1.5">
-                <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-fg-3" />
+          <div className="flex-1 space-y-1 overflow-y-auto px-2 py-1">
+            {!folded && (
+              <>
+                <div className="relative px-0.5 pb-1.5">
+                  <Search className="pointer-events-none absolute top-2 left-2.5 size-3.5 text-fg-3" />
                   <Input
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder={t("legacy.filterPlaceholder")}
-                    className="h-9 border-white/10 bg-white/[0.04] pl-9 text-[13px]"
+                    value={buildQuery}
+                    onChange={(e) => setBuildQuery(e.target.value)}
+                    placeholder={t("shell.launch.searchBuilds")}
+                    aria-label={t("shell.launch.searchBuilds")}
+                    className="h-8 border-white/10 bg-white/[0.04] pl-8 text-caption"
                   />
-                </div>
-                <Menu>
-                  <MenuTrigger asChild>
+                  {buildQuery && (
                     <button
                       type="button"
-                      title={t("shell.filter.sort")}
+                      onClick={() => setBuildQuery("")}
+                      title={t("shell.list.clearSearch")}
+                      className="absolute top-1.5 right-1.5 grid size-5 cursor-pointer place-items-center rounded text-fg-3 hover:text-white"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  )}
+                </div>
+                <div className="flex gap-1 px-0.5 pb-1.5 text-[11px]">
+                  {(
+                    [
+                      ["all", t("shell.launch.filter.all")],
+                      ["installed", t("shell.launch.filter.installed")],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setBuildFilter(id)}
                       className={cn(
-                        "grid size-9 shrink-0 cursor-pointer place-items-center rounded-md border transition-colors",
-                        filterActive ? "border-accent/50 bg-accent/20 text-accent-fg" : "border-white/10 bg-white/[0.04] text-fg-3 hover:text-white",
+                        "flex-1 cursor-pointer rounded-md border px-2 py-1 font-medium transition-colors",
+                        buildFilter === id
+                          ? "border-accent/50 bg-accent/20 text-white"
+                          : "border-white/10 bg-white/[0.03] text-fg-3 hover:text-white",
                       )}
                     >
-                      <SlidersHorizontal className="size-4" />
+                      {label}
                     </button>
-                  </MenuTrigger>
-                  <MenuContent align="end" className="w-60">
-                    <p className="px-2.5 py-1 text-[11px] font-semibold tracking-wider text-fg-3 uppercase">{t("legacy.filterLabel")}</p>
-                    {([
-                      ["all", t("legacy.allTab")],
-                      ["installed", t("legacy.installedTab")],
-                      ["fit", t("legacy.fitsPcTab")],
-                      ["custom", t("legacy.customTab")],
-                    ] as const).map(([id, label]) => (
-                      <MenuItem key={id} onSelect={() => setFilterMode(id)}>
-                        <Check className={cn("size-3.5", filterMode === id ? "opacity-100 text-accent-fg" : "opacity-0")} />
-                        {label}
-                      </MenuItem>
-                    ))}
-                    <MenuSeparator />
-                    <p className="px-2.5 py-1 text-[11px] font-semibold tracking-wider text-fg-3 uppercase">GPU</p>
-                    {([
-                      ["all", t("legacy.allGpu")],
-                      ["nvidia", "NVIDIA"],
-                      ["amd", "AMD"],
-                      ["intel", "Intel"],
-                    ] as const).map(([id, label]) => (
-                      <MenuItem key={id} onSelect={() => setGpuFilter(id)}>
-                        <Check className={cn("size-3.5", gpuFilter === id ? "opacity-100 text-accent-fg" : "opacity-0")} />
-                        {label}
-                      </MenuItem>
-                    ))}
-                    <MenuSeparator />
-                    <p className="px-2.5 py-1 text-[11px] font-semibold tracking-wider text-fg-3 uppercase">{t("shell.filter.sort")}</p>
-                    {[0, 1, 2, 3, 4, 5, 6].map((idx) => (
-                      <MenuItem key={idx} onSelect={() => setSortIdx(idx)}>
-                        <Check className={cn("size-3.5", sortIdx === idx ? "opacity-100 text-accent-fg" : "opacity-0")} />
-                        {sortLabel(idx, t)}
-                      </MenuItem>
-                    ))}
-                    <MenuSeparator />
-                    <MenuItem
-                      onSelect={() =>
-                        void run({
-                          type: "set_list_options",
-                          show_nuked: !snap.settings.show_nuked,
-                          sort: sortIdx,
-                          tier: snap.settings.list_tier ?? 0,
-                        })
-                      }
-                    >
-                      <Check className={cn("size-3.5", snap.settings.show_nuked ? "opacity-100 text-accent-fg" : "opacity-0")} />
-                      <Radiation className="size-3.5 text-fg-3" />
-                      {t("shell.filter.showTakenDown")}
-                    </MenuItem>
-                    <MenuItem onSelect={() => void run({ type: "set_show_hidden", value: !snap.settings.show_hidden })}>
-                      <Check className={cn("size-3.5", snap.settings.show_hidden ? "opacity-100 text-accent-fg" : "opacity-0")} />
-                      {t("legacy.showHiddenLabel")}
-                    </MenuItem>
-                  </MenuContent>
-                </Menu>
-              </div>
-              <p className="mt-3 px-1 text-[11px] font-semibold tracking-wider text-fg-3 uppercase">
-                {filterMode === "installed" ? t("legacy.installedTab") : filterMode === "fit" ? t("legacy.fitsPcTab") : filterMode === "custom" ? t("legacy.customTab") : t("legacy.allTab")} ({filtered.length})
-              </p>
-            </div>
-          )}
-
-          <div className="flex-1 space-y-1 overflow-y-auto px-2 py-1">
-            {filtered.map((p, idx) => {
-              const isSel = active?.repo === p.repo && page === "builds"
-              const f = fps(p)
-              const showCatalogDivider = idx > 0 && filtered[idx - 1].installed && !p.installed
+                  ))}
+                </div>
+                <p className="px-2.5 pb-1 text-[11px] font-semibold tracking-wider text-fg-3 uppercase">{t("shell.nav.builds")}</p>
+              </>
+            )}
+            {filtered.map((p, i) => {
+              const on = active?.repo === p.repo
+              const busy = snap.job.running
+              const canPlay = p.installed && p.runnable && !busy
+              // A hairline between the installed builds and the rest (the list sorts installed first).
+              const divider = p.installed && filtered[i + 1] && !filtered[i + 1].installed
               return (
-                <div key={p.repo}>
-                  {showCatalogDivider && <div className="mx-2 my-2 border-t border-white/12" />}
-                  <button
-                    type="button"
-                    title={alias(p).name}
-                    onClick={() => {
-                      void run({ type: "select", repo: p.repo })
-                      setPage("builds")
-                    }}
-                    className={cn(
-                      "flex w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors",
-                      folded && "justify-center px-0",
-                      isSel ? "bg-white/12 text-white" : "text-fg-2 hover:bg-white/[0.06] hover:text-white",
-                    )}
-                  >
-                    <ProjectAvatar project={p} owner={alias(p).owner} size={32} />
-                    {!folded && (
-                      <>
+                <Fragment key={p.repo}>
+                <RightClickMenu>
+                  <RightClickMenuTrigger asChild>
+                    <button
+                      type="button"
+                      title={alias(p).name}
+                      onClick={() => void run({ type: "select", repo: p.repo })}
+                      onContextMenu={() => void run({ type: "select", repo: p.repo })}
+                      className={cn(
+                        "flex w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors",
+                        folded && "justify-center px-0",
+                        on ? "bg-white/12 text-white" : "text-fg-2 hover:bg-white/[0.06] hover:text-white",
+                      )}
+                    >
+                      <span className="relative shrink-0">
+                        <ProjectAvatar project={p} owner={alias(p).owner} size={32} />
+                        <span
+                          className={cn(
+                            "absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-[#121215]",
+                            p.update ? "bg-warn" : p.installed ? "bg-ok" : "bg-fg-4",
+                          )}
+                        />
+                      </span>
+                      {!folded && (
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-[14px] font-medium leading-tight">{alias(p).name}</p>
                           <p className="mt-0.5 truncate text-[12px] text-fg-3">
-                            {f != null ? `${f} fps` : "—"}
-                            {p.gpu.length ? ` · ${p.gpu.join("/")}` : ""}
-                            {p.listing.mirror ? ` · ${t("shell.row.mirror")}` : ""}
+                            {p.update
+                              ? t("shell.launch.updateAvailable")
+                              : p.installed
+                                ? t("shell.launch.installed")
+                                : t("shell.launch.notInstalled")}
                           </p>
                         </div>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          {p.favorite && <Star className="size-3.5 fill-amber-400 text-amber-400" />}
-                          {!p.favorite && p.watched && <Eye className="size-3.5 text-fg-3" />}
-                          {p.installed && <span className="size-2 rounded-full bg-ok" />}
-                        </div>
-                      </>
+                      )}
+                      {!folded && on && <Check className="size-4 shrink-0 text-accent-fg" />}
+                    </button>
+                  </RightClickMenuTrigger>
+                  <RightClickMenuContent>
+                    <RightClickMenuItem disabled={!canPlay} onSelect={() => void startPlay(p.repo)}>
+                      <Play /> {t("shell.footer.play")}
+                    </RightClickMenuItem>
+                    <RightClickMenuItem disabled={!canPlay} onSelect={() => void startPlay(p.repo, { safe: true })}>
+                      <ShieldCheck /> {t("shell.footer.safeLaunch")}
+                    </RightClickMenuItem>
+                    <RightClickMenuSeparator />
+                    <RightClickMenuItem
+                      tone="danger"
+                      disabled={!p.installed}
+                      onSelect={() => void run({ type: "uninstall", repo: p.repo })}
+                    >
+                      <Trash2 /> {t("shell.bulk.action.uninstall")}
+                    </RightClickMenuItem>
+                    {(p.kind === "local" || p.kind === "local_src") && (
+                      <RightClickMenuItem
+                        tone="danger"
+                        onSelect={() => void run({ type: "remove_custom", repo: p.repo })}
+                      >
+                        <Trash2 /> {t("shell.launch.deleteLocal")}
+                      </RightClickMenuItem>
                     )}
-                  </button>
-                </div>
+                  </RightClickMenuContent>
+                </RightClickMenu>
+                  {divider && <div className="mx-1.5 my-1.5 border-t border-white/10" />}
+                </Fragment>
               )
             })}
           </div>
@@ -312,7 +280,7 @@ export function SimpleShell() {
             </p>
           )}
         </aside>
-      )}
+      ) : null}
 
       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
         <div data-tauri-drag-region className="drag absolute inset-x-0 top-0 z-40 flex h-7 justify-end">
@@ -326,13 +294,6 @@ export function SimpleShell() {
           )}
         >
           <nav className="no-drag flex items-center gap-8 text-[13px] font-semibold tracking-[0.08em] uppercase">
-            <button
-              type="button"
-              onClick={() => setPage("home")}
-              className={cn("cursor-pointer transition-colors", page === "home" ? "text-white" : "text-white/55 hover:text-white/85")}
-            >
-              {t("shell.nav.home")}
-            </button>
             <button
               type="button"
               onClick={() => setPage("builds")}
@@ -374,126 +335,13 @@ export function SimpleShell() {
           </nav>
         </header>
 
-        {page === "home" ? (
-          <HomePage project={active} backdropSrc={bgSrc} backdropPos={bgPos} onOpenBuilds={() => setPage("builds")} screenshot={screenshot} />
-        ) : page === "builds" ? (
-          <div className="relative flex-1 overflow-y-auto">
-            <div className="relative flex min-h-[78vh] w-full flex-col justify-end overflow-hidden">
-              <SmoothBackdrop src={bgSrc} objectPosition={bgPos} />
-              {/* Edge vignette only behind text/bottom seam — keeps the artwork crisp with zero blur */}
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#0e0e11] via-[#0e0e11]/65 to-transparent" />
-              <div
-                className="pointer-events-none absolute inset-0"
-                style={{ background: "radial-gradient(62% 72% at 14% 88%, rgb(14 14 17 / 0.82) 0%, rgb(14 14 17 / 0.25) 55%, transparent 100%)" }}
-              />
-
-              {active && (
-                <div className="relative z-10 max-w-2xl px-11 pt-28 pb-12">
-                  <div className="flex items-center gap-4">
-                    <ProjectAvatar project={active} owner={alias(active).owner} size={52} />
-                    <div className="min-w-0">
-                      <h1 className="font-display text-[44px] font-bold leading-none tracking-[-0.025em] text-white">
-                        {alias(active).name}
-                      </h1>
-                      {active.version && !screenshot && (
-                        <span className="mt-2 inline-block rounded bg-white/12 px-2 py-0.5 font-mono text-[12px] text-white/85">
-                          {active.version}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-white/85">
-                    {screenshot ? t("legacy.descriptionHidden") : active.summary}
-                  </p>
-                  <div className="mt-6 flex flex-wrap items-center gap-3">
-                    <PrimaryAction project={active} />
-                    <MoreMenu project={active} />
-                    {!snap.files.chosen && !all.some((p) => p.installed) && !screenshot && (
-                      <Button size="md" variant="secondary" onClick={() => open({ kind: "quickSetup" })}>
-                        <Sparkles /> {t("shell.simple.quickSetup")}
-                      </Button>
-                    )}
-                    {hasVersions(active) && (
-                      <Button
-                        size="md"
-                        variant="secondary"
-                        onClick={() => {
-                          useStore.getState().setTab("changes")
-                          document.getElementById("simple-project-tabs")?.scrollIntoView({ behavior: "smooth" })
-                        }}
-                      >
-                        {t("shell.simple.versions")}
-                      </Button>
-                    )}
-                  </div>
-                  <div className="mt-3.5 flex items-center gap-2 text-[13px] text-white/80">
-                    {active.installed ? (
-                      <>
-                        <CheckCircle2 className="size-4 text-ok" />
-                        <span>{t("legacy.installed")}</span>
-                      </>
-                    ) : (
-                      <span>{t("library.details.notYet")}</span>
-                    )}
-                    {active.favorite && (
-                      <>
-                        <span className="text-white/40">·</span>
-                        <span className="inline-flex items-center gap-1 text-amber-300">
-                          <Star className="size-3.5 fill-current" /> {t("shell.simple.favorite")}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                  <div className="mt-6 flex flex-wrap gap-9 border-t border-white/15 pt-4 text-[13px]">
-                    <div>
-                      <p className="text-[19px] font-semibold text-white">{active.fps != null ? `${fps(active)} fps` : "—"}</p>
-                      <p className="text-white/60">{t("library.hero.average")}</p>
-                    </div>
-                    <div>
-                      <p className="text-[19px] font-semibold text-white">{active.render != null ? `${Math.round(active.render * 100)}%` : "—"}</p>
-                      <p className="text-white/60">{t("library.hero.accuracy")}</p>
-                    </div>
-                    {stage && (
-                      <div>
-                        <p className="text-[19px] font-semibold text-white">{stage}</p>
-                        <p className="text-white/60">{t("legacy.statProgress")}</p>
-                      </div>
-                    )}
-                    {active.gpu.length > 0 && (
-                      <div>
-                        <p className="text-[19px] font-semibold text-white">{active.gpu.join(", ")}</p>
-                        <p className="text-white/60">{t("library.hero.madeFor")}</p>
-                      </div>
-                    )}
-                    {active.personal_fps != null && (
-                      <div>
-                        <p className="text-[19px] font-semibold text-white">{active.personal_fps.toFixed(1)} fps</p>
-                        <p className="text-white/60">{t("legacy.personalFpsLabel")}</p>
-                      </div>
-                    )}
-                    {activeScore != null && activeFit && (
-                      <div title={scoreTip(activeFit, activeScore)}>
-                        <p
-                          className={cn(
-                            "text-[19px] font-semibold tabular-nums",
-                            activeFit.level === "concern" ? "text-bad" : activeFit.level === "close" ? "text-warn" : activeFit.level === "good" ? "text-ok" : "text-white",
-                          )}
-                        >
-                          {activeScore}
-                        </p>
-                        <p className="text-white/60">{t("library.badges.fit")}</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
+        {page === "builds" ? (
+          <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+            <SmoothBackdrop src={bgSrc} objectPosition={bgPos} />
+            <div className="pointer-events-none absolute inset-0 bg-[#0e0e11]/72" />
+            <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+              <RunnerLaunch project={active} />
             </div>
-
-            {active && (
-              <div id="simple-project-tabs" className="bg-[#0e0e11] pt-6">
-                <ProjectTabs project={active} />
-              </div>
-            )}
           </div>
         ) : page === "mods" ? (
           <ModsPage />
@@ -531,109 +379,25 @@ export function SimpleShell() {
   )
 }
 
-/** Play and Update in one pinned row on Home, whatever the build's state. */
-function QuickPlay({ project: p }: { project: Project }) {
-  const snap = useStore((s) => s.snap)!
-  const t = useT()
-  const busy = snap.job.running || !!p.build_job?.running
-  const button =
-    "inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40"
-  return (
-    <div className="flex flex-wrap items-center gap-3">
-      <button
-        type="button"
-        className={cn(button, "bg-accent text-white hover:bg-accent-hover")}
-        disabled={!p.installed || busy || !p.runnable}
-        onClick={() => void startPlay(p.repo)}
-      >
-        <Play className="size-[18px] fill-current" /> {t("common.play")}
-      </button>
-      {p.update && (
-        <UpdateButton
-          repo={p.repo}
-          className={cn(button, "bg-white/10 text-white hover:bg-white/15")}
-          disabled={!p.installed || busy}
-        >
-          <RefreshCw className="size-[18px]" /> {t("common.update")}
-        </UpdateButton>
-      )}
-    </div>
-  )
+/** PortWatch's category key, in the player's language. */
+function categoryLabel(t: (k: Key) => string, kind: string): string {
+  switch (kind) {
+    case "menus":
+      return t("mods.categoryMenus")
+    case "multiplayer":
+      return t("mods.categoryMultiplayer")
+    case "hooks":
+      return t("mods.categoryHooks")
+    case "graphics":
+      return t("mods.categoryGraphics")
+    case "fixes":
+      return t("mods.categoryFixes")
+    case "fun":
+      return t("mods.categoryFun")
+    default:
+      return t("mods.categoryOther")
+  }
 }
-
-/** Home: the selected build and its Quick Play, the first thing the window shows. */
-function HomePage({
-  project: p,
-  backdropSrc,
-  backdropPos,
-  onOpenBuilds,
-  screenshot,
-}: {
-  project: Project | null
-  backdropSrc: string
-  backdropPos: string
-  onOpenBuilds(): void
-  screenshot: boolean
-}) {
-  const t = useT()
-  const alias = useAlias()
-  return (
-    <div className="relative flex-1 overflow-y-auto bg-[#0e0e11]">
-      <div className="relative flex min-h-full flex-col overflow-hidden">
-        <SmoothBackdrop src={backdropSrc} objectPosition={backdropPos} />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0e0e11] via-[#0e0e11]/70 to-[#0e0e11]/25" />
-        <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-5 px-10 py-16">
-          <p className="text-[12px] font-semibold tracking-[0.24em] text-white/55 uppercase">{t("shell.nav.home")}</p>
-          {p && (
-            <section className="rounded-2xl border border-white/12 bg-black/55 p-8 backdrop-blur-md">
-              <div className="flex items-center gap-4">
-                <ProjectAvatar project={p} owner={alias(p).owner} size={64} />
-                <div className="min-w-0 flex-1">
-                  <h1 className="truncate font-display text-4xl font-bold tracking-[-0.02em] text-white">{alias(p).name}</h1>
-                  <p className="mt-0.5 truncate text-[13px] text-white/60">
-                    {p.gpu.length ? p.gpu.join(" / ") : "—"}
-                    {p.version ? ` · ${p.version}` : ""}
-                  </p>
-                </div>
-                <span className={cn("size-2.5 shrink-0 rounded-full", p.installed ? "bg-ok" : "bg-white/25")} />
-              </div>
-              <p className="mt-4 line-clamp-2 text-[14px] leading-relaxed text-white/80">
-                {screenshot ? t("legacy.descriptionHidden") : p.summary}
-              </p>
-              {!screenshot && (
-                <div className="mt-7">
-                  <p className="mb-2.5 text-[11px] font-semibold tracking-[0.18em] text-white/50 uppercase">{t("shell.simple.quickPlay")}</p>
-                  <QuickPlay project={p} />
-                </div>
-              )}
-              <div className="mt-7 grid grid-cols-3 gap-4 border-t border-white/10 pt-5">
-                <div>
-                  <p className="text-[19px] font-semibold text-white">{fps(p) != null ? `${fps(p)} fps` : "—"}</p>
-                  <p className="text-[12px] text-white/50">{t("library.hero.average")}</p>
-                </div>
-                <div>
-                  <p className="text-[19px] font-semibold text-white">{p.render != null ? `${Math.round(p.render * 100)}%` : "—"}</p>
-                  <p className="text-[12px] text-white/50">{t("library.hero.accuracy")}</p>
-                </div>
-                <div>
-                  <p className="text-[19px] font-semibold text-white">{stageLabel(p.listing.stage, t)}</p>
-                  <p className="text-[12px] text-white/50">{t("legacy.statProgress")}</p>
-                </div>
-              </div>
-              <div className="mt-6">
-                <Button size="sm" variant="secondary" onClick={onOpenBuilds}>
-                  {t("shell.nav.builds")}
-                </Button>
-              </div>
-            </section>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-const TOOL_KINDS = ["tool", "utility", "menu", "framework", "script"]
 
 const githubOwner = (url: string) => {
   try {
@@ -650,18 +414,20 @@ function ModsPage() {
   const t = useT()
   const [catalog, setCatalog] = useState<CatalogView | null>(null)
   const [modQuery, setModQuery] = useState("")
-  const [modFilter, setModFilter] = useState<"all" | "vil" | "portwatch" | "tool">("all")
+  const [modFilter, setModFilter] = useState<string>("all")
   const selectedRepo = useStore((s) => s.snap?.selected ?? null)
   const selectedProject = useMemo(
     () => (selectedRepo ? allProjects(snap).find((p) => p.repo === selectedRepo) ?? null : null),
     [snap, selectedRepo],
   )
   const activeRuntime =
-    selectedProject?.is_larp || selectedProject?.engine === "larp"
-      ? "larp"
-      : selectedProject?.is_darner || selectedProject?.engine === "darner"
-        ? "darner"
-        : "victory"
+    selectedProject?.engine === "vodka" || selectedProject?.launch.selected_preset === "Vodka"
+      ? selectedProject.repo
+      : selectedProject?.is_larp || selectedProject?.engine === "larp"
+        ? "larp"
+        : selectedProject?.is_darner || selectedProject?.engine === "darner"
+          ? "darner"
+          : "victory"
   const modsView = snap.settings.mods
 
   const loadCatalog = useCallback(async (refresh: boolean) => {
@@ -687,9 +453,7 @@ function ModsPage() {
     const list = catalog?.mods ?? []
     const q = modQuery.trim().toLowerCase()
     return list.filter((m) => {
-      if (modFilter === "vil" && m.catalog !== "vil") return false
-      if (modFilter === "portwatch" && m.catalog !== "portwatch") return false
-      if (modFilter === "tool" && !TOOL_KINDS.includes(m.kind)) return false
+      if (modFilter !== "all" && m.kind !== modFilter) return false
       if (!q) return true
       return (
         m.name.toLowerCase().includes(q) ||
@@ -701,7 +465,7 @@ function ModsPage() {
 
   const addDll = async () => {
     const path = await pickFile(t("mods.addDll"), [{ name: "DLL", extensions: ["dll"] }])
-    if (path) await run({ type: "mod_add", path })
+    if (path) await run({ type: "mod_add", path, runtime: activeRuntime })
   }
 
   return (
@@ -717,7 +481,7 @@ function ModsPage() {
               <Plus /> {t("mods.addDll")}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => void run({ type: "open", what: "mods", repo: activeRuntime })}>
-              <FolderOpen /> {t("mods.openFolder")} ({activeRuntime})
+              <FolderOpen /> {t("mods.openFolder")} ({selectedProject?.name ?? activeRuntime})
             </Button>
             <Button size="sm" variant="ghost" onClick={() => void loadCatalog(true)} disabled={catalog?.fetching}>
               <RefreshCw className={cn(catalog?.fetching && "animate-spin")} />
@@ -733,8 +497,8 @@ function ModsPage() {
                 <div key={mod.entry} className="flex items-center justify-between gap-3 py-2.5">
                   <p className="font-mono text-body text-white">{mod.file}</p>
                   <div className="flex items-center gap-3">
-                    <Switch checked={mod.on} onCheckedChange={(on) => void run({ type: "mod_set_on", entry: mod.entry, on })} aria-label={mod.file} />
-                    <Button size="sm" variant="ghost" onClick={() => void run({ type: "mod_remove", entry: mod.entry })}>
+                    <Switch checked={mod.on} onCheckedChange={(on) => void run({ type: "mod_set_on", entry: mod.entry, on, runtime: activeRuntime })} aria-label={mod.file} />
+                    <Button size="sm" variant="ghost" onClick={() => void run({ type: "mod_remove", entry: mod.entry, runtime: activeRuntime })}>
                       <Trash2 />
                     </Button>
                   </div>
@@ -784,14 +548,9 @@ function ModsPage() {
               <div className="flex flex-wrap gap-1.5 text-caption">
                 {([
                   ["all", t("mods.all", { count: catalog.mods.length })],
-                  // i18n-ignore: product names
-                  ["vil", `ViL-mods (${catalog.mods.filter((m) => m.catalog === "vil").length})`],
-                  // i18n-ignore: product name
-                  ["portwatch", `PortWatch (${catalog.mods.filter((m) => m.catalog === "portwatch").length})`],
-                  ["tool", `${t("mods.filterTools")} (${catalog.mods.filter((m) => TOOL_KINDS.includes(m.kind)).length})`],
+                  // PortWatch's own categories, only the ones it actually has.
+                  ...catalog.categories.map((kind) => [kind, `${categoryLabel(t, kind)} (${catalog.mods.filter((m) => m.kind === kind).length})`] as const),
                 ] as const)
-                  .filter(([id]) => id !== "vil" || catalog.mods.some((m) => m.catalog === "vil"))
-                  .filter(([id]) => id !== "portwatch" || catalog.mods.some((m) => m.catalog === "portwatch"))
                   .map(([id, label]) => (
                     <button
                       key={id}

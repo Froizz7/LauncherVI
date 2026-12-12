@@ -72,7 +72,7 @@
   "Moved: projects are in the new folder": "Déplacés : les projets sont dans le nouveau dossier",
   "That is not a branch name.": "Ce n’est pas un nom de branche.",
   "Wait for the current job to finish.": "Attendez la fin de la tâche en cours.",
-  "Wait for the current job to finish first.": "Attendez d’abord la fin de la tâche en cours.",
+  "Close the game and wait for the current job to finish before updating Palmetto Launcher. Nothing was changed.": "Fermez le jeu et attendez la fin de la tâche en cours avant de mettre à jour Palmetto Launcher. Rien n’a été modifié.",
   "Wait until the current job finishes.": "Patientez jusqu’à la fin de la tâche en cours.",
   "Could not apply the launch preset: {error}": "Impossible d’appliquer le préréglage de lancement : {error}",
   "The drive with your game files is not connected. Plug it in and press Play again.": "Le disque contenant vos fichiers de jeu n’est pas connecté. Branchez-le et appuyez de nouveau sur Jouer.",
@@ -80,7 +80,7 @@
   "There is no previous build to restore for this project.": "Il n’y a aucun build précédent à restaurer pour ce projet.",
   "Unknown warning: {id}": "Avertissement inconnu : {id}",
   "Enter an HTTPS, HTTP, SSH or Git clone link without a password in it.": "Saisissez un lien de clonage HTTPS, HTTP, SSH ou Git ne contenant pas de mot de passe.",
-  "Link the whole repository, not one folder of it.": "Liez le d?p?t entier, pas un seul de ses dossiers.",
+  "Link the whole repository, not one folder of it.": "Liez le dépôt entier, pas un seul de ses dossiers.",
   "Unknown switch {option}.": "Commutateur inconnu : {option}.",
   "That preset is gone.": "Ce préréglage n’existe plus.",
   "Could not export the preset: {error}": "Impossible d’exporter le préréglage : {error}",
@@ -379,5 +379,9 @@
   "No saves were found in that folder.": "Aucune sauvegarde n’a été trouvée dans ce dossier.",
   "Could not copy the saves: {error}": "Impossible de copier les sauvegardes : {error}",
   "Could not rename the slot: {error}": "Impossible de renommer l’emplacement : {error}",
-  "This slot is damaged.": "Cet emplacement est endommagé."
+  "This slot is damaged.": "Cet emplacement est endommagé.",
+  "Wait for the current job to finish first.": "Attendez d'abord la fin de la tâche en cours.",
+  "Close the game and wait for the current job to finish first.": "Fermez le jeu et attendez d'abord la fin de la tâche en cours.",
+  "Could not remove the old checkpoints: {error}": "Impossible de supprimer les anciens points de contrôle : {error}",
+  "Some folders could not be removed: {list}": "Certains dossiers n'ont pas pu être supprimés : {list}"
 }

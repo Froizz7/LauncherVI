@@ -121,8 +121,8 @@ Since 3.0:
 - **Home** is the first tab: the selected build and its Quick Play (Play, then Update).
 - The **Mods** tab lists the community catalog (ViL-mods and PortWatch), the installed DLLs
   and the mods folder. Vice Mods VI is no longer the mod manager.
-- **Discord Rich Presence, the F8 in-game bar and session sharing are gone**; a session
-  record can be exported from a build's Activity tab.
+- **Discord Rich Presence and session sharing are gone**; a session record can be
+  exported from a build's Activity tab. The F8 in-game bar stays, toggled in Settings › Launch.
 - Windows only for now: the Linux build job and AppImage scripts are removed.
 - VODKA is a larp fork (`vodka.exe`, same `run` command and `LARP_*` variables); LarpCity is
   the upstream larp build. Both are detected and started through the larp profile.

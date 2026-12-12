@@ -553,6 +553,29 @@ fn collect_logs_in(home: &Path) -> Vec<VictoryLogEntry> {
     logs
 }
 
+/// The folder that really holds a build's `settings.ini` / `bindings.ini`: its home, or the
+/// save profile under it (`<home>\profiles\<id>\7952987A`), which is where the game and Vodka's
+/// own launcher read and write it. Looking only at the home found no file and declared it absent.
+pub(crate) fn settings_home(home: &Path, file: &str) -> PathBuf {
+    if home.join(file).is_file() {
+        return home.to_path_buf();
+    }
+    for profiles in [home.join("profiles"), home.join("data").join("profiles")] {
+        let Ok(entries) = std::fs::read_dir(&profiles) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let id = entry.path();
+            for candidate in [id.join("7952987A"), id] {
+                if candidate.join(file).is_file() {
+                    return candidate;
+                }
+            }
+        }
+    }
+    home.to_path_buf()
+}
+
 fn resolve_settings_name(home: &Path, engine_hint: Option<&str>) -> &'static str {
     if engine_hint == Some("darner")
         || home
@@ -561,7 +584,7 @@ fn resolve_settings_name(home: &Path, engine_hint: Option<&str>) -> &'static str
         || home.join("darner-settings.txt").is_file()
     {
         "darner-settings.txt"
-    } else if engine_hint == Some("larp")
+    } else if matches!(engine_hint, Some("larp") | Some("larpcity") | Some("cnf") | Some("vodka"))
         || home
             .file_name()
             .is_some_and(|n| n.eq_ignore_ascii_case("larp"))
@@ -602,11 +625,12 @@ fn find_game_settings_xml(data_dir: &Path) -> Option<PathBuf> {
 pub(crate) fn victory_home_view_for(home: &Path, engine_hint: Option<&str>) -> VictoryHomeView {
     let exists = home.is_dir();
     let settings_name = resolve_settings_name(home, engine_hint);
-    let settings_file = home.join(settings_name);
+    let settings_dir = settings_home(home, settings_name);
+    let settings_file = settings_dir.join(settings_name);
     let settings_exists = settings_file.is_file();
     let settings_text = std::fs::read_to_string(&settings_file).unwrap_or_default();
 
-    let bindings_file = home.join("bindings.ini");
+    let bindings_file = settings_home(home, "bindings.ini").join("bindings.ini");
     let bindings_exists = bindings_file.is_file();
     let bindings_text = std::fs::read_to_string(&bindings_file).unwrap_or_default();
 
@@ -698,9 +722,10 @@ pub(crate) fn save_victory_settings_for(
     if text.len() > 256 * 1024 {
         return Err(format!("{settings_name} exceeds 256 KB."));
     }
-    std::fs::create_dir_all(home)
-        .map_err(|e| format!("Could not create {}: {e}", home.display()))?;
-    let path = home.join(settings_name);
+    let dir = settings_home(home, settings_name);
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| format!("Could not create {}: {e}", dir.display()))?;
+    let path = dir.join(settings_name);
     let normalized = text.replace("\r\n", "\n");
     std::fs::write(&path, normalized)
         .map_err(|e| format!("Could not write {}: {e}", path.display()))
@@ -710,9 +735,10 @@ pub(crate) fn save_victory_bindings_in(home: &Path, text: &str) -> Result<(), St
     if text.len() > 256 * 1024 {
         return Err("bindings.ini exceeds 256 KB.".into());
     }
-    std::fs::create_dir_all(home)
-        .map_err(|e| format!("Could not create {}: {e}", home.display()))?;
-    let path = home.join("bindings.ini");
+    let dir = settings_home(home, "bindings.ini");
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| format!("Could not create {}: {e}", dir.display()))?;
+    let path = dir.join("bindings.ini");
     let normalized = text.replace("\r\n", "\n");
     std::fs::write(&path, normalized)
         .map_err(|e| format!("Could not write {}: {e}", path.display()))
@@ -732,6 +758,23 @@ pub(crate) fn clear_victory_cache_in(home: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_vodka_settings_file_is_found_in_the_save_profile() {
+        let root = std::env::temp_dir().join(format!("lvi_sdk_settings_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let home = root.join("skuza-oss_vodka");
+        let profile = home.join("profiles").join("1797022504938207400").join("7952987A");
+        std::fs::create_dir_all(&profile).unwrap();
+        std::fs::write(profile.join("settings.ini"), "display_mode = default\n").unwrap();
+
+        assert_eq!(settings_home(&home, "settings.ini"), profile);
+        // Nothing there yet: the home is kept, so a first write lands in a sane place.
+        assert_eq!(settings_home(&home, "bindings.ini"), home);
+        // A Vodka build reads settings.ini, not the VIctory file.
+        assert_eq!(resolve_settings_name(&home, Some("vodka")), "settings.ini");
+        let _ = std::fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn resolves_local_else_shared_cache_and_finds_nested_script() {

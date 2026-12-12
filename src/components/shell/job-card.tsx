@@ -57,7 +57,7 @@ export function JobCard() {
                 onClick={() => {
                   if (job.repo) void run({ type: "select", repo: job.repo })
                   setView("library")
-                  setTab("activity")
+                  setTab("console")
                 }}
                 className={cn(small, "px-2 text-caption font-medium text-fg-2")}
               >
@@ -87,7 +87,7 @@ export function JobCard() {
                     <button type="button" className="w-full truncate text-start hover:underline" onClick={() => {
                       void run({ type: "select", repo: p.repo })
                       setView("library")
-                      setTab("activity")
+                      setTab("console")
                     }} title={p.build_job?.stage}>{alias(p).name} · {p.build_job && shortStage(p.build_job.stage_kind, p.build_job.stage)}</button>
                   </li>
                 ))}

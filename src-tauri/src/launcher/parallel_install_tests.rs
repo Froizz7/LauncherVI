@@ -53,6 +53,7 @@ pub(super) fn test_install(ctx: &Ctx, project: &Project, root: &Path) {
         project,
         false,
         &mut test_launch(root.join("no-game")),
+        0,
     )
     .unwrap_or_else(|error| panic!("{error}\n{}", job.lock().unwrap().log.join("\n")));
 }
@@ -79,6 +80,7 @@ fn two_installs_and_an_update_build_one_at_a_time() {
         update,
         false,
         &mut test_launch(root.join("no-game")),
+        0,
     )
     .unwrap_or_else(|error| panic!("{error}\n{}", first.lock().unwrap().log.join("\n")));
     first.lock().unwrap().running = false;
@@ -110,7 +112,7 @@ fn two_installs_and_an_update_build_one_at_a_time() {
             let ctx = ctx.clone();
             let game_dir = root.join("no-game");
             workers.push(scope.spawn(move || {
-                install(&job, &ctx, project, index == 0, &mut test_launch(game_dir))
+                install(&job, &ctx, project, index == 0, &mut test_launch(game_dir), 0)
                     .unwrap_or_else(|error| {
                         panic!("{error}\n{}", job.lock().unwrap().log.join("\n"))
                     });

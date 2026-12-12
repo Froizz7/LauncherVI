@@ -16,6 +16,8 @@ export default {
   read: "阅读",
   change: "更改…",
   choose: "选择…",
+  auto: "自动",
+  clear: "清除",
   openFolder: "打开文件夹",
   copy: "复制",
   copied: "已复制",

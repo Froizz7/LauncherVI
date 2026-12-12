@@ -24,17 +24,12 @@ export default {
     prevTrack: "Previous track",
     playPause: "Play / Pause",
     nextTrack: "Next track",
-    rpcOn: "Discord RPC: ON",
-    rpcOff: "Discord RPC: OFF",
-    buildShown: "Build: Shown",
-    buildHidden: "Build: Hidden",
     tabs: {
       game: "Game",
       music: "Music",
       settings: "Settings",
       stats: "Stats",
     },
-    drag: "Drag to move the bar",
     volume: "Volume",
     device: "Output",
     deviceChanged: "Output changed",
@@ -45,8 +40,7 @@ export default {
     noSpotify: "Spotify is not running.",
     scale: "Size",
     compact: "Compact",
-    resetPlace: "Reset position",
-    quit: "Quit launcher",
+    quit: "Quit session",
     expand: "Expand",
     stats: {
       cpu: "CPU",
@@ -57,19 +51,8 @@ export default {
       repo: "Repo",
     },
   },
-  /** Its row in Settings › Shaders and launch. */
-  settings: {
-    label: "In-game bar",
-    hint: "A thin bar at the top of the screen while you play: the build, the time played, Show launcher and Stop. It shows only while the game is in front, and Ctrl+Shift+H hides it.",
-  },
   hotkey: {
     label: "In-game menu hotkey",
     hint: "Toggles the in-game overlay menu while playing.",
-  },
-  discord: {
-    label: "Discord Rich Presence",
-    hint: "Shows your active game session on your Discord profile.",
-    showBuild: "Show build name on Discord",
-    showBuildHint: "Turn off to show a generic “Playing GTA VI” status.",
   },
 } as const

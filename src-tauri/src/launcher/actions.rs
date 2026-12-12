@@ -1,4 +1,4 @@
-//! Everything the window can ask the launcher to do. Each action answers
+﻿//! Everything the window can ask the launcher to do. Each action answers
 //! with a value (often nothing) or a message for the player when it can't.
 
 use super::presets::{self, PlayPresetPicker};
@@ -18,8 +18,6 @@ pub(crate) enum Action {
     RefreshProjects,
     /// The PortWatch VI community data (its main bar and race), as JSON.
     PortStatus,
-    /// actiVIty's ranked builds (activity.wtf), as JSON.
-    ActivityBuilds,
     /// Sets NVIDIA's shader heap for the project's program (`larp.exe nv-profile --mb 2048`).
     LarpNvProfile {
         repo: String,
@@ -353,6 +351,12 @@ pub(crate) enum Action {
     ClearPrevious {
         repo: String,
     },
+    /// Keeps the newest `keep` automatic checkpoints; 0 removes them all. Favourites stay.
+    PruneCheckpoints {
+        keep: usize,
+    },
+    /// Back to a first start: the workspace, cache, shared saves and settings are deleted.
+    ResetEverything,
     Stop,
     RemoveCustom {
         repo: String,
@@ -390,6 +394,11 @@ pub(crate) enum Action {
     SetShowHidden {
         value: bool,
     },
+    /// The build's kind, from the "général" tab: `larp`, `larpcity`, `vodka`, `cnf` or `darner`.
+    SetBuildEngine {
+        repo: String,
+        engine: Option<String>,
+    },
     ReplaceLocalExe {
         repo: String,
         file_path: String,
@@ -404,6 +413,27 @@ pub(crate) enum Action {
     },
     CheckLocalRuntime {
         repo: String,
+    },
+    /// The Vodka build's `launcher-config.json`, read the way Vodka reads it: beside `vodka.exe`
+    /// (or the game), with every missing field filled from Vodka's own defaults.
+    ReadVodkaConfig {
+        repo: String,
+    },
+    /// Writes one field of the Vodka build's config, creating the file with Vodka's defaults
+    /// when the build never ran its own launcher.
+    WriteVodkaConfig {
+        repo: String,
+        key: String,
+        value: String,
+    },
+    /// The runtimes Vodka installs (its Runtimes tab), with what the build has of each now.
+    VodkaRuntimes {
+        repo: String,
+    },
+    /// Installs one of them (or every missing one when `id` is absent), verified before it lands.
+    InstallVodkaRuntime {
+        repo: String,
+        id: Option<String>,
     },
     ImportStandaloneSaves {
         repo: String,
@@ -841,6 +871,8 @@ pub(crate) struct SettingsPatch {
     launch_args: Option<String>,
     extra_env: Option<String>,
     auto_update: Option<bool>,
+    auto_checkpoint: Option<bool>,
+    checkpoint_keep: Option<usize>,
 }
 
 /// What an action may ask of the window itself.
@@ -1630,7 +1662,39 @@ impl App {
                     row.label = p.name.clone();
                 }
                 view.free_bytes = free_bytes(&ws);
+                view.settings = crate::storage::dir_size(&crate::settings_store::folder());
                 serde_json::to_value(view).map_err(|error| error.to_string())?
+            }
+            Action::PruneCheckpoints { keep } => {
+                if self.job_running().0 {
+                    return Err(msg_str!("Wait for the current job to finish first.").into());
+                }
+                crate::saves::prune_automatic(&workspace().join("checkpoints"), keep)
+                    .map_err(|error| msg!("Could not remove the old checkpoints: {error}"))?;
+                Value::Null
+            }
+            Action::ResetEverything => {
+                if self.job_running().0 {
+                    return Err(msg_str!("Close the game and wait for the current job to finish first.").into());
+                }
+                let ws = workspace();
+                let failed = crate::storage::wipe(
+                    &ws,
+                    &cache_root(),
+                    shared_saves().as_deref(),
+                    &crate::settings_store::folder(),
+                );
+                // Fresh settings, written at once: the first-start migration must not bring
+                // the old launcher's settings back.
+                self.saved = Saved::default();
+                set_install_dir("");
+                set_cache_dir("");
+                set_saves_dir("");
+                self.refresh_projects(&ctx);
+                if !failed.is_empty() {
+                    return Err(msg!("Some folders could not be removed: {list}", list = failed.join("; ")));
+                }
+                Value::Null
             }
             Action::ClearCache { repo } => {
                 let p = self.project(&repo)?;
@@ -1822,7 +1886,8 @@ impl App {
                     }
                     if let Some(eng) = engine.as_deref().map(str::trim) {
                         meta.engine = match eng {
-                            "darner" | "victory" | "leonida" | "larp" => Some(eng.to_owned()),
+                            "darner" | "victory" | "leonida" | "larp" | "larpcity" | "vodka"
+                            | "cnf" => Some(eng.to_owned()),
                             _ => None,
                         };
                     }
@@ -1851,6 +1916,23 @@ impl App {
             }
             Action::SetShowHidden { value } => {
                 self.saved.show_hidden = value;
+                Value::Null
+            }
+            Action::SetBuildEngine { repo, engine } => {
+                let key = project_key(&repo);
+                let tag = engine.as_deref().map(str::trim).filter(|s| !s.is_empty());
+                let tag = match tag {
+                    Some("larp" | "larpcity" | "vodka" | "cnf" | "darner" | "victory") => tag,
+                    Some(_) => return Err("Unknown build type.".into()),
+                    None => None,
+                };
+                let mut meta = self.saved.custom_meta.get(&key).cloned().unwrap_or_default();
+                meta.engine = tag.map(str::to_owned);
+                if meta.image.is_none() && meta.engine.is_none() && meta.settings_path.is_none() {
+                    self.saved.custom_meta.remove(&key);
+                } else {
+                    self.saved.custom_meta.insert(key, meta);
+                }
                 Value::Null
             }
             Action::ReplaceLocalExe { repo, file_path } => {
@@ -2116,7 +2198,10 @@ impl App {
                     "victory-settings.txt"
                 };
                 let cfg_ok = if larp {
-                    self.active_build_home().join("settings.ini").is_file()
+                    // The game keeps settings.ini in its save profile, not at the home root.
+                    crate::sdk::settings_home(&self.active_build_home(), "settings.ini")
+                        .join("settings.ini")
+                        .is_file()
                         || exe_dir.is_some_and(|d| {
                             d.join("options.ini").is_file()
                                 || d.join("..").join("options.ini").is_file()
@@ -2144,6 +2229,68 @@ impl App {
                 }
                 let ok = game_ok && d3d12_ok;
                 json!({ "ok": ok, "items": items })
+            }
+            Action::ReadVodkaConfig { repo } => {
+                let p = self.project(&repo)?;
+                let exe = p
+                    .local_exe
+                    .as_deref()
+                    .map(PathBuf::from)
+                    .or_else(|| p.archive_program())
+                    .or_else(|| rust_install(&p.repo).and_then(|i| i.executable));
+                let root = crate::vodka_config::root(exe.as_deref());
+                let config = root
+                    .as_deref()
+                    .map(crate::vodka_config::read)
+                    .unwrap_or_else(|| crate::vodka_config::read(Path::new(".")));
+                let runtimes = root
+                    .as_deref()
+                    .map(crate::vodka_runtime::list)
+                    .unwrap_or_default();
+                // The game's own settings live in its save profile, not in the launcher JSON.
+                let home = self.active_build_home();
+                let settings_dir = crate::sdk::settings_home(&home, "settings.ini");
+                let settings_path = settings_dir.join("settings.ini");
+                json!({
+                    "path": root.as_deref().map(|r| r.join(crate::vodka_config::FILE).display().to_string()),
+                    "exists": root.as_deref().is_some_and(|r| r.join(crate::vodka_config::FILE).is_file()),
+                    "settingsPath": settings_path.display().to_string(),
+                    "settingsExists": settings_path.is_file(),
+                    "config": config,
+                    "rows": crate::vodka_config::rows(&config),
+                    "components": crate::vodka_config::components(root.as_deref()),
+                    "runtimes": runtimes,
+                })
+            }
+            Action::WriteVodkaConfig { repo, key, value } => {
+                let p = self.project(&repo)?;
+                let exe = p
+                    .local_exe
+                    .as_deref()
+                    .map(PathBuf::from)
+                    .or_else(|| p.archive_program())
+                    .or_else(|| rust_install(&p.repo).and_then(|i| i.executable));
+                let root = crate::vodka_config::root(exe.as_deref())
+                    .ok_or("Install the build first: the config sits beside its vodka.exe.")?;
+                let mut config = crate::vodka_config::read(&root);
+                crate::vodka_config::set_field(&mut config, &key, &value)?;
+                let path = crate::vodka_config::write(&root, &config)?;
+                json!({
+                    "path": path.display().to_string(),
+                    "config": config,
+                    "rows": crate::vodka_config::rows(&config),
+                })
+            }
+            Action::VodkaRuntimes { repo } => {
+                let p = self.project(&repo)?;
+                let root = vodka_root(&p)?;
+                json!(crate::vodka_runtime::list(&root))
+            }
+            Action::InstallVodkaRuntime { repo, id } => {
+                let p = self.project(&repo)?;
+                let root = vodka_root(&p)?;
+                crate::vodka_runtime::install(&root, id.as_deref())?;
+                json!(crate::vodka_runtime::list(&root))
             }
             Action::ImportStandaloneSaves { repo, source_path } => {
                 let src = Path::new(source_path.trim());
@@ -2289,6 +2436,12 @@ impl App {
                 if let Some(v) = patch.auto_update {
                     self.saved.auto_update = v;
                 }
+                if let Some(v) = patch.auto_checkpoint {
+                    self.saved.auto_checkpoint = v;
+                }
+                if let Some(v) = patch.checkpoint_keep {
+                    self.saved.checkpoint_keep = v.min(999);
+                }
                 Value::Null
             }
             Action::SetDefaultGraphics { graphics } => {
@@ -2380,27 +2533,6 @@ impl App {
                     .map_err(|error| format!("Invalid PortWatch VI data: {error}"))?
             }
 
-            Action::ActivityBuilds => {
-                let mut request = crate::download::agent()
-                    .get(crate::brand::ACTIVITY_BUILDS)
-                    .timeout(std::time::Duration::from_secs(20));
-                if let Some(key) = crate::brand::activity_key() {
-                    request = request.set("X-API-Key", &key);
-                }
-                let response = request.call().map_err(|error| {
-                    format!(
-                        "{} could not be reached: {error}",
-                        crate::brand::ACTIVITY_NAME
-                    )
-                })?;
-                let mut text = String::new();
-                let mut reader = std::io::Read::take(response.into_reader(), 4 * 1024 * 1024);
-                std::io::Read::read_to_string(&mut reader, &mut text)
-                    .map_err(|error| format!("Could not read the answer: {error}"))?;
-                serde_json::from_str::<Value>(&text)
-                    .map_err(|error| format!("Invalid actiVIty data: {error}"))?
-            }
-
             Action::LarpNvProfile { repo } => {
                 let p = self.project(&repo)?;
                 let exe = project_exe(&p)?;
@@ -2426,7 +2558,7 @@ impl App {
             }
 
             Action::ReadLarpFile { repo, name } => {
-                const LARP_FILES: [&str; 2] = ["controls.ini", "menu_style.ini"];
+                const LARP_FILES: [&str; 3] = ["controls.ini", "menu_style.ini", "options.ini"];
                 if !LARP_FILES.contains(&name.as_str()) {
                     return Err(format!("Not a Larp file the launcher edits: {name}"));
                 }
@@ -2450,7 +2582,7 @@ impl App {
             }
 
             Action::WriteLarpFile { repo, name, text } => {
-                const LARP_FILES: [&str; 2] = ["controls.ini", "menu_style.ini"];
+                const LARP_FILES: [&str; 3] = ["controls.ini", "menu_style.ini", "options.ini"];
                 if !LARP_FILES.contains(&name.as_str()) {
                     return Err(format!("Not a Larp file the launcher edits: {name}"));
                 }
@@ -2711,14 +2843,14 @@ impl App {
                             ),
                         ),
                         "__builtin_victory_nvidia" => (
-                            "VIctory-NVIDIA",
+                            "Vodka",
                             Some(
                                 "VICTORY_AMBIENT=0.8\nVICTORY_AMBIENT_AIR=1.5\nVICTORY_TEXTURE_NO_WAIT=1\nVICTORY_WIDE_BACK=1\nVICTORY_INDIRECT_BATCH=2\nVICTORY_INDIRECT_WINDOW=1\nVICTORY_CARD_STEPS=2\nVICTORY_THIN=1\nVICTORY_UPLOAD_AHEAD=1\nVICTORY_LEVELS_ON_DEMAND=auto"
                                     .to_owned(),
                             ),
                         ),
                         "__builtin_larp" => (
-                            "CNF / Larp (Enhanced)",
+                            "LarpCity",
                             Some(
                                 "LARP_CONTROLS=auto\nLARP_PROMPTS=auto\nLARP_DS_TRIGGERS=1\nLARP_PIPELINE_WAIT_MS=8\nLARP_FG_HUDLESS=1\nLARP_DARK_TITLE=auto"
                                     .to_owned(),
@@ -2953,7 +3085,7 @@ impl App {
                     ("harness", _) => crate::harness::dir(&workspace()),
                     ("cache", _) => cache_root(),
                     ("saves", _) => shared_saves().unwrap_or_else(|| workspace().join("data")),
-                    ("mods", rt) => crate::mods::runtime_folder(rt).ok_or(NO_MODS)?,
+                    ("mods", rt) => self.mods_target(rt)?,
                     ("mods_home", _) => crate::mods::victory_home().ok_or(NO_MODS)?,
                     // The game's own mouse and keyboard keys: its file is shown where it is.
                     ("bindings", _) => {
@@ -3004,6 +3136,9 @@ impl App {
                 Value::Null
             }
             Action::DownloadUpdate => {
+                if self.job_running().0 {
+                    return Err(msg_str!("Close the game and wait for the current job to finish before updating Palmetto Launcher. Nothing was changed.").into());
+                }
                 self.updater.download(&ctx);
                 Value::Null
             }
@@ -3017,6 +3152,9 @@ impl App {
                 Value::Null
             }
             Action::UpdateNow => {
+                if self.job_running().0 {
+                    return Err(msg_str!("Close the game and wait for the current job to finish before updating Palmetto Launcher. Nothing was changed.").into());
+                }
                 match &self.updater.state {
                     updater::State::Available(_)
                     | updater::State::Failed(_)
@@ -3033,7 +3171,7 @@ impl App {
             Action::LeaveUpdate => return Ok(Outcome::CloseUpdateScreen),
             Action::RestartToUpdate => {
                 if self.job_running().0 {
-                    return Err(msg_str!("Wait for the current job to finish first.").into());
+                    return Err(msg_str!("Close the game and wait for the current job to finish before updating Palmetto Launcher. Nothing was changed.").into());
                 }
                 let updater::State::Downloaded(update) = &self.updater.state else {
                     return Err(msg_str!("No update is ready.").into());
@@ -3048,7 +3186,8 @@ impl App {
             }
             Action::SavesList { repo } => {
                 let p = self.project(&repo)?;
-                saves_list(&p)
+                let builds = self.all_projects();
+                saves_list(&p, &builds)
             }
             Action::Checkpoint { name, source } => {
                 let root = workspace().join("checkpoints");
@@ -3119,16 +3258,16 @@ impl App {
                 save_import::picture(&p.repo, &slot)?
             }
             Action::ModAdd { path, runtime } => {
-                let folder = crate::mods::runtime_folder(runtime.as_deref()).ok_or(NO_MODS)?;
+                let folder = self.mods_target(runtime.as_deref())?;
                 json!(crate::mods::add(&folder, Path::new(&path))?)
             }
             Action::ModSetOn { entry, on, runtime } => {
-                let folder = crate::mods::runtime_folder(runtime.as_deref()).ok_or(NO_MODS)?;
+                let folder = self.mods_target(runtime.as_deref())?;
                 crate::mods::set_on(&folder, &entry, on)?;
                 Value::Null
             }
             Action::ModRemove { entry, runtime } => {
-                let folder = crate::mods::runtime_folder(runtime.as_deref()).ok_or(NO_MODS)?;
+                let folder = self.mods_target(runtime.as_deref())?;
                 crate::mods::remove(&folder, &entry)?;
                 Value::Null
             }
@@ -3207,11 +3346,10 @@ impl App {
                 self.saved.discord_rpc = enabled;
                 self.saved.discord_rpc_show_build = show_build;
                 crate::discord_rpc::configure(enabled, show_build);
-                crate::ingame_bar::sync_rpc_flags(enabled, show_build);
                 Value::Null
             }
             Action::GetModConfig { mod_id, runtime } => {
-                let folder = crate::mods::runtime_folder(runtime.as_deref()).ok_or(NO_MODS)?;
+                let folder = self.mods_target(runtime.as_deref())?;
                 json!(crate::mods::read_mod_config(&folder, &mod_id)?)
             }
             Action::SetModConfig {
@@ -3219,7 +3357,7 @@ impl App {
                 values,
                 runtime,
             } => {
-                let folder = crate::mods::runtime_folder(runtime.as_deref()).ok_or(NO_MODS)?;
+                let folder = self.mods_target(runtime.as_deref())?;
                 crate::mods::write_mod_config(&folder, &mod_id, &values)?;
                 Value::Null
             }
@@ -3707,6 +3845,41 @@ impl App {
         }
     }
 
+    /// The mods folder a mod action should use: the Vodka build's own, else the runtime's.
+    fn mods_target(&self, runtime: Option<&str>) -> Result<PathBuf, String> {
+        if let Some(repo) = runtime.filter(|r| !r.is_empty()) {
+            if let Ok(p) = self.project(repo) {
+                let engine = self
+                    .saved
+                    .custom_meta
+                    .get(&project_key(&p.repo))
+                    .and_then(|m| m.engine.as_deref());
+                if engine == Some("vodka") {
+                    if let Some(folder) = vodka_mods_folder(&p) {
+                        return Ok(folder);
+                    }
+                }
+            }
+        }
+        crate::mods::runtime_folder(runtime).ok_or_else(|| NO_MODS.to_owned())
+    }
+
+    /// The mods folder of the selected build when it is a Vodka one, so the Mods page reads it.
+    pub(crate) fn selected_mods_folder(&self) -> Option<PathBuf> {
+        let repo = self.saved.selected.as_deref()?;
+        let p = self.project(repo).ok()?;
+        let engine = self
+            .saved
+            .custom_meta
+            .get(&project_key(&p.repo))
+            .and_then(|m| m.engine.as_deref());
+        if engine == Some("vodka") {
+            vodka_mods_folder(&p)
+        } else {
+            None
+        }
+    }
+
     fn active_build_engine(&self) -> Option<&'static str> {
         let repo = self.saved.selected.as_deref()?;
         let p = self.project(repo).ok()?;
@@ -3718,8 +3891,13 @@ impl App {
         match engine {
             Some("darner") => Some("darner"),
             Some("larp") => Some("larp"),
+            Some("larpcity") => Some("larp"),
+            Some("cnf") => Some("larp"),
+            Some("vodka") => Some("vodka"),
             Some("victory") => Some("victory"),
             Some("leonida") => Some("leonida"),
+            // Vodka first: it is a LarpCity fork, so the larp check would swallow it.
+            _ if is_vodka_project(&p, None) => Some("vodka"),
             _ if is_darner_project(&p, None) => Some("darner"),
             _ if is_larp_project(&p, None) => Some("larp"),
             _ if is_leonida_source(&p.source_dir()) => Some("leonida"),
@@ -4064,6 +4242,30 @@ fn known_responsibility(id: &str) -> Option<&'static str> {
         .find(|known| *known == id)
 }
 
+/// The folder a Vodka build keeps `launcher-config.json` and its runtimes in: beside `vodka.exe`,
+/// else wherever the launcher installed it.
+fn vodka_root(p: &Project) -> Result<PathBuf, String> {
+    let exe = p
+        .local_exe
+        .as_deref()
+        .map(PathBuf::from)
+        .or_else(|| p.archive_program())
+        .or_else(|| rust_install(&p.repo).and_then(|i| i.executable));
+    crate::vodka_config::root(exe.as_deref())
+        .ok_or_else(|| "Install the build first: Vodka's files sit beside its vodka.exe.".to_owned())
+}
+
+/// `mods` beside a Vodka build's `vodka.exe`, which is where it loads them.
+fn vodka_mods_folder(p: &Project) -> Option<PathBuf> {
+    let exe = p
+        .local_exe
+        .as_deref()
+        .map(PathBuf::from)
+        .or_else(|| p.archive_program())
+        .or_else(|| rust_install(&p.repo).and_then(|i| i.executable));
+    crate::mods::folder_beside(exe.as_deref()).or_else(|| crate::mods::runtime_folder(Some("vodka")))
+}
+
 /// Opens an https link in the player's browser. Only plain https links are accepted, and no shell
 /// is involved: the link is passed to Explorer as one argument.
 fn open_link(url: &str) -> Result<(), String> {
@@ -4121,7 +4323,7 @@ fn reveal(path: &Path) -> Result<(), String> {
 }
 
 /// The saves a project can start from: this build's, other builds' and the favourites.
-fn saves_list(project: &Project) -> Value {
+fn saves_list(project: &Project, builds: &[Project]) -> Value {
     let ws = workspace();
     // Builds' own saves stay in `<workspace>\data`; with a shared saves folder this
     // build plays from that one, and the builds' own saves are offered to copy from.
@@ -4167,12 +4369,24 @@ fn saves_list(project: &Project) -> Value {
         ));
     }
     let mut other_builds = Vec::new();
+    // With a shared saves folder, this build plays from it and its own `<data>\<build>` still
+    // exists: it must not be offered as another build. A clone link's folder is a hash
+    // (`git-<hex>`), so such a build is shown by its name.
+    let own_state = project_state(&project.repo);
     for entry in std::fs::read_dir(&data).into_iter().flatten().flatten() {
-        if entry.path() != project_data {
-            if let Some(path) = saves::save_folder(&entry.path()) {
-                let name = entry.file_name().to_string_lossy().replacen('_', "/", 1);
-                other_builds.push((name, path));
-            }
+        let path = entry.path();
+        if path == project_data || path == own_state {
+            continue;
+        }
+        if let Some(save) = saves::save_folder(&path) {
+            let folder = entry.file_name().to_string_lossy().into_owned();
+            let name = builds
+                .iter()
+                .find(|b| slug(&b.repo) == folder)
+                .map(|b| b.name.trim().to_owned())
+                .filter(|name| !name.is_empty())
+                .unwrap_or_else(|| folder.replacen('_', "/", 1));
+            other_builds.push((name, save));
         }
     }
     for (label, env_key, folder) in [

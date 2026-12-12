@@ -1105,6 +1105,24 @@ export const LARP_ONLY_SPECS: Record<string, VictorySettingSpec> = {
     label: { en: "Verify Streamline DLLs", fr: "Vérifier DLLs Streamline" },
     options: ON_UNSET,
   },
+  // The same switches the VODKA launcher writes for these options (apps/larp reads them).
+  LARP_ULTRAWIDE: {
+    label: { en: "Ultrawide", fr: "Ultrawide" },
+    options: YES_NO_UNSET,
+  },
+  LARP_SUBRENDER_WORKERS: {
+    label: { en: "Rendering Threads", fr: "Threads de rendu" },
+    options: [
+      { value: "5", label: "5" },
+      { value: "6", label: "6" },
+      { value: "7", label: "7" },
+      { value: "8", label: "8 (Max)" },
+    ],
+  },
+  LARP_WEATHER_FIX: {
+    label: { en: "Dynamic Weather Fix", fr: "Correctif météo dynamique" },
+    options: YES_NO_UNSET,
+  },
 }
 
 export function findSettingSpec(key: string): VictorySettingSpec | undefined {

@@ -7,11 +7,8 @@ const params = new URLSearchParams(typeof location === "undefined" ? "" : locati
 const startedAt = Date.now() - 47 * 60_000
 let stopping = false
 let muted = false
-let rpc_enabled = true
-let rpc_show_build = true
 let volume = 0.8
 let scale = 0
-let offset: [number, number] = [0, 0]
 const devices = [
   { id: "mock-speakers", name: "Speakers (Realtek)", default: true },
   { id: "mock-headset", name: "Headset (USB)", default: false },
@@ -27,20 +24,15 @@ export function mockBarInfo(): BarInfo | null {
     hotkey: params.get("hotkey") !== "0",
     hotkey_label: "F8",
     muted,
-    rpc_enabled,
-    rpc_show_build,
     volume,
     devices,
     scale,
-    offset,
   }
 }
 
 export function mockBarDo(what: BarAction): void {
   if (what === "stop") stopping = true
   else if (what === "mute") muted = !muted
-  else if (what === "rpc_toggle") rpc_enabled = !rpc_enabled
-  else if (what === "rpc_build_toggle") rpc_show_build = !rpc_show_build
 }
 
 export function mockBarCapture(): string {
@@ -60,7 +52,6 @@ export function mockBarSetDevice(id: string): void {
   for (const device of devices) device.default = device.id === id
 }
 
-export function mockBarLayout(nextScale: number | null, nextOffset: [number, number] | null): void {
+export function mockBarLayout(nextScale: number | null): void {
   if (nextScale != null) scale = nextScale
-  if (nextOffset) offset = nextOffset
 }

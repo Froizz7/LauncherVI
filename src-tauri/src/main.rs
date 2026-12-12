@@ -76,6 +76,8 @@ mod versions;
 mod vice_mods;
 mod vicemods_bridge;
 mod vicemods_status;
+mod vodka_config;
+mod vodka_runtime;
 
 pub(crate) use launcher::{default_workspace, hide_window};
 use launcher::{Action, App};
@@ -297,22 +299,6 @@ async fn ingame_bar_do(what: String, handle: tauri::AppHandle) -> Result<(), Str
             ingame_bar::set_hidden(true);
             Ok(())
         }
-        "rpc_toggle" | "rpc_build_toggle" => {
-            off_window(handle, move |state, _| {
-                let mut app = state.app.lock().unwrap();
-                if what == "rpc_toggle" {
-                    app.saved.discord_rpc = !app.saved.discord_rpc;
-                } else {
-                    app.saved.discord_rpc_show_build = !app.saved.discord_rpc_show_build;
-                }
-                let (en, sb) = (app.saved.discord_rpc, app.saved.discord_rpc_show_build);
-                crate::discord_rpc::configure(en, sb);
-                crate::ingame_bar::sync_rpc_flags(en, sb);
-                state.persist(&app);
-                Ok(())
-            })
-            .await
-        }
         _ => Err(format!("unknown: {what}")),
     }
 }
@@ -345,22 +331,14 @@ async fn ingame_bar_set_device(id: String) -> Result<(), String> {
     }
 }
 
-/// The bar's size step and drag offset, saved for the next Play.
+/// The bar's size step, saved for the next Play.
 #[tauri::command]
-async fn ingame_bar_layout(
-    scale: Option<usize>,
-    offset: Option<(i32, i32)>,
-    handle: tauri::AppHandle,
-) -> Result<(), String> {
+async fn ingame_bar_layout(scale: Option<usize>, handle: tauri::AppHandle) -> Result<(), String> {
     off_window(handle, move |state, _| {
         let mut app = state.app.lock().unwrap();
         if let Some(scale) = scale {
             app.saved.bar_scale = scale.min(ingame_bar::SCALES.len() - 1);
             ingame_bar::set_scale(scale);
-        }
-        if let Some(offset) = offset {
-            app.saved.bar_offset = Some(offset);
-            ingame_bar::set_offset(offset);
         }
         state.persist(&app);
         Ok(())

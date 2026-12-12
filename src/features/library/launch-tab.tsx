@@ -640,13 +640,9 @@ function Presets({ project: p }: { project: Project }) {
     ...compatible.map((x) => ({ value: x.name, label: x.name })),
     { value: "__builtin_default", label: t("library.presets.default") },
     // i18n-ignore: product name
-    { value: "__builtin_darner", label: "Darner (Pareto Residency)" },
+    { value: "__builtin_larp", label: "LarpCity" },
     // i18n-ignore: product name
-    { value: "__builtin_larp", label: "CNF / Larp (Enhanced)" },
-    // i18n-ignore: product name
-    { value: "__builtin_victory_nvidia", label: "VIctory-NVIDIA" },
-    // i18n-ignore: product name
-    { value: "__builtin_leonida", label: "Leonida" },
+    { value: "__builtin_victory_nvidia", label: "Vodka" },
   ]
   const value = picked || (detected ? "__detected" : "")
   const selectedName = value === "__detected" ? null : value || null

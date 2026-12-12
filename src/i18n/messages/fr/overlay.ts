@@ -23,17 +23,12 @@ export default {
     prevTrack: "Piste précédente",
     playPause: "Lecture / Pause",
     nextTrack: "Piste suivante",
-    rpcOn: "Discord RPC : ON",
-    rpcOff: "Discord RPC : OFF",
-    buildShown: "Build : affiché",
-    buildHidden: "Build : masqué",
     tabs: {
       game: "Jeu",
       music: "Musique",
       settings: "Réglages",
       stats: "Stats",
     },
-    drag: "Glisser pour déplacer la barre",
     volume: "Volume",
     device: "Sortie",
     deviceChanged: "Sortie changée",
@@ -44,8 +39,7 @@ export default {
     noSpotify: "Spotify n'est pas lancé.",
     scale: "Taille",
     compact: "Réduire",
-    resetPlace: "Réinitialiser la position",
-    quit: "Quitter le launcher",
+    quit: "Quitter la session",
     expand: "Agrandir",
     stats: {
       cpu: "Processeur",
@@ -56,18 +50,8 @@ export default {
       repo: "Dépôt",
     },
   },
-  settings: {
-    label: "Barre en jeu",
-    hint: "Une fine barre en haut de l'écran pendant que vous jouez : le build, le temps de jeu, Afficher le launcher et Arrêter. Elle n'apparaît que lorsque le jeu est au premier plan, et Ctrl+Maj+H la masque.",
-  },
   hotkey: {
     label: "Touche du menu en jeu",
     hint: "Ouvre ou masque le menu superposé pendant la partie.",
-  },
-  discord: {
-    label: "Discord Rich Presence",
-    hint: "Affiche votre session de jeu sur votre profil Discord.",
-    showBuild: "Afficher le nom du build sur Discord",
-    showBuildHint: "Désactivez pour afficher simplement « Playing GTA VI ».",
   },
 } satisfies Translation<typeof en>

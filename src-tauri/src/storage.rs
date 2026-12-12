@@ -24,6 +24,16 @@ pub(crate) struct ProjectUse {
     pub(crate) saves: u64,
 }
 
+/// The checkpoints folder: the saves kept as favourites, and the automatic ones.
+#[derive(Serialize, Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct CheckpointUse {
+    /// Every checkpoint folder in `<workspace>\checkpoints`.
+    pub(crate) count: usize,
+    /// Those the launcher made itself (before an update or rollback): safe to prune.
+    pub(crate) automatic: usize,
+    pub(crate) bytes: u64,
+}
+
 /// What the Storage section shows.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 pub(crate) struct StorageView {
@@ -33,6 +43,11 @@ pub(crate) struct StorageView {
     pub(crate) other_bytes: u64,
     /// Free space on the drive, when it could be read.
     pub(crate) free_bytes: Option<u64>,
+    pub(crate) checkpoints: CheckpointUse,
+    /// `<workspace>\updates`: launcher releases downloaded and not installed.
+    pub(crate) updates: u64,
+    /// `%APPDATA%\Palmetto`: settings, filled in by the caller.
+    pub(crate) settings: u64,
     pub(crate) projects: Vec<ProjectUse>,
 }
 
@@ -92,17 +107,100 @@ pub(crate) fn scan(workspace: &Path, cache_root: &Path, slugs: &[String]) -> Sto
     if outside_cache {
         total_bytes += projects.iter().map(|p| p.cache).sum::<u64>();
     }
+    let checkpoints = checkpoint_use(&workspace.join("checkpoints"));
     StorageView {
         total_bytes,
         other_bytes: total_bytes.saturating_sub(projects_total),
         free_bytes: None,
+        checkpoints,
+        updates: dir_size(&workspace.join("updates")),
+        settings: 0,
         projects,
     }
+}
+
+/// Counts and sizes the checkpoints in `root`, telling the launcher's own apart from the
+/// player's favourites.
+fn checkpoint_use(root: &Path) -> CheckpointUse {
+    let mut use_ = CheckpointUse::default();
+    for entry in std::fs::read_dir(root).into_iter().flatten().flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !name.starts_with("Checkpoint - ") || !entry.path().is_dir() {
+            continue;
+        }
+        use_.count += 1;
+        use_.bytes += dir_size(&entry.path());
+        if crate::saves::is_automatic(&name) {
+            use_.automatic += 1;
+        }
+    }
+    use_
 }
 
 /// Whether `dir` may be deleted: it must be strictly inside `workspace` and not in `data`.
 pub(crate) fn may_clear(workspace: &Path, dir: &Path) -> bool {
     dir.starts_with(workspace) && dir != workspace && !dir.starts_with(workspace.join("data"))
+}
+
+/// Deletes what the launcher put on disk: the workspace's folders, the cache and shared saves
+/// folders when the player put them elsewhere, and the settings folder. Nothing else on those
+/// drives is touched. Returns the paths that could not be removed; empty means a first start.
+pub(crate) fn wipe(
+    workspace: &Path,
+    cache_root: &Path,
+    shared_saves: Option<&Path>,
+    settings: &Path,
+) -> Vec<String> {
+    let mut failed = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(workspace) {
+        for entry in entries.flatten() {
+            remove(&entry.path(), &mut failed);
+        }
+    }
+    for dir in [Some(cache_root), shared_saves].into_iter().flatten() {
+        if !dir.starts_with(workspace) {
+            remove(dir, &mut failed);
+        }
+    }
+    remove(settings, &mut failed);
+    failed
+}
+
+/// Removes one file or folder, recording why it stayed. A path holding the running program,
+/// or one that is a drive root or the player's home, is never touched: it is left alone
+/// without being reported, since the launcher cannot remove itself while it runs.
+fn remove(path: &Path, failed: &mut Vec<String>) {
+    if !path.exists() {
+        return;
+    }
+    let home = crate::brand::roaming_base()
+        .parent()
+        .map(std::path::Path::to_path_buf);
+    let unsafe_path = path.components().count() <= 1
+        || home.as_deref() == Some(path)
+        || std::env::current_exe()
+            .is_ok_and(|exe| exe.starts_with(path));
+    if unsafe_path {
+        return;
+    }
+    let result = if path.is_dir() {
+        // Same removal as an uninstall: git's objects are read-only on Windows, and a game
+        // still running from the folder holds its files. A plain `remove_dir_all` leaves both
+        // behind, so "Delete everything" looked stuck on a workspace that never emptied.
+        crate::launcher::remove_tree_forcibly(path, &|_line| {})
+    } else {
+        let mut perm = std::fs::metadata(path).map(|m| m.permissions()).ok();
+        if let Some(p) = perm.as_mut() {
+            if p.readonly() {
+                p.set_readonly(false);
+                let _ = std::fs::set_permissions(path, p.clone());
+            }
+        }
+        std::fs::remove_file(path).map_err(|e| e.to_string())
+    };
+    if let Err(error) = result {
+        failed.push(format!("{}: {error}", path.display()));
+    }
 }
 
 #[cfg(test)]
@@ -169,6 +267,9 @@ mod tests {
         assert_eq!(view.total_bytes, 100 + 200 + 30 + 4 + 50 + 11 + 9);
         assert_eq!(view.other_bytes, 11 + 9);
         assert_eq!(view.free_bytes, None);
+        assert_eq!(view.checkpoints, CheckpointUse::default());
+        assert_eq!(view.updates, 0);
+        assert_eq!(view.settings, 0);
         assert_eq!(view.projects.len(), 2);
         let a = &view.projects[0];
         assert_eq!(a.slug, "a_b");
@@ -183,6 +284,52 @@ mod tests {
             missing.sources + missing.builds + missing.cache + missing.saves,
             0
         );
+        let _ = std::fs::remove_dir_all(&ws);
+    }
+
+    #[test]
+    fn scan_counts_the_launcher_s_own_checkpoints_apart() {
+        let ws = temp_root("checkpoints");
+        write(
+            &ws.join("checkpoints")
+                .join("Checkpoint - My save")
+                .join("slot"),
+            100,
+        );
+        write(
+            &ws.join("checkpoints")
+                .join("Checkpoint - Before update 42-7")
+                .join("slot"),
+            50,
+        );
+        write(&ws.join("updates").join("v3.0.1").join("Palmetto.exe"), 20);
+        let view = scan(&ws, &ws.join("cache"), &[]);
+        assert_eq!(view.checkpoints.count, 2);
+        assert_eq!(view.checkpoints.automatic, 1);
+        assert_eq!(view.checkpoints.bytes, 150);
+        assert_eq!(view.updates, 20);
+        let _ = std::fs::remove_dir_all(&ws);
+    }
+
+    #[test]
+    fn wipe_leaves_the_workspace_empty_and_keeps_the_profiles_folder_out_of_it() {
+        let ws = temp_root("wipe");
+        let cache = temp_root("wipe-cache");
+        let saves = temp_root("wipe-saves");
+        let settings = temp_root("wipe-settings");
+        write(&ws.join("repos").join("a_b").join("src.rs"), 10);
+        write(&ws.join("data").join("a_b").join("save.json"), 10);
+        write(&ws.join("checkpoints").join("Checkpoint - X").join("slot"), 10);
+        write(&cache.join("a_b").join("shaders.bin"), 10);
+        write(&saves.join("save.json"), 10);
+        write(&settings.join("settings.json"), 10);
+
+        let failed = wipe(&ws, &cache, Some(&saves), &settings);
+        assert!(failed.is_empty(), "{failed:?}");
+        assert_eq!(std::fs::read_dir(&ws).unwrap().count(), 0);
+        assert!(!cache.exists());
+        assert!(!saves.exists());
+        assert!(!settings.exists());
         let _ = std::fs::remove_dir_all(&ws);
     }
 

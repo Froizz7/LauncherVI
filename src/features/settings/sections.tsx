@@ -3,7 +3,7 @@ import { useT } from "@/i18n"
 import { useStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
-export type SectionId = "general" | "appearance" | "background" | "game" | "graphics" | "launch" | "mods" | "network" | "storage" | "developer" | "about"
+export type SectionId = "general" | "appearance" | "background" | "game" | "launch" | "mods" | "network" | "storage" | "developer" | "about"
 
 export interface SectionInfo {
   id: SectionId
@@ -28,8 +28,6 @@ export function useSettingsSections(): SectionInfo[] {
     { id: "appearance", label: t("settings.appearance.title"), description: t("settings.appearance.description") },
     { id: "background", label: t("settings.appearance.background") },
     { id: "game", label: t("settings.nav.game"), private: true },
-    // The defaults every project starts from; a project's own Graphics tab can change them.
-    { id: "graphics", label: t("settings.nav.graphics"), description: t("settings.graphics.description"), private: true },
     { id: "launch", label: t("settings.shaders.title"), description: t("settings.shaders.description"), private: true },
     // VIctory-NVIDIA's mods folder and controls: a Windows folder, so none elsewhere.
     { id: "mods", label: t("settings.nav.mods"), hidden: !mods },

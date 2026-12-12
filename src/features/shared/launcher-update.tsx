@@ -14,6 +14,7 @@ const LATER = "palmetto.launcher-update-later"
  */
 export function LauncherUpdate() {
   const u = useStore((s) => s.snap?.updater)
+  const busy = useStore((s) => s.snap?.job.running ?? false)
   const t = useT()
   const [, rerender] = useState(0)
   const [restarting, setRestarting] = useState(false)
@@ -26,7 +27,8 @@ export function LauncherUpdate() {
       <Card>
         <p className="text-caption text-fg-2">{t("shell.update.out", { tag })}</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <Button size="sm" variant="primary" onClick={() => void run({ type: "download_update" })}>{t("shell.update.restart")}</Button>
+          <Button size="sm" variant="primary" disabled={busy} onClick={() => void run({ type: "download_update" })}>{t("shell.update.restart")}</Button>
+          {busy && <p className="w-full text-caption text-fg-3">{t("shell.update.closeGame")}</p>}
           <Button
             size="sm"
             variant="ghost"
@@ -57,7 +59,7 @@ export function LauncherUpdate() {
           <Button
             size="sm"
             variant="primary"
-            disabled={restarting}
+            disabled={restarting || busy}
             onClick={async () => {
               setRestarting(true)
               await run({ type: "restart_to_update" })
@@ -66,6 +68,7 @@ export function LauncherUpdate() {
           >
             {restarting && <Spinner className="size-3" />} {t("shell.update.restart")}
           </Button>
+          {busy && <p className="mt-2 text-caption text-fg-3">{t("shell.update.closeGame")}</p>}
         </div>
       </Card>
     )

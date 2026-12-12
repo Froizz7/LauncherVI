@@ -72,7 +72,7 @@
   "Moved: projects are in the new folder": "移动完成：项目已在新文件夹中",
   "That is not a branch name.": "这不是有效的分支名。",
   "Wait for the current job to finish.": "请等待当前任务完成。",
-  "Wait for the current job to finish first.": "请先等待当前任务完成。",
+  "Close the game and wait for the current job to finish before updating Palmetto Launcher. Nothing was changed.": "请关闭游戏并等待当前任务完成后再更新 Palmetto Launcher。未做任何更改。",
   "Wait until the current job finishes.": "请等待当前任务完成。",
   "Could not apply the launch preset: {error}": "无法应用启动预设：{error}",
   "The drive with your game files is not connected. Plug it in and press Play again.": "存放游戏文件的磁盘未连接。请接上后再按一次“开始游戏”。",
@@ -379,5 +379,9 @@
   "No saves were found in that folder.": "在该文件夹中没有找到存档。",
   "Could not copy the saves: {error}": "无法复制存档：{error}",
   "Could not rename the slot: {error}": "无法重命名存档位：{error}",
-  "This slot is damaged.": "此存档位已损坏。"
+  "This slot is damaged.": "此存档位已损坏。",
+  "Wait for the current job to finish first.": "请等待当前任务完成。",
+  "Close the game and wait for the current job to finish first.": "请关闭游戏并等待当前任务完成。",
+  "Could not remove the old checkpoints: {error}": "无法删除旧的检查点：{error}",
+  "Some folders could not be removed: {list}": "部分文件夹无法删除：{list}"
 }

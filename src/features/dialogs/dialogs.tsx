@@ -1,5 +1,5 @@
 import { convertFileSrc } from "@tauri-apps/api/core"
-import { AlertTriangle, Check, CheckCircle2, Download, FileArchive, FolderOpen, FolderSearch, Image as ImageIcon, Link2, ListOrdered, Plus, RefreshCw, Search, SlidersHorizontal, Star, Trash2, X } from "lucide-react"
+import { AlertTriangle, Check, CheckCircle2, Download, FileArchive, FolderOpen, FolderSearch, Image as ImageIcon, Link2, ListOrdered, Plus, RefreshCw, Search, SlidersHorizontal, Star, StarOff, Trash2, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -695,6 +695,23 @@ function Choice({ selected, onSelect, title, detail, icon }: { selected: boolean
 
 type SaveTab = "this_build" | "other_builds" | "favorites"
 
+/** A checkpoint folder name: the letters of the title, without path separators or punctuation. */
+const favoriteName = (title: string | null | undefined) =>
+  (title ?? "")
+    .replace(/[^\p{L}\p{N} _-]+/gu, "-")
+    .replace(/^[-\s]+|[-\s]+$/g, "")
+    .slice(0, 60)
+    .trim() || "Save"
+
+/** The same name, numbered, when a checkpoint of that name already exists (a second snapshot). */
+const unusedFavoriteName = (base: string, titles: string[]) => {
+  const taken = new Set(titles)
+  if (!taken.has(base)) return base
+  let n = 2
+  while (taken.has(`${base.slice(0, 55)} ${n}`)) n += 1
+  return `${base.slice(0, 55)} ${n}`
+}
+
 function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
   const snap = useStore((s) => s.snap)!
   const screenshot = useStore((s) => s.screenshot)
@@ -806,7 +823,7 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
                 void load({ tab })
               }}
             >
-              <Trash2 /> {t("common.delete")}
+              {tab === "favorites" ? <StarOff /> : <Trash2 />} {tab === "favorites" ? t("dialogs.saves.removeFavorite") : t("common.delete")}
             </Button>
             <Button variant="ghost" onClick={() => setDeleting(false)}>{t("common.cancel")}</Button>
           </>
@@ -935,7 +952,7 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
         )}
       </div>
       {deleting ? (
-        <p className="mt-4 text-secondary text-fg-2">{t("dialogs.saves.confirmDelete", { name: option?.title ?? "" })}</p>
+        <p className="mt-4 text-secondary text-fg-2">{t(tab === "favorites" ? "dialogs.saves.confirmRemoveFavorite" : "dialogs.saves.confirmDelete", { name: option?.title ?? "" })}</p>
       ) : (
         option && !screenshot && (
           <div className="mt-3 flex flex-wrap gap-1">
@@ -944,8 +961,10 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
                 size="sm"
                 variant="ghost"
                 onClick={async () => {
-                  // One click: the save is copied as a checkpoint under its own name.
-                  const name = (option.title ?? "").trim() || t("shell.list.sections.favorites")
+                  // One click: the save is copied as a checkpoint under its own name. A
+                  // "Continue" row is named "Continue", so the build's name is used instead.
+                  const base = option.kind === "continue" && p ? alias(p).name : option.title
+                  const name = unusedFavoriteName(favoriteName(base), (list?.favorites ?? []).map((f) => f.title))
                   const ok = await run({ type: "checkpoint", name, source: option.source! })
                   if (ok !== undefined) {
                     toast.success(t("dialogs.saves.saved"))
@@ -968,7 +987,16 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
                 <Download /> {t("common.export")}
               </Button>
             )}
-            {exportable && <Button size="sm" variant="ghost" className="text-bad hover:text-bad" onClick={() => setDeleting(true)}><Trash2 /> {t("common.delete")}</Button>}
+            {exportable && tab === "favorites" && (
+              <Button size="sm" variant="ghost" className="text-bad hover:text-bad" onClick={() => setDeleting(true)}>
+                <StarOff /> {t("dialogs.saves.removeFavorite")}
+              </Button>
+            )}
+            {exportable && tab !== "favorites" && (
+              <Button size="sm" variant="ghost" className="text-bad hover:text-bad" onClick={() => setDeleting(true)}>
+                <Trash2 /> {t("common.delete")}
+              </Button>
+            )}
           </div>
         )
       )}
@@ -1231,6 +1259,8 @@ function PropertiesDialog({ repo, onClose }: { repo: string; onClose(): void }) 
                 { value: "darner", label: "Darner" },
                 // i18n-ignore: product name
                 { value: "larp", label: "CNF / Larp" },
+                // i18n-ignore: product name
+                { value: "vodka", label: "Vodka" },
                 // i18n-ignore: product name
                 { value: "victory", label: "VIctory" },
                 // i18n-ignore: product name

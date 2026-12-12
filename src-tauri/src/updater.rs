@@ -366,10 +366,17 @@ fn download_release(release: &Release, progress: &Progress, ctx: &Ctx) -> Result
             msg_str!("The download did not match GitHub’s size and SHA-256 checksum.").into(),
         );
     }
-    let folder = crate::default_workspace()
-        .join("updates")
-        .join(&release.tag_name);
+    let root = crate::default_workspace().join("updates");
+    let folder = root.join(&release.tag_name);
     fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
+    // Only one downloaded release is ever kept: an older download is never installed.
+    if let Ok(entries) = fs::read_dir(&root) {
+        for entry in entries.flatten() {
+            if entry.file_name().to_string_lossy() != release.tag_name {
+                let _ = fs::remove_dir_all(entry.path());
+            }
+        }
+    }
     let temporary = folder.join(format!("{ASSET}.{}.tmp", std::process::id()));
     let executable = folder.join(ASSET);
     fs::write(&temporary, bytes).map_err(|error| error.to_string())?;

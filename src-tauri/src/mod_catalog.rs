@@ -197,6 +197,10 @@ pub(crate) struct CatalogView {
     pub contribute: &'static str,
     pub runtimes: Vec<RuntimeCard>,
     pub mods: Vec<ModCard>,
+    /// PortWatch's catalogue answered: its categories can be offered.
+    pub portwatch: bool,
+    /// The categories PortWatch actually has, in display order: the page's filter.
+    pub categories: Vec<&'static str>,
 }
 
 fn https(url: Option<String>) -> Option<String> {
@@ -331,6 +335,9 @@ struct PortMod {
     category: String,
     #[serde(default)]
     works: Vec<PortWork>,
+    /// The repo's GitHub data: description, licence and avatar.
+    #[serde(default)]
+    gh: Option<PortGh>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -339,44 +346,91 @@ struct PortWork {
     name: String,
 }
 
-/// The catalogue's mods as the page shows them: the builds it works on under its name.
+#[derive(Clone, Debug, Default, Deserialize)]
+struct PortGh {
+    #[serde(default)]
+    description: String,
+    #[serde(default)]
+    lead: String,
+    #[serde(default)]
+    avatar: String,
+    #[serde(default)]
+    licence: Option<String>,
+    #[serde(default)]
+    language: Option<String>,
+}
+
+/// The catalogue's category key as the page's filter shows it: PortWatch's own keys, mapped to the
+/// labels the page asks for. A key with no label falls back to "other".
+fn port_kind(category: &str) -> &'static str {
+    match category {
+        "menus" => "menus",
+        "multiplayer" => "multiplayer",
+        "hooks" => "hooks",
+        "graphics" => "graphics",
+        "fixes" => "fixes",
+        "fun" => "fun",
+        // "launchers" are builds, not mods, and the page has none to offer.
+        _ => "other",
+    }
+}
+
+/// The catalogue's mods as the page shows them: the GitHub description, its author (the repo's
+/// owner) and the builds players reported it works on.
 fn port_cards(catalog: &PortCatalog) -> Vec<ModCard> {
     let mut mods: Vec<ModCard> = catalog
         .mods
         .iter()
         .filter(|m| !m.id.is_empty() && !m.name.trim().is_empty())
-        .map(|m| ModCard {
-            id: m.id.clone(),
-            name: m.name.clone(),
-            version: String::new(),
-            summary: m
+        .filter(|m| !m.category.eq_ignore_ascii_case("launchers"))
+        .map(|m| {
+            let gh = m.gh.as_ref();
+            let owner = m.repo.split('/').next().filter(|o| !o.is_empty());
+            let builds = m
                 .works
                 .iter()
-                .map(|w| w.name.clone())
+                .map(|w| w.name.trim())
                 .filter(|n| !n.is_empty())
                 .collect::<Vec<_>>()
-                .join(" · "),
-            authors: Vec::new(),
-            license: None,
-            source: (!m.repo.is_empty()).then(|| format!("https://github.com/{}", m.repo)),
-            tags: Vec::new(),
-            kind: if m.category.is_empty() {
-                "other".to_owned()
-            } else {
-                m.category.clone()
-            },
-            language: None,
-            runtimes: Vec::new(),
-            requires: Vec::new(),
-            delivery: "source",
-            size: 0,
-            icon: None,
-            translations: BTreeMap::new(),
-            installed: false,
-            catalog: "portwatch",
-            file: None,
-            grade: None,
-            thumbnail: None,
+                .join(" · ");
+            ModCard {
+                id: m.id.clone(),
+                name: m.name.clone(),
+                version: String::new(),
+                summary: gh
+                    .and_then(|g| [g.description.trim(), g.lead.trim()].into_iter().find(|s| !s.is_empty()))
+                    .map(str::to_owned)
+                    .unwrap_or(builds),
+                authors: owner
+                    .map(|name| {
+                        vec![Author {
+                            github: Some(name.to_owned()),
+                            name: name.to_owned(),
+                        }]
+                    })
+                    .unwrap_or_default(),
+                license: gh.and_then(|g| g.licence.clone()).filter(|l| !l.is_empty()),
+                source: (!m.repo.is_empty()).then(|| format!("https://github.com/{}", m.repo)),
+                tags: m
+                    .works
+                    .iter()
+                    .map(|w| w.name.trim().to_owned())
+                    .filter(|n| !n.is_empty())
+                    .collect(),
+                kind: port_kind(&m.category).to_owned(),
+                language: gh.and_then(|g| g.language.clone()),
+                runtimes: Vec::new(),
+                requires: Vec::new(),
+                delivery: "source",
+                size: 0,
+                icon: gh.map(|g| g.avatar.clone()).and_then(|a| https(Some(a))),
+                translations: BTreeMap::new(),
+                installed: false,
+                catalog: "portwatch",
+                file: None,
+                grade: None,
+                thumbnail: None,
+            }
         })
         .collect();
     mods.sort_by_key(|m| m.name.to_lowercase());
@@ -778,9 +832,9 @@ pub(crate) fn view(
         let more = feed_cards(feed, &builds, &mods);
         mods.extend(more);
     }
-    if let Some(port) = w.catalog.as_deref() {
-        mods.extend(port_cards(port));
-    }
+    let port_mods = w.catalog.as_deref().map(port_cards).unwrap_or_default();
+    let categories = port_categories(&port_mods);
+    mods.extend(port_mods);
     let has = s.index.is_some() || f.feed.is_some() || w.catalog.is_some();
     CatalogView {
         status: status(
@@ -800,7 +854,19 @@ pub(crate) fn view(
         contribute: crate::brand::MOD_CATALOG_CONTRIBUTE,
         runtimes,
         mods,
+        portwatch: w.catalog.is_some(),
+        categories,
     }
+}
+
+/// The page's category filter, in the order it shows: only the ones PortWatch actually has.
+fn port_categories(mods: &[ModCard]) -> Vec<&'static str> {
+    const ORDER: &[&str] = &["menus", "multiplayer", "hooks", "graphics", "fixes", "fun", "other"];
+    ORDER
+        .iter()
+        .copied()
+        .filter(|kind| mods.iter().any(|m| m.kind == *kind))
+        .collect()
 }
 
 fn fetch_feed_into(dir: &PathBuf, etag: Option<String>, changed: impl Fn()) {
@@ -951,16 +1017,19 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn portwatch_mods_are_listed_with_their_repo_and_builds() {
+    fn portwatch_mods_are_listed_with_their_repo_description_and_builds() {
         let catalog: PortCatalog = serde_json::from_str(
             r#"{"updated":"2026-12-10T19:55:12.143Z","mods":[
                 {"id":"ws","name":"WorldSmith Trainer VI","repo":"WorldSmithVI/WorldSmithTrainerVI","category":"menus",
-                 "works":[{"build":"cnf","name":"LarpCity"},{"build":"gimmzy","name":"Gimmzy"}]},
+                 "works":[{"build":"cnf","name":"LarpCity"},{"build":"gimmzy","name":"Gimmzy"}],
+                 "gh":{"description":"Spawn anything in story mode.","lead":"","avatar":"https://avatars.githubusercontent.com/u/1?v=4","licence":"MIT","language":"C++"}},
+                {"id":"nt","name":"No description","repo":"a/b","category":"launchers","works":[{"name":"LarpCity"}]},
                 {"id":"","name":"no id"},
                 {"id":"ok","name":"No repo"}]}"#,
         )
         .unwrap();
         let cards = port_cards(&catalog);
+        // The launcher entry is a build, not a mod.
         assert_eq!(cards.len(), 2);
         let ws = cards.iter().find(|m| m.id == "ws").unwrap();
         assert_eq!(ws.catalog, "portwatch");
@@ -969,13 +1038,20 @@ mod tests {
             Some("https://github.com/WorldSmithVI/WorldSmithTrainerVI")
         );
         assert_eq!(ws.kind, "menus");
-        assert_eq!(ws.summary, "LarpCity · Gimmzy");
-        assert!(cards
-            .iter()
-            .find(|m| m.id == "ok")
-            .unwrap()
-            .source
-            .is_none());
+        assert_eq!(ws.summary, "Spawn anything in story mode.");
+        assert_eq!(ws.authors[0].github.as_deref(), Some("WorldSmithVI"));
+        assert_eq!(ws.license.as_deref(), Some("MIT"));
+        assert_eq!(ws.language.as_deref(), Some("C++"));
+        // Without a description the card says which builds it works on.
+        let ok = cards.iter().find(|m| m.id == "ok").unwrap();
+        assert_eq!(ok.summary, "");
+        assert!(ok.source.is_none());
+        assert_eq!(port_kind("launchers"), "other");
+        assert_eq!(port_kind("hooks"), "hooks");
+        assert_eq!(
+            port_categories(&cards),
+            vec!["menus", "other"]
+        );
     }
 
     fn index(mods: Vec<Value>) -> Index {

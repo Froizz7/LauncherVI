@@ -1,4 +1,4 @@
-import { DropdownMenu } from "radix-ui"
+import { ContextMenu, DropdownMenu } from "radix-ui"
 import type * as React from "react"
 import { cn } from "@/lib/utils"
 
@@ -25,11 +25,7 @@ export function MenuItem({
 }: React.ComponentProps<typeof DropdownMenu.Item> & { tone?: "danger" }) {
   return (
     <DropdownMenu.Item
-      className={cn(
-        "flex h-8 cursor-pointer select-none items-center gap-2.5 rounded-md px-2.5 text-secondary text-fg-2 outline-none data-[disabled]:pointer-events-none data-[highlighted]:bg-fill-3 data-[highlighted]:text-fg data-[disabled]:opacity-40 [&_svg]:size-4 [&_svg]:text-fg-3",
-        tone === "danger" && "text-bad data-[highlighted]:bg-bad/14 data-[highlighted]:text-bad [&_svg]:text-bad",
-        className,
-      )}
+      className={cn(itemClass(tone), className)}
       {...props}
     />
   )
@@ -37,4 +33,36 @@ export function MenuItem({
 
 export function MenuSeparator() {
   return <DropdownMenu.Separator className="mx-1 my-1 h-px bg-line" />
+}
+
+const itemClass = (tone?: "danger") =>
+  cn(
+    "flex h-8 cursor-pointer select-none items-center gap-2.5 rounded-md px-2.5 text-secondary text-fg-2 outline-none data-[disabled]:pointer-events-none data-[highlighted]:bg-fill-3 data-[highlighted]:text-fg data-[disabled]:opacity-40 [&_svg]:size-4 [&_svg]:text-fg-3",
+    tone === "danger" && "text-bad data-[highlighted]:bg-bad/14 data-[highlighted]:text-bad [&_svg]:text-bad",
+  )
+
+export const RightClickMenu = ContextMenu.Root
+export const RightClickMenuTrigger = ContextMenu.Trigger
+
+export function RightClickMenuContent({ className, ...props }: React.ComponentProps<typeof ContextMenu.Content>) {
+  return (
+    <ContextMenu.Portal>
+      <ContextMenu.Content
+        className={cn("glass z-50 min-w-56 rounded-lg p-1", className)}
+        {...props}
+      />
+    </ContextMenu.Portal>
+  )
+}
+
+export function RightClickMenuItem({
+  className,
+  tone,
+  ...props
+}: React.ComponentProps<typeof ContextMenu.Item> & { tone?: "danger" }) {
+  return <ContextMenu.Item className={cn(itemClass(tone), className)} {...props} />
+}
+
+export function RightClickMenuSeparator() {
+  return <ContextMenu.Separator className="mx-1 my-1 h-px bg-line" />
 }

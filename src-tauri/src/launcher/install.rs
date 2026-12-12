@@ -194,12 +194,14 @@ pub(crate) fn init_submodules(
     )
 }
 
-/// Protect the active managed save before an update or rollback.
+/// Protect the active managed save before an update or rollback. `keep` is how many automatic
+/// checkpoints to keep afterwards (0: all).
 pub(crate) fn backup_before_port_change(
     job: &Arc<Mutex<Job>>,
     ctx: &Ctx,
     p: &Project,
     operation: &str,
+    keep: usize,
 ) -> Result<(), String> {
     if p.runs_standalone() {
         job.lock()
@@ -229,6 +231,10 @@ pub(crate) fn backup_before_port_change(
         }
     };
     job.lock().unwrap().log.push(line);
+    if keep > 0 {
+        // Best effort: a checkpoint that cannot be pruned never stops the build.
+        let _ = saves::prune_automatic(&workspace().join("checkpoints"), keep);
+    }
     ctx.request_repaint();
     Ok(())
 }
@@ -241,11 +247,12 @@ pub(crate) fn install(
     p: &Project,
     updating: bool,
     l: &mut Launch,
+    keep: usize,
 ) -> Result<(), String> {
     // A version picked in the Changes tab is for this install only (versions.rs).
     let _picked = crate::versions::hold(&p.repo);
     if updating && l.save_protection {
-        backup_before_port_change(job, ctx, p, "update")?;
+        backup_before_port_change(job, ctx, p, "update", keep)?;
     }
     let ws = workspace();
     std::fs::create_dir_all(ws.join("repos")).map_err(|e| {
@@ -1370,9 +1377,10 @@ pub(crate) fn rollback(
     ctx: &Ctx,
     p: &Project,
     save_protection: bool,
+    keep: usize,
 ) -> Result<(), String> {
     if save_protection {
-        backup_before_port_change(job, ctx, p, "rollback")?;
+        backup_before_port_change(job, ctx, p, "rollback", keep)?;
     }
     stage(job, ctx, msg_str!("Restoring the previous build"));
     previous::swap(&previous_dir(&p.repo), &built_file(&p.repo))

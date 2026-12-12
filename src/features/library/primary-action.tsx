@@ -236,7 +236,7 @@ export function ActionNote({ project: p }: { project: Project }) {
   let text: React.ReactNode
   switch (state.kind) {
     case "busy":
-      text = <>{snap.job.stage} · {link(t("legacy.openConsole"), () => setTab("activity"))}</>
+      text = <>{snap.job.stage} · {link(t("legacy.openConsole"), () => setTab("console"))}</>
       break
     case "queued":
       text = link(t221("library.action.queued"), () => void run({ type: "unqueue", repo: p.repo }))
@@ -257,14 +257,14 @@ export function ActionNote({ project: p }: { project: Project }) {
       text =
         snap.job.failed && snap.job.repo === p.repo ? (
           <>
-            {snap.job.stage} · {link(t("legacy.fixVerify"), () => void run({ type: "fix", repo: p.repo }))} · {link(t("legacy.openConsole"), () => setTab("activity"))}
+            {snap.job.stage} · {link(t("legacy.fixVerify"), () => void run({ type: "fix", repo: p.repo }))} · {link(t("legacy.openConsole"), () => setTab("console"))}
           </>
         ) : p.activity ? (
           [p.activity.updated_ago, p.activity.last_run ? `${t("library.details.lastPlayed")} ${p.activity.last_run}` : p.activity.pending].filter(Boolean).join(" · ")
         ) : null
       break
     case "stop":
-      text = <>{link(t("legacy.openConsole"), () => setTab("activity"))}</>
+      text = <>{link(t("legacy.openConsole"), () => setTab("console"))}</>
       break
     case "nothing":
       text = t("library.action.built")

@@ -89,7 +89,6 @@ pub(crate) struct Launch {
     pub(crate) ingame_bar: bool,
     /// The in-game bar's size step and drag offset, as the player left them.
     pub(crate) bar_scale: usize,
-    pub(crate) bar_offset: Option<(i32, i32)>,
     /// Launch without mods enabled (temporarily suspends active mods for this session).
     pub(crate) safe_launch: bool,
     /// The Vice Mods VI preset Play starts the build with, through the app; None plays clean.

@@ -10,7 +10,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { LinuxRunnerGroup } from "@/features/settings/mac-runner"
 import { act, pickFile, pickFolder, probeLink } from "@/lib/api"
-import { mainGpu, matchesCard, withSpec } from "@/lib/compat"
+import { mainGpu, matchesCard } from "@/lib/compat"
 import { modeLabel, recommendedMode, withMode } from "@/lib/format"
 import { useT } from "@/i18n"
 import { exportFullProfile, importFullProfile, useProfileExportProps } from "@/lib/profile"
@@ -36,7 +36,7 @@ export function QuickSetupDialog({ onClose }: { onClose(): void }) {
 
   const fr = lang === "fr"
   const s = snap.settings
-  const system = useMemo(() => withSpec(snap.system, s), [snap.system, s])
+  const system = snap.system
   const gpu = mainGpu(system)
   const recMode = useMemo(() => recommendedMode(system), [system])
   const all = useMemo(() => allProjects(snap), [snap])

@@ -53,10 +53,11 @@ pub(crate) struct Saved {
     pub(crate) branches: Vec<(String, String)>,
     /// The in-game bar's size: 0 is 100 %, 1 is 125 %, 2 is 150 %.
     pub(crate) bar_scale: usize,
-    /// Where the player dragged the in-game bar from its first place, in logical pixels.
-    pub(crate) bar_offset: Option<(i32, i32)>,
     /// Checkpoint the current save before each Play (Settings › Developer).
     pub(crate) auto_checkpoint: bool,
+    /// How many automatic checkpoints to keep: 0 keeps them all.
+    #[serde(default = "default_checkpoint_keep")]
+    pub(crate) checkpoint_keep: usize,
     /// Another git repo a build's updates come from (a fork), chosen in Properties
     /// (repo, clone source). Installs, updates and the version check use it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -192,6 +193,11 @@ pub(crate) struct Saved {
 
 pub(crate) fn default_overlay_hotkey() -> String {
     "F8".to_owned()
+}
+
+/// Every automatic checkpoint is kept until the player picks a number to keep.
+pub(crate) fn default_checkpoint_keep() -> usize {
+    0
 }
 
 pub(crate) fn default_true() -> bool {

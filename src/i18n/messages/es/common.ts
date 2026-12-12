@@ -16,6 +16,8 @@ export default {
   read: "Leer",
   change: "Cambiar…",
   choose: "Elegir…",
+  auto: "Auto",
+  clear: "Borrar",
   openFolder: "Abrir carpeta",
   copy: "Copiar",
   copied: "Copiado",

@@ -13,7 +13,7 @@ import { LaunchTab } from "./launch-tab"
 import { NotesTab } from "./notes-tab"
 import { OverviewTab } from "./overview-tab"
 
-const TAB_ORDER: ProjectTab[] = ["overview", "files", "graphics", "launch", "game", "notes", "changes", "activity"]
+const TAB_ORDER: ProjectTab[] = ["overview", "files", "graphics", "launch", "game", "notes", "changes", "console"]
 
 const tabId = (id: ProjectTab) => `project-tab-${id}`
 const PANEL = "project-tabpanel"
@@ -33,9 +33,9 @@ export function ProjectTabs({ project }: { project: Project }) {
     { id: "game", label: t("library.tabs.game") },
     { id: "notes", label: t("library.tabs.notes") },
     { id: "changes", label: t("library.tabs.changes") },
-    { id: "activity", label: t("library.tabs.activity") },
+    { id: "console", label: t("library.tabs.console") },
   ]
-  const hidden = screenshot && (tab === "launch" || tab === "notes" || tab === "activity")
+  const hidden = screenshot && (tab === "launch" || tab === "notes" || tab === "console")
   // Arrow keys move between tabs and open them (the WAI-ARIA tabs pattern, automatic activation).
   const onKey = (e: React.KeyboardEvent) => {
     const i = TAB_ORDER.indexOf(tab)
@@ -65,7 +65,7 @@ export function ProjectTabs({ project }: { project: Project }) {
             )}
           >
             {item.label}
-            {item.id === "activity" && running && <span className="size-1.5 rounded-full bg-accent" aria-label={t("library.tabs.running")} />}
+            {item.id === "console" && running && <span className="size-1.5 rounded-full bg-accent" aria-label={t("library.tabs.running")} />}
             {tab === item.id && <motion.span layoutId="tab-line" className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-accent" transition={{ type: "spring", duration: 0.3, bounce: 0.1 }} />}
           </button>
         ))}

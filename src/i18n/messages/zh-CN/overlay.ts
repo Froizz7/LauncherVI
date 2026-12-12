@@ -23,17 +23,12 @@ export default {
     prevTrack: "上一首",
     playPause: "播放 / 暂停",
     nextTrack: "下一首",
-    rpcOn: "Discord RPC：开",
-    rpcOff: "Discord RPC：关",
-    buildShown: "构建：显示",
-    buildHidden: "构建：隐藏",
     tabs: {
       game: "游戏",
       music: "音乐",
       settings: "设置",
       stats: "统计",
     },
-    drag: "拖动以移动工具栏",
     volume: "音量",
     device: "输出",
     deviceChanged: "输出已切换",
@@ -44,8 +39,7 @@ export default {
     noSpotify: "Spotify 未运行。",
     scale: "大小",
     compact: "收起",
-    resetPlace: "重置位置",
-    quit: "退出启动器",
+    quit: "退出会话",
     expand: "展开",
     stats: {
       cpu: "CPU",
@@ -56,18 +50,8 @@ export default {
       repo: "仓库",
     },
   },
-  settings: {
-    label: "游戏内工具栏",
-    hint: "游戏时在屏幕顶部显示一条细工具栏：构建版本、游玩时间、“显示启动器”和“停止”。只在游戏位于最前面时显示，按 Ctrl+Shift+H 可隐藏。",
-  },
   hotkey: {
     label: "游戏内菜单热键",
     hint: "在游玩时打开或隐藏叠加菜单。",
-  },
-  discord: {
-    label: "Discord Rich Presence",
-    hint: "在 Discord 个人资料中显示你的游戏状态。",
-    showBuild: "在 Discord 显示构建名称",
-    showBuildHint: "关闭后仅显示“Playing GTA VI”。",
   },
 } satisfies Translation<typeof en>

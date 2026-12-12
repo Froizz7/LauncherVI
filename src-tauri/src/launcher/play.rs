@@ -88,11 +88,11 @@ pub(crate) fn play(
         job.lock().unwrap().stoppable = true;
         job.lock().unwrap().last_log.clear();
         let _ = std::fs::remove_file(project_state(&p.repo).join("last-run.txt"));
-        let (bar, started) = (l.ingame_bar, crate::ingame_bar::now_ms());
-        crate::ingame_bar::set_layout(l.bar_scale, l.bar_offset);
+        let started = crate::ingame_bar::now_ms();
+        crate::ingame_bar::set_layout(l.bar_scale);
         let result = run_with(job, ctx, &mut command, |pid| {
             record_play_spawn(job, p, pid);
-            follow_with_bar(job, p, bar, pid, started);
+            follow_with_bar(job, p, pid, started);
             if let Err(error) = build_activity::BuildActivity::record_run(&target_dir(&p.repo)) {
                 job.lock()
                     .unwrap()
@@ -265,8 +265,8 @@ pub(crate) fn play(
     prepare_linux_runner(job, p, l, &exe, &root, &mut c)?;
     let fullscreen = l.fullscreen;
     let game_dir = l.game_dir.clone();
-    let (bar, started) = (l.ingame_bar, crate::ingame_bar::now_ms());
-    crate::ingame_bar::set_layout(l.bar_scale, l.bar_offset);
+    let started = crate::ingame_bar::now_ms();
+    crate::ingame_bar::set_layout(l.bar_scale);
     {
         let mut j = job.lock().unwrap();
         j.stoppable = true;
@@ -290,7 +290,7 @@ pub(crate) fn play(
         } else if let Some((x, y)) = monitor {
             fullscreen::move_when_ready(pid, x, y);
         }
-        follow_with_bar(job, p, bar, pid, started);
+        follow_with_bar(job, p, pid, started);
         // The game's own splash covers the start until its window is up.
         let job = job.clone();
         crate::splash::cover_start(&game_dir, pid, fullscreen, move || {
@@ -470,23 +470,20 @@ pub(crate) const FIRST_RUNNER_START: &str = msg_str!("First start through Proton
 pub(crate) fn follow_with_bar(
     job: &Arc<Mutex<Job>>,
     p: &Project,
-    on: bool,
     pid: u32,
     started: u64,
 ) {
-    if !on {
-        return;
-    }
     let built = std::fs::read_to_string(built_file(&p.repo)).ok();
     let build = crate::ingame_bar::build_label(built.as_deref());
     let job = job.clone();
+    // Always armed, starting hidden: F8 is what brings the in-game menu up.
     crate::ingame_bar::follow(
         pid,
         p.repo.clone(),
         p.name.clone(),
         build,
         started,
-        on,
+        false,
         move || job.lock().unwrap().pid == Some(pid),
     );
 }

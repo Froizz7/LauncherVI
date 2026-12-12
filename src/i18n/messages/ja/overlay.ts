@@ -24,17 +24,12 @@ export default {
     prevTrack: "前の曲",
     playPause: "再生 / 一時停止",
     nextTrack: "次の曲",
-    rpcOn: "Discord RPC: ON",
-    rpcOff: "Discord RPC: OFF",
-    buildShown: "ビルド: 表示",
-    buildHidden: "ビルド: 非表示",
     tabs: {
       game: "ゲーム",
       music: "音楽",
       settings: "設定",
       stats: "統計",
     },
-    drag: "ドラッグしてバーを移動",
     volume: "音量",
     device: "出力",
     deviceChanged: "出力を変更しました",
@@ -45,8 +40,7 @@ export default {
     noSpotify: "Spotify が起動していません。",
     scale: "サイズ",
     compact: "縮小",
-    resetPlace: "位置をリセット",
-    quit: "ランチャーを終了",
+    quit: "セッションを終了",
     expand: "展開",
     stats: {
       cpu: "CPU",
@@ -57,19 +51,8 @@ export default {
       repo: "リポジトリ",
     },
   },
-  /** Its row in Settings › Shaders and launch. */
-  settings: {
-    label: "ゲーム内バー",
-    hint: "プレイ中に画面上部に表示される細いバーです。ビルド名、プレイ時間、「ランチャーを表示」と「停止」を示します。ゲームが前面にあるときのみ表示され、Ctrl+Shift+H で隠せます。",
-  },
   hotkey: {
     label: "ゲーム内メニューのホットキー",
     hint: "プレイ中にオーバーレイメニューを開閉します。",
-  },
-  discord: {
-    label: "Discord Rich Presence",
-    hint: "Discord プロフィールにプレイ中のゲームを表示します。",
-    showBuild: "Discord にビルド名を表示",
-    showBuildHint: "オフにすると「Playing GTA VI」とだけ表示されます。",
   },
 } as const

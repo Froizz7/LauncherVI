@@ -204,10 +204,10 @@ pub fn prepare(project: &Path, choice: &LaunchSave) -> io::Result<PathBuf> {
 pub fn checkpoint(root: &Path, name: &str, source: &Path) -> io::Result<PathBuf> {
     let name = name.trim();
     if name.is_empty()
-        || name.len() > 60
+        || name.chars().count() > 60
         || !name
             .chars()
-            .all(|c| c.is_ascii_alphanumeric() || " _-".contains(c))
+            .all(|c| c.is_alphanumeric() || " _-".contains(c))
     {
         return Err(io::Error::new(
             ErrorKind::InvalidInput,
@@ -657,6 +657,69 @@ fn format_slot_age(unix_secs: u64) -> String {
     }
 }
 
+/// Whether the launcher made this checkpoint itself: before a build change, or before a Play
+/// when the player asked for one. Only these are pruned; the player's favourites never are.
+pub fn is_automatic(name: &str) -> bool {
+    let Some(rest) = name.strip_prefix("Checkpoint - ") else {
+        return false;
+    };
+    if let Some(stamp) = rest.strip_prefix("Auto ") {
+        return stamp.len() == 16
+            && stamp.ends_with('Z')
+            && stamp.bytes().take(15).enumerate().all(|(i, b)| {
+                if i == 8 {
+                    b == b'T'
+                } else {
+                    b.is_ascii_digit()
+                }
+            });
+    }
+    // The only names before_change makes: `Before update <pid>-<nanos>` and its rollback.
+    let Some(rest) = rest
+        .strip_prefix("Before update ")
+        .or_else(|| rest.strip_prefix("Before rollback "))
+    else {
+        return false;
+    };
+    let Some((pid, at)) = rest.split_once('-') else {
+        return false;
+    };
+    !pid.is_empty()
+        && pid.bytes().all(|b| b.is_ascii_digit())
+        && !at.is_empty()
+        && at.bytes().all(|b| b.is_ascii_digit())
+}
+
+/// Keeps the newest `keep` automatic checkpoints in `root`, removing the older ones for good.
+/// The player's own favourites are left alone. Returns how many were removed.
+pub fn prune_automatic(root: &Path, keep: usize) -> io::Result<usize> {
+    let mut automatic: Vec<(SystemTime, PathBuf)> = fs::read_dir(root)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|entry| {
+            entry.path().is_dir() && is_automatic(&entry.file_name().to_string_lossy())
+        })
+        .filter_map(|entry| {
+            Some((
+                entry.metadata().ok()?.modified().ok()?,
+                entry.path(),
+            ))
+        })
+        .collect();
+    if automatic.len() <= keep {
+        return Ok(0);
+    }
+    automatic.sort_unstable_by_key(|a| std::cmp::Reverse(a.0));
+    let mut removed = 0;
+    for (_, path) in automatic.drain(keep..) {
+        if fs::remove_dir_all(&path).is_ok() {
+            removed += 1;
+        }
+    }
+    Ok(removed)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -773,6 +836,30 @@ mod tests {
     }
 
     #[test]
+    fn a_checkpoint_keeps_letters_from_the_player_s_language() -> io::Result<()> {
+        let root = std::env::temp_dir().join(format!(
+            "vilauncher-checkpoint-name-{}",
+            std::process::id()
+        ));
+        fs::create_dir(&root)?;
+        let result = (|| {
+            let source = root.join("source");
+            fs::create_dir_all(&source)?;
+            fs::write(source.join("slot"), b"save")?;
+            let made = checkpoint(
+                &root.join("checkpoints"),
+                "Sauvegarde précédente 1",
+                &source,
+            )?;
+            assert!(made.is_dir());
+            assert_eq!(fs::read(made.join("slot"))?, b"save");
+            Ok(())
+        })();
+        fs::remove_dir_all(root)?;
+        result
+    }
+
+    #[test]
     fn deleting_a_checkpoint_preserves_its_contents_and_rejects_other_folders() -> io::Result<()> {
         let root =
             std::env::temp_dir().join(format!("vilauncher-deleted-saves-{}", std::process::id()));
@@ -851,5 +938,35 @@ mod tests {
         })();
         fs::remove_dir_all(root)?;
         result
+    }
+
+    #[test]
+    fn only_the_launcher_s_own_checkpoints_are_automatic() {
+        assert!(is_automatic("Checkpoint - Auto 20251201T093012Z"));
+        assert!(is_automatic(
+            "Checkpoint - Before update 1234-1764580000000000000"
+        ));
+        assert!(is_automatic("Checkpoint - Before rollback 1234-5"));
+        assert!(!is_automatic("Checkpoint - My save"));
+        assert!(!is_automatic("Checkpoint - Auto mine"));
+        assert!(!is_automatic("Checkpoint - Before the fight 12-3"));
+        assert!(!is_automatic("Checkpoint - Before update x-1"));
+        assert!(!is_automatic("Something else"));
+    }
+
+    #[test]
+    fn pruning_removes_every_automatic_checkpoint_and_keeps_favourites() -> io::Result<()> {
+        let root =
+            std::env::temp_dir().join(format!("vilauncher-prune-{}", std::process::id()));
+        let checkpoints = root.join("checkpoints");
+        fs::create_dir_all(checkpoints.join("Checkpoint - My save"))?;
+        fs::create_dir_all(checkpoints.join("Checkpoint - Auto 20251201T093012Z"))?;
+        fs::create_dir_all(checkpoints.join("Checkpoint - Before update 1-2"))?;
+        assert_eq!(prune_automatic(&checkpoints, 0)?, 2);
+        assert!(checkpoints.join("Checkpoint - My save").exists());
+        assert!(!checkpoints.join("Checkpoint - Auto 20251201T093012Z").exists());
+        assert_eq!(prune_automatic(&checkpoints, 0)?, 0);
+        fs::remove_dir_all(root)?;
+        Ok(())
     }
 }

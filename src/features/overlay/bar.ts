@@ -19,15 +19,11 @@ export interface BarInfo {
   hotkey: boolean
   hotkey_label: string
   muted: boolean
-  rpc_enabled: boolean
-  rpc_show_build: boolean
   /** The game's volume on its audio session, 0 to 1. */
   volume: number
   devices: AudioDevice[]
   /** The bar's size step: 0 is 100 %, 1 is 125 %, 2 is 150 %. */
   scale: number
-  /** Where the player dragged the bar from its first place. */
-  offset: [number, number]
 }
 
 export type BarAction =
@@ -39,8 +35,6 @@ export type BarAction =
   | "recenter"
   | "mute"
   | "hide"
-  | "rpc_toggle"
-  | "rpc_build_toggle"
   | "quit"
 
 /** How long the game has run, as the bar says it: under a minute, minutes, then hours and minutes. */
@@ -95,9 +89,9 @@ export async function barSetDevice(id: string): Promise<void> {
   await invoke("ingame_bar_set_device", { id })
 }
 
-/** Saves the bar's size step and drag offset for the next Play. */
-export async function barLayout(scale: number | null, offset: [number, number] | null): Promise<void> {
-  if (!inTauri) return (await import("@/dev/mock-overlay")).mockBarLayout(scale, offset)
+/** Saves the bar's size step for the next Play. */
+export async function barLayout(scale: number | null): Promise<void> {
+  if (!inTauri) return (await import("@/dev/mock-overlay")).mockBarLayout(scale)
   const { invoke } = await import("@tauri-apps/api/core")
-  await invoke("ingame_bar_layout", { scale, offset })
+  await invoke("ingame_bar_layout", { scale })
 }

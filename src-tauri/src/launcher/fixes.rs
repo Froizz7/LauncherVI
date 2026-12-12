@@ -330,7 +330,7 @@ pub(crate) fn fix_build(
         return Ok("The build and its program are still there.".into());
     }
     stage(job, ctx, msg_str!("Rebuilding the missing program"));
-    install(job, ctx, p, project_installed(&p.repo), l)?;
+    install(job, ctx, p, project_installed(&p.repo), l, 0)?;
     // The build just ran, so a missing program is not "not installed": the file is gone
     // (antivirus often removes a new program) or the build left it elsewhere.
     let expected = installed_exe(&p.repo);

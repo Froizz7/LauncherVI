@@ -277,6 +277,10 @@ export interface CatalogView {
   contribute: string
   runtimes: CatalogRuntime[]
   mods: CatalogMod[]
+  /** PortWatch's catalogue answered: its categories can be offered. */
+  portwatch: boolean
+  /** The categories PortWatch actually has, in display order. */
+  categories: string[]
 }
 
 /** Where a build stands with Vice Mods VI: the one next step the window shows. */
@@ -535,6 +539,10 @@ export interface Snapshot {
     auto_update: boolean
     /** Off by default. Turning it on needs the "agent-access" warning first. */
     save_protection: boolean
+    /** Checkpoint the active save before each Play. */
+    auto_checkpoint: boolean
+    /** Automatic checkpoints to keep: 0 keeps them all. */
+    checkpoint_keep: number
     agent_access: boolean
     developer: DeveloperView
     /** Off by default: the keyboard drives the game's controller controls while victory.exe is in front. */
@@ -743,6 +751,17 @@ export interface StorageView {
   total_bytes: number
   other_bytes: number
   free_bytes: number | null
+  /** `<workspace>\checkpoints`: the player's favourites and the automatic ones. */
+  checkpoints: {
+    count: number
+    /** The launcher's own, before an update or a Play: safe to prune. */
+    automatic: number
+    bytes: number
+  }
+  /** Launcher releases downloaded and not installed. */
+  updates: number
+  /** `%APPDATA%\Palmetto`: settings. */
+  settings: number
   projects: {
     slug: string
     /** The repo to pass back to clear_cache / clear_previous. */
@@ -816,6 +835,41 @@ export interface OfflineFolder {
   what: "install" | "cache" | "saves" | "game"
   path: string
   drive: string
+}
+
+export interface VodkaConfigRow {
+  key: string
+  value: string | number | boolean | null
+}
+
+export interface VodkaComponent {
+  id: string
+  name: string
+  detail: string
+  folder: string
+  found: boolean
+  directx: boolean
+}
+
+export interface VodkaRuntime {
+  id: string
+  name: string
+  detail: string
+  folder: string
+  status: "verified" | "installed" | "missing"
+  missing: string[]
+  mismatched: string[]
+}
+
+export interface VodkaConfigView {
+  path: string | null
+  exists: boolean
+  settingsPath: string
+  settingsExists: boolean
+  config: Record<string, unknown>
+  rows: VodkaConfigRow[]
+  components: VodkaComponent[]
+  runtimes?: VodkaRuntime[]
 }
 
 export interface RuntimeReport {
@@ -982,10 +1036,15 @@ export type Action =
     }
   | { type: "set_hidden"; repo: string; value: boolean }
   | { type: "set_show_hidden"; value: boolean }
+  | { type: "set_build_engine"; repo: string; engine: string | null }
   | { type: "replace_local_exe"; repo: string; file_path: string }
   | { type: "export_profile"; repo: string; dest_zip: string }
   | { type: "import_profile"; repo: string; src_zip: string }
   | { type: "check_local_runtime"; repo: string }
+  | { type: "read_vodka_config"; repo: string }
+  | { type: "write_vodka_config"; repo: string; key: string; value: string }
+  | { type: "vodka_runtimes"; repo: string }
+  | { type: "install_vodka_runtime"; repo: string; id?: string | null }
   | { type: "import_standalone_saves"; repo: string; source_path: string }
   | { type: "add_repo_link"; link: string }
   | { type: "add_download"; link: string; file?: string | null; name?: string | null }
@@ -1025,7 +1084,7 @@ export type Action =
   | { type: "find_game_files" }
   | {
       type: "set_settings"
-      patch: Partial<{ warm_before_play: boolean; play_on_open: boolean; ingame_bar: boolean; warm_pipelines: boolean; auto_play: boolean; auto_update: boolean; launch_args: string; extra_env: string; proxy_url: string }>
+      patch: Partial<{ warm_before_play: boolean; play_on_open: boolean; ingame_bar: boolean; warm_pipelines: boolean; auto_play: boolean; auto_update: boolean; auto_checkpoint: boolean; checkpoint_keep: number; launch_args: string; extra_env: string; proxy_url: string }>
     }
   | { type: "set_default_graphics"; graphics: Graphics }
   | { type: "set_project_graphics"; repo: string; graphics: Graphics | null }
@@ -1107,6 +1166,8 @@ export type Action =
   | { type: "storage_scan" }
   | { type: "clear_cache"; repo: string }
   | { type: "clear_previous"; repo: string }
+  | { type: "prune_checkpoints"; keep: number }
+  | { type: "reset_everything" }
   | { type: "mod_add"; path: string; runtime?: string }
   | { type: "mod_set_on"; entry: string; on: boolean; runtime?: string }
   | { type: "mod_remove"; entry: string; runtime?: string }

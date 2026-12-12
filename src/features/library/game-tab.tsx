@@ -9,6 +9,7 @@ import type { VictoryHomeView } from "@/lib/types"
 import { DEFAULT_BINDINGS_INI, parseIniEntries, upsertKey } from "@/features/build/ini"
 import { BindingsTab } from "@/features/build/sections/bindings-tab"
 import { SettingsTab } from "@/features/build/sections/settings-tab"
+import { LarpGameSettings } from "@/features/library/larp-game-settings"
 import { useBindCapture } from "@/features/build/use-bind-capture"
 import { DARNER_ONLY_SPECS, LARP_ONLY_SPECS, VICTORY_SETTING_SPECS } from "@/features/build/victory-specs"
 
@@ -17,8 +18,13 @@ import { DARNER_ONLY_SPECS, LARP_ONLY_SPECS, VICTORY_SETTING_SPECS } from "@/fea
 // victory-settings.txt), and its keyboard and mouse bindings (bindings.ini).
 type GameTabId = "settings" | "bindings"
 
-export function GameTab({ repo }: { repo: string }) {
+export function GameTab({ repo, chromeless = false }: { repo: string; chromeless?: boolean }) {
   const t = useT()
+  const project = useStore((s) => {
+    const snap = s.snap
+    if (!snap) return null
+    return [...snap.list.items, ...snap.custom].find((p) => p.repo === repo) ?? null
+  })
   const screenshot = useStore((s) => s.screenshot)
   const busy = useStore((s) => s.snap?.job.running ?? false)
   const [tab, setTab] = useState<GameTabId>("settings")
@@ -103,6 +109,9 @@ export function GameTab({ repo }: { repo: string }) {
 
   const isDarnerSettings = Boolean(view?.settings_path.toLowerCase().endsWith("darner-settings.txt"))
   const isLarpSettings = Boolean(view?.settings_path.toLowerCase().endsWith("settings.ini"))
+  // A Larp build keeps the HDR, options.ini and F10 menu settings even when the file the game
+  // handed back is not settings.ini, so the panel follows the build as well as the file.
+  const isLarpGame = isLarpSettings || Boolean(project?.is_larp)
   const settingsFileName = isDarnerSettings ? "darner-settings.txt" : isLarpSettings ? "settings.ini" : "victory-settings.txt"
   // i18n-ignore: setting key names.
   const knownKeys = useMemo(() => {
@@ -127,41 +136,46 @@ export function GameTab({ repo }: { repo: string }) {
 
   return (
     <div className="max-w-[1080px] space-y-5">
-      <Segmented
-        label={t("build.sections")}
-        size="sm"
-        value={tab}
-        options={[
-          { value: "settings", label: settingsFileName },
-          { value: "bindings", label: t("legacy.buildTabBindings") },
-        ]}
-        onChange={(v) => setTab(v as GameTabId)}
-      />
-      {tab === "settings" ? (
-        <SettingsTab
-          screenshot={screenshot}
-          busy={busy}
-          view={view}
-          draftSettings={draftSettings}
-          setDraftSettings={setDraftSettings}
-          rawMode={rawMode}
-          setRawMode={setRawMode}
-          savingSettings={savingSettings}
-          armedReset={armedReset}
-          setArmedReset={setArmedReset}
-          resetSettings={resetSettings}
-          dirty={dirty}
-          saveSettings={saveSettings}
-          entries={entries}
-          newKey={newKey}
-          setNewKey={setNewKey}
-          newVal={newVal}
-          setNewVal={setNewVal}
-          knownKeys={knownKeys}
-          settingsFileName={settingsFileName}
-          isDarnerSettings={isDarnerSettings}
-          isLarpSettings={isLarpSettings}
+      {(!chromeless || tab === "bindings") && (
+        <Segmented
+          label={t("build.sections")}
+          size="sm"
+          value={tab}
+          options={[
+            { value: "settings", label: t("library.tabs.game") },
+            { value: "bindings", label: t("legacy.buildTabBindings") },
+          ]}
+          onChange={(v) => setTab(v as GameTabId)}
         />
+      )}
+      {tab === "settings" ? (
+        <div className="space-y-6">
+          <SettingsTab
+            screenshot={screenshot}
+            busy={busy}
+            view={view}
+            draftSettings={draftSettings}
+            setDraftSettings={setDraftSettings}
+            rawMode={rawMode}
+            setRawMode={setRawMode}
+            savingSettings={savingSettings}
+            armedReset={armedReset}
+            setArmedReset={setArmedReset}
+            resetSettings={resetSettings}
+            dirty={dirty}
+            saveSettings={saveSettings}
+            entries={entries}
+            newKey={newKey}
+            setNewKey={setNewKey}
+            newVal={newVal}
+            setNewVal={setNewVal}
+            knownKeys={knownKeys}
+            settingsFileName={settingsFileName}
+            isDarnerSettings={isDarnerSettings}
+            isLarpSettings={isLarpSettings}
+          />
+          {isLarpGame && project && <LarpGameSettings project={project} />}
+        </div>
       ) : (
         <BindingsTab
           screenshot={screenshot}

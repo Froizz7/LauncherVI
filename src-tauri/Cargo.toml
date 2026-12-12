@@ -1,6 +1,6 @@
 [package]
 name = "palmetto"
-version = "3.0.0"
+version = "3.0.3"
 edition = "2021"
 rust-version = "1.82"
 description = "Palmetto Launcher: enhanced community launcher for VIctory-based projects with Command Hub dashboard, submodule sync, and resilient tool setup. Forked from VILauncher and Mandyhub."

@@ -148,8 +148,22 @@ pub(crate) fn runtime_folder(runtime: Option<&str>) -> Option<PathBuf> {
             .map(PathBuf::from)
             .or_else(|| Some(crate::brand::local_base().join("larp")))
             .map(|h| h.join("mods")),
+        // Vodka loads every `.dll` and `.asi` in `mods` beside `vodka.exe` (its own `mods.rs`),
+        // so the folder moves with the build instead of living in a shared home.
+        "vodka" => std::env::var_os("LARP_MODS_DIR")
+            .filter(|h| !h.is_empty())
+            .map(PathBuf::from)
+            .or_else(|| Some(crate::brand::local_base().join("larp").join("build").join("mods"))),
         _ => None,
     }
+}
+
+/// The mods folder of one build, when that build is a Vodka one: `mods` beside its `vodka.exe`.
+pub(crate) fn folder_beside(exe: Option<&Path>) -> Option<PathBuf> {
+    if cfg!(test) || !(cfg!(windows) || cfg!(target_os = "linux")) {
+        return None;
+    }
+    exe.and_then(Path::parent).map(|dir| dir.join("mods"))
 }
 
 pub(crate) fn runtime_mods_list() -> Vec<RuntimeMods> {

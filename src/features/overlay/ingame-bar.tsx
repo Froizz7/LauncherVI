@@ -4,7 +4,6 @@ import {
   Camera,
   ChevronDown,
   ChevronUp,
-  GripVertical,
   Maximize2,
   Monitor,
   Move,
@@ -67,7 +66,6 @@ export function IngameBar() {
   const [countdown, setCountdown] = useState<number | null>(null)
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null)
   const [pendingVolume, setPendingVolume] = useState<number | null>(null)
-  const [drag, setDrag] = useState<{ from: [number, number]; by: [number, number] } | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const noteTimer = useRef<number | undefined>(undefined)
 
@@ -151,8 +149,6 @@ export function IngameBar() {
         say={say}
         pendingVolume={pendingVolume}
         setPendingVolume={setPendingVolume}
-        drag={drag}
-        setDrag={setDrag}
         stopping={info.stopping || asked}
         onStop={() => {
           setAsked(true)
@@ -193,8 +189,6 @@ function Strip({
   say,
   pendingVolume,
   setPendingVolume,
-  drag,
-  setDrag,
   stopping,
   onStop,
   onAction,
@@ -215,8 +209,6 @@ function Strip({
   say(text: string, bad?: boolean): void
   pendingVolume: number | null
   setPendingVolume(volume: number | null): void
-  drag: { from: [number, number]; by: [number, number] } | null
-  setDrag(drag: { from: [number, number]; by: [number, number] } | null): void
   stopping: boolean
   onStop(): void
   onAction(what: BarAction): void
@@ -233,56 +225,14 @@ function Strip({
   const volume = Math.round((pendingVolume ?? info.volume) * 100)
   const defaultDevice = info.devices.find((device) => device.default)?.id ?? ""
 
-  const startDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
-    e.currentTarget.setPointerCapture(e.pointerId)
-    setDrag({ from: [e.clientX, e.clientY], by: [0, 0] })
-  }
-  const moveDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (!drag) return
-    // The window does not move while dragging, only the strip inside it: past its edge the
-    // strip would be clipped away and look gone. A short move shows the direction; the
-    // window takes the place on release.
-    const within = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value))
-    setDrag({
-      from: drag.from,
-      by: [within(e.clientX - drag.from[0], 100), within(e.clientY - drag.from[1], 40)],
-    })
-  }
-  const endDrag = () => {
-    if (!drag) return
-    const [dx, dy] = drag.by
-    setDrag(null)
-    if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return
-    // The saved offset is in the bar's own (unzoomed) pixels: the launcher scales it again.
-    void barLayout(null, [
-      info.offset[0] + Math.round(dx / scale),
-      info.offset[1] + Math.round(dy / scale),
-    ])
-  }
-
   return (
     <div
       role="toolbar"
       aria-label={t("overlay.bar.label")}
       className="relative flex w-full flex-col gap-2 rounded-xl border border-white/[0.12] bg-[rgb(12_11_18/0.94)] p-3 text-white shadow-2xl"
-      style={{
-        zoom: scale,
-        transform: drag ? `translate(${drag.by[0]}px, ${drag.by[1]}px)` : undefined,
-      }}
+      style={{ zoom: scale }}
     >
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          aria-label={t("overlay.bar.drag")}
-          title={t("overlay.bar.drag")}
-          onPointerDown={startDrag}
-          onPointerMove={moveDrag}
-          onPointerUp={endDrag}
-          onPointerCancel={endDrag}
-          className="cursor-grab touch-none text-white/35 hover:text-white/70 active:cursor-grabbing"
-        >
-          <GripVertical className="size-3.5" />
-        </button>
         <div className="flex min-w-0 items-baseline gap-2">
           <span className="truncate font-display text-[14px] leading-[18px] font-semibold">{info.name}</span>
           {info.build && (
@@ -374,25 +324,23 @@ function Strip({
                   </select>
                 </label>
               )}
-              <div className="grid grid-cols-2 gap-1.5">
-                <div className="flex items-center gap-1.5">
-                  <BarButton onClick={onScreenshot} disabled={countdown != null} className="flex-1">
-                    <Camera className="size-3.5" />
-                    {countdown != null ? t("overlay.bar.capturing", { seconds: countdown }) : t("overlay.bar.screenshot")}
-                  </BarButton>
-                  <select
-                    value={delay}
-                    onChange={(e) => setDelay(Number(e.target.value))}
-                    aria-label={t("overlay.bar.delay")}
-                    className="h-8 rounded-md border border-white/10 bg-[rgb(20_19_28)] px-1.5 text-[11px] text-white/70"
-                  >
-                    {DELAYS.map((seconds) => (
-                      <option key={seconds} value={seconds}>
-                        {seconds} s
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5">
+                <BarButton onClick={onScreenshot} disabled={countdown != null}>
+                  <Camera className="size-3.5" />
+                  {countdown != null ? t("overlay.bar.capturing", { seconds: countdown }) : t("overlay.bar.screenshot")}
+                </BarButton>
+                <select
+                  value={delay}
+                  onChange={(e) => setDelay(Number(e.target.value))}
+                  aria-label={t("overlay.bar.delay")}
+                  className="h-8 rounded-md border border-white/10 bg-[rgb(20_19_28)] px-1.5 text-[11px] text-white/70"
+                >
+                  {DELAYS.map((seconds) => (
+                    <option key={seconds} value={seconds}>
+                      {seconds} s
+                    </option>
+                  ))}
+                </select>
                 <BarButton onClick={onCheckpoint}>
                   <Save className="size-3.5" /> {t("overlay.bar.checkpoint")}
                 </BarButton>
@@ -409,29 +357,18 @@ function Strip({
           )}
 
           {tab === "settings" && (
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <p className="text-[11px] text-white/40">{info.hotkey ? t("overlay.bar.hint") : t("overlay.bar.hintNoKey")}</p>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <BarButton onClick={() => void barLayout((info.scale + 1) % SCALES.length, null)}>
+              <div className="grid grid-cols-3 gap-1.5">
+                <BarButton onClick={() => void barLayout((info.scale + 1) % SCALES.length)}>
                   {t("overlay.bar.scale")} · {Math.round(scale * 100)}%
                 </BarButton>
                 <BarButton onClick={() => setCompact(true)}>
                   <ChevronUp className="size-3.5" /> {t("overlay.bar.compact")}
                 </BarButton>
-                <BarButton onClick={() => void barLayout(null, [0, 0])}>
-                  <Move className="size-3.5" /> {t("overlay.bar.resetPlace")}
-                </BarButton>
-                <BarButton onClick={() => onAction("launcher")} className="ml-auto">
-                  {t("overlay.bar.showLauncher")}
-                </BarButton>
+                <BarButton onClick={() => onAction("launcher")}>{t("overlay.bar.showLauncher")}</BarButton>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <BarButton onClick={() => onAction("rpc_toggle")}>{info.rpc_enabled ? t("overlay.bar.rpcOn") : t("overlay.bar.rpcOff")}</BarButton>
-                {info.rpc_enabled && (
-                  <BarButton onClick={() => onAction("rpc_build_toggle")}>{info.rpc_show_build ? t("overlay.bar.buildShown") : t("overlay.bar.buildHidden")}</BarButton>
-                )}
-              </div>
-              <HoldButton onHold={() => onAction("quit")} className="self-start text-rose-300 hover:bg-rose-500/20 hover:text-rose-200">
+              <HoldButton onHold={() => onAction("quit")} className="w-full text-rose-300 hover:bg-rose-500/20 hover:text-rose-200">
                 <Power className="size-3.5" /> {t("overlay.bar.quit")}
               </HoldButton>
             </div>

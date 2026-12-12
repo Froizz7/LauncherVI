@@ -14,6 +14,8 @@ export default {
   read: "既読",
   change: "変更…",
   choose: "選択…",
+  auto: "自動",
+  clear: "クリア",
   openFolder: "フォルダーを開く",
   copy: "コピー",
   copied: "コピーしました",

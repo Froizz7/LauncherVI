@@ -49,7 +49,7 @@
   "Starts from a copy of an earlier save.": "以前のセーブのコピーから開始します。",
   "Starts from a copy of this checkpoint.": "このチェックポイントのコピーから開始します。",
   "Use this build's active save.": "このビルドのアクティブなセーブを使用します。",
-  "Wait for the current job to finish first.": "先に現在のジョブの完了を待ってください。",
+  "Close the game and wait for the current job to finish before updating Palmetto Launcher. Nothing was changed.": "Palmetto Launcher を更新する前に、ゲームを閉じて現在のタスクが終わるのを待ってください。何も変更されていません。",
   "Wait until the current job finishes.": "現在のジョブが完了するまでお待ちください。",
   "{warning} Confirm to turn it on.": "{warning} オンにするには確認してください。",
   "A saved preset.": "保存されたプリセット。",
@@ -217,5 +217,9 @@
   "No saves were found in that folder.": "そのフォルダーにセーブが見つかりませんでした。",
   "Could not copy the saves: {error}": "セーブをコピーできませんでした: {error}",
   "Could not rename the slot: {error}": "スロットの名前を変更できませんでした: {error}",
-  "This slot is damaged.": "このスロットは壊れています。"
+  "This slot is damaged.": "このスロットは壊れています。",
+  "Wait for the current job to finish first.": "現在の処理が終わるまでお待ちください。",
+  "Close the game and wait for the current job to finish first.": "ゲームを閉じ、現在の処理が終わるまでお待ちください。",
+  "Could not remove the old checkpoints: {error}": "古いチェックポイントを削除できませんでした: {error}",
+  "Some folders could not be removed: {list}": "一部のフォルダーを削除できませんでした: {list}"
 }
