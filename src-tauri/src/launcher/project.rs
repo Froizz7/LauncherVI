@@ -111,7 +111,8 @@ pub(crate) fn is_vodka_project(p: &Project, exe: Option<&Path>) -> bool {
 }
 
 pub(crate) fn is_larp_project(p: &Project, exe: Option<&Path>) -> bool {
-    is_larp_source(&p.source_dir())
+    is_vodka_project(p, exe)
+        || is_larp_source(&p.source_dir())
         || p.repo.to_ascii_lowercase().contains("larp-amd")
         || exe.is_some_and(|e| e.file_name().is_some_and(is_larp_program))
         || p.local_exe
